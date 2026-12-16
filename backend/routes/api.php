@@ -21,6 +21,10 @@ use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\LogoController;
+use App\Http\Controllers\Api\V1\Loyalty\LoyaltyCardController;
+use App\Http\Controllers\Api\V1\Loyalty\LoyaltyJoinController;
+use App\Http\Controllers\Api\V1\Loyalty\LoyaltyProgramController;
+use App\Http\Controllers\Api\V1\Loyalty\LoyaltyScanController;
 use App\Http\Controllers\Api\V1\NotificationTemplateController;
 use App\Http\Controllers\Api\V1\OnlineShopController;
 use App\Http\Controllers\Api\V1\PartnerConnectionController;
@@ -63,6 +67,17 @@ Route::prefix('v1')->group(function (): void {
         Route::post('{slug}/orders', 'order')->where('slug', '[a-z0-9-]{1,80}')->middleware('throttle:online-order');
     });
     Route::post('webhooks/stripe', StripeWebhookController::class)->middleware('throttle:webhook');
+
+    // Loyalty, public (decision 2026-12-16): a program's join page, joining, and the guest's card page (the card
+    // link's token travels in the body). The restaurant's own module switch is checked per program.
+    Route::middleware('module:loyalty')->group(function (): void {
+        Route::prefix('loyalty-join')->controller(LoyaltyJoinController::class)->group(function (): void {
+            Route::get('{code}', 'show')->where('code', '[a-z0-9]{6,16}')->middleware('throttle:loyalty-public');
+            Route::get('{code}/logo', 'logo')->where('code', '[a-z0-9]{6,16}')->middleware('throttle:loyalty-public');
+            Route::post('{code}', 'join')->where('code', '[a-z0-9]{6,16}')->middleware('throttle:loyalty-join');
+        });
+        Route::post('loyalty-card', [LoyaltyJoinController::class, 'card'])->middleware('throttle:loyalty-public');
+    });
 
     Route::prefix('auth')->group(function (): void {
         Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
@@ -181,6 +196,29 @@ Route::prefix('v1')->group(function (): void {
                 Route::get('transactions', [TransactionController::class, 'index'])->middleware('can:transactions.view');
                 Route::get('transactions/{transaction}', [TransactionController::class, 'show'])->middleware('can:transactions.view');
                 Route::post('transactions/{transaction}/reverse', [TransactionController::class, 'reverse'])->middleware('can:transactions.reverse');
+            });
+
+            // Loyalty (decision 2026-12-16): programs, member cards and the till (scan, stamps or points, rewards).
+            Route::prefix('loyalty')->middleware('module:loyalty')->group(function (): void {
+                Route::get('programs', [LoyaltyProgramController::class, 'index'])->middleware('can:loyalty.view');
+                Route::post('programs', [LoyaltyProgramController::class, 'store'])->middleware('can:loyalty.manage');
+                Route::get('programs/{program}', [LoyaltyProgramController::class, 'show'])->whereUuid('program')->middleware('can:loyalty.view');
+                Route::patch('programs/{program}', [LoyaltyProgramController::class, 'update'])->whereUuid('program')->middleware('can:loyalty.manage');
+                Route::post('programs/{program}/archive', [LoyaltyProgramController::class, 'archive'])->whereUuid('program')->middleware('can:loyalty.manage');
+                Route::post('programs/{program}/rewards', [LoyaltyProgramController::class, 'storeReward'])->whereUuid('program')->middleware('can:loyalty.manage');
+                Route::patch('rewards/{reward}', [LoyaltyProgramController::class, 'updateReward'])->whereUuid('reward')->middleware('can:loyalty.manage');
+
+                Route::get('cards', [LoyaltyCardController::class, 'index'])->middleware('can:loyalty.view');
+                Route::post('cards', [LoyaltyCardController::class, 'store'])->middleware(['can:loyalty.manage', 'throttle:voucher-operation']);
+                Route::get('cards/{loyaltyCard}', [LoyaltyCardController::class, 'show'])->whereUuid('loyaltyCard')->middleware('can:loyalty.view');
+                Route::post('cards/{loyaltyCard}/adjust', [LoyaltyCardController::class, 'adjust'])->whereUuid('loyaltyCard')->middleware(['can:loyalty.manage', 'idempotent']);
+                Route::post('cards/{loyaltyCard}/block', [LoyaltyCardController::class, 'block'])->whereUuid('loyaltyCard')->middleware('can:loyalty.manage');
+                Route::post('cards/{loyaltyCard}/unblock', [LoyaltyCardController::class, 'unblock'])->whereUuid('loyaltyCard')->middleware('can:loyalty.manage');
+                Route::post('cards/{loyaltyCard}/link', [LoyaltyCardController::class, 'sendLink'])->whereUuid('loyaltyCard')->middleware(['can:loyalty.manage', 'throttle:voucher-operation']);
+
+                Route::post('scan', [LoyaltyScanController::class, 'scan'])->middleware(['can:loyalty.stamp', 'throttle:presentment']);
+                Route::post('earn', [LoyaltyScanController::class, 'earn'])->middleware(['can:loyalty.stamp', 'throttle:presentment', 'idempotent']);
+                Route::post('redeem', [LoyaltyScanController::class, 'redeem'])->middleware(['can:loyalty.stamp', 'throttle:presentment', 'idempotent']);
             });
 
             Route::get('customers', [CustomerController::class, 'index'])->middleware('can:customers.view');

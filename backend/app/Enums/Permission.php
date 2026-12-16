@@ -39,6 +39,13 @@ enum Permission: string
     /** Replace a card that is not at hand (lost, stolen): moves a guest's balance without the old card. Owner only. */
     case CardsReplaceLost = 'cards.replace_lost';
 
+    /** Loyalty (decision 2026-12-16): programs, member cards and their history. */
+    case LoyaltyView = 'loyalty.view';
+    /** Scan a guest's loyalty card: give stamps or points and redeem rewards (the guest's QR is needed). */
+    case LoyaltyStamp = 'loyalty.stamp';
+    /** Programs and rewards, enrolling guests, corrections and blocking cards. */
+    case LoyaltyManage = 'loyalty.manage';
+
     case TransactionsView = 'transactions.view';
     case TransactionsReverse = 'transactions.reverse';
     /** Reverse a reload one booked oneself (took the money, then took the balance back): owners only (four eyes). */

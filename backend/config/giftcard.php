@@ -51,6 +51,13 @@ return [
         'max_generation_attempts' => 10,
     ],
 
+    // Loyalty (decision 2026-12-16): the most stamps one scan may give, and the largest bill a points card counts
+    // (minor units), so a typo cannot fill a card.
+    'loyalty' => [
+        'max_stamps_per_visit' => (int) env('LOYALTY_MAX_STAMPS_PER_VISIT', 10),
+        'max_spend' => (int) env('LOYALTY_MAX_SPEND', 100000),
+    ],
+
     'security' => [
         // Presentments (architecture §10.1): lifetime of a verified presentment, and failed presentments allowed
         // per restaurant, user and device before a short lockout (audit S7: never per IP).
