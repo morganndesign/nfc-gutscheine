@@ -18,7 +18,8 @@ jobs:
         working-directory: backend
     services:
       mysql:
-        image: mysql:8.4
+        # Docker Hub's official image through its AWS mirror: Docker Hub rate-limits anonymous pulls on shared runners (429).
+        image: public.ecr.aws/docker/library/mysql:8.4
         env:
           MYSQL_DATABASE: giftcard_test
           MYSQL_ROOT_PASSWORD: root
