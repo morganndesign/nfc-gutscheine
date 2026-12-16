@@ -56,7 +56,7 @@ final class SecuritySweepTest extends TestCase
         'personalization' => 'platform card station (platform permission)',
         'alert' => 'platform security alert (platform permission)',
         'partner' => 'platform POS partner (platform permission)',
-        'device' => 'Apple Wallet device library id: Wallet\'s web service, authenticated per pass (AppleWalletTest)',
+        'deviceLibraryId' => 'Apple Wallet device library id: Wallet\'s web service, authenticated per pass (AppleWalletTest)',
         'passType' => 'Apple Wallet pass type id (configuration, not a record)',
         'serial' => 'a loyalty card id in Apple Wallet\'s web service, reached only with that pass\'s own token (AppleWalletTest)',
     ];

@@ -27,7 +27,6 @@ final class AppleWalletTest extends TestCase
     {
         parent::setUp();
         Notification::fake();
-        Http::fake(['api.push.apple.com/*' => Http::response('', 200)]);
     }
 
     /** A self-signed stand-in for the Pass Type ID certificate and for Apple's WWDR intermediate. */
@@ -164,6 +163,7 @@ final class AppleWalletTest extends TestCase
     public function test_wallet_registers_and_gets_pushed_after_a_stamp(): void
     {
         $this->configureApple();
+        Http::fake(['api.push.apple.com/*' => Http::response('', 200)]);
         ['restaurant' => $restaurant, 'qr' => $qr, 'card' => $card] = $this->memberCard();
         $device = 'device'.Str::random(10);
         $path = "/api/v1/wallet/v1/devices/{$device}/registrations/".self::PASS_TYPE."/{$card->id}";
