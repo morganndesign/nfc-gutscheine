@@ -623,6 +623,21 @@ All endpoints answer `403 MODULE_DISABLED` while the module is off.
 | POST | `/loyalty/earn` | loyalty.stamp | `Idempotency-Key`; `{code, count?}` for stamps (1–`LOYALTY_MAX_STAMPS_PER_VISIT`, default 1) or `{code, spend}` for points (bill in minor units, ≤ `LOYALTY_MAX_SPEND`; points = ⌊spend × points_per_unit / 100⌋) → `{data: Event, card: Card}` |
 | POST | `/loyalty/redeem` | loyalty.stamp | `Idempotency-Key`; `{code, reward_id}` → `{data: Event, card: Card}`; `422 LOYALTY_BALANCE_INSUFFICIENT` |
 
+**Apple Wallet** (when `APPLE_PASS_*` is set; see DEPLOYMENT.md)
+
+| Method | Path | |
+|---|---|---|
+| POST | `/loyalty-card/apple-wallet` | `{token}` (the card link's) → `{data: {url}}`: a signed link, valid 5 minutes, to the `.pkpass`; `404` when Wallet is not set up or the token is unknown. The card view (`POST /loyalty-card`) says `wallet.apple: true\|false` |
+| GET | `/loyalty-card/{card}/apple-wallet?expires&signature` | The pass (`application/vnd.apple.pkpass`): the card's QR, balance, the stamp strip, rewards and terms, signed with the Pass Type ID certificate; `403` without a valid signature |
+| POST, DELETE | `/wallet/v1/devices/{deviceLibraryId}/registrations/{passType}/{serial}` | Apple's PassKit web service (`Authorization: ApplePass <token>` from the pass; `401` otherwise). POST `{pushToken}` → `201` new, `200` known |
+| GET | `/wallet/v1/devices/{deviceLibraryId}/registrations/{passType}?passesUpdatedSince=` | `{serialNumbers, lastUpdated}` or `204` |
+| GET | `/wallet/v1/passes/{passType}/{serial}` | The latest pass; `304` with `If-Modified-Since` |
+| POST | `/wallet/v1/log` | Wallet's error log → `200` |
+
+Every change of a card's balance, visits or status, and of its program's name, colour, rule, terms or rewards,
+pushes the iPhones holding the pass (APNs, queued); a token Apple reports gone is forgotten. A blocked card or an
+archived program shows the pass as void.
+
 The same `Idempotency-Key` with the same request answers the first booking again; scan, earn and redeem share the
 presentment rate limits, and failed scans count towards `PRESENTMENT_THROTTLED`. Roles: owners have all three
 permissions, managers `loyalty.view` and `loyalty.stamp`, waiters `loyalty.stamp`.

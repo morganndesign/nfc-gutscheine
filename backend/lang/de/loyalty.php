@@ -11,4 +11,19 @@ return [
         'keep' => 'Bewahren Sie diese E-Mail auf: Der Link öffnet Ihre Karte auf jedem Handy. Bitte nicht weiterleiten, denn wer den Link hat, kann Ihre Karte nutzen.',
         'signature' => 'Bis bald, :restaurant',
     ],
+    // Apple Wallet pass (labels are short: Wallet shows them in small caps).
+    'wallet' => [
+        'stamps' => 'Stempel',
+        'points' => 'Punkte',
+        'changed' => ':unit:',
+        'member' => 'Mitglied',
+        'ready' => 'Prämie bereit',
+        'ready_message' => 'Ihre Prämie ist bereit:',
+        'next_reward' => 'Noch :count :unit bis',
+        'rewards' => 'Prämien',
+        'how_label' => 'So funktioniert es',
+        'how' => 'Zeigen Sie den QR-Code beim Bezahlen. Stempel, Punkte und Prämien erscheinen hier von selbst.',
+        'terms' => 'Teilnahmebedingungen',
+        'number' => 'Kartennummer',
+    ],
 ];

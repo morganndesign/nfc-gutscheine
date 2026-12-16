@@ -11,4 +11,19 @@ return [
         'keep' => 'Sačuvajte ovaj e-mail: link otvara vašu karticu na svakom telefonu. Ne prosljeđujte ga, jer svako s linkom može koristiti vašu karticu.',
         'signature' => 'Vidimo se, :restaurant',
     ],
+    // Apple Wallet pass (labels are short: Wallet shows them in small caps).
+    'wallet' => [
+        'stamps' => 'Pečati',
+        'points' => 'Bodovi',
+        'changed' => ':unit:',
+        'member' => 'Član',
+        'ready' => 'Nagrada spremna',
+        'ready_message' => 'Vaša nagrada je spremna:',
+        'next_reward' => 'Još :count (:unit) do',
+        'rewards' => 'Nagrade',
+        'how_label' => 'Kako funkcioniše',
+        'how' => 'Pokažite QR kod kad plaćate. Pečati, bodovi i nagrade se ovdje pojave sami.',
+        'terms' => 'Uslovi',
+        'number' => 'Broj kartice',
+    ],
 ];

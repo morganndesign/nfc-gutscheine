@@ -11,4 +11,19 @@ return [
         'keep' => 'Keep this e-mail: the link opens your card on any phone. Do not forward it, anyone with the link can use your card.',
         'signature' => 'See you soon, :restaurant',
     ],
+    // Apple Wallet pass (labels are short: Wallet shows them in small caps).
+    'wallet' => [
+        'stamps' => 'Stamps',
+        'points' => 'Points',
+        'changed' => ':unit:',
+        'member' => 'Member',
+        'ready' => 'Reward ready',
+        'ready_message' => 'Your reward is ready:',
+        'next_reward' => ':count more :unit for',
+        'rewards' => 'Rewards',
+        'how_label' => 'How it works',
+        'how' => 'Show the QR code when you pay. Stamps, points and rewards appear here by themselves.',
+        'terms' => 'Terms',
+        'number' => 'Card number',
+    ],
 ];

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Gift, Link2Off } from "lucide-react"
+import { Gift, Link2Off, Loader2, Wallet } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { loyaltyAmount } from "@/components/loyalty/units"
@@ -19,14 +19,17 @@ export default function GuestCardPage() {
   const { t } = useI18n()
   const [view, setView] = useState<PublicLoyaltyCard | null>(null)
   const [invalid, setInvalid] = useState(false)
+  const [token, setToken] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
 
   useEffect(() => {
-    const token = new URLSearchParams(window.location.hash.slice(1)).get("t")
-    if (!token) {
+    const fromLink = new URLSearchParams(window.location.hash.slice(1)).get("t")
+    if (!fromLink) {
       setInvalid(true)
       return
     }
-    api<{ data: PublicLoyaltyCard }>("/loyalty-card", { method: "POST", body: { token } })
+    setToken(fromLink)
+    api<{ data: PublicLoyaltyCard }>("/loyalty-card", { method: "POST", body: { token: fromLink } })
       .then((r) => setView(r.data))
       .catch(() => setInvalid(true))
   }, [])
@@ -90,6 +93,25 @@ export default function GuestCardPage() {
                 <p className="text-muted-foreground text-center text-sm">{t("loyalty.guestCard.show")}</p>
               </>
             )}
+            {view.wallet.apple && !blocked && token ? (
+              <button
+                type="button"
+                disabled={adding}
+                onClick={async () => {
+                  setAdding(true)
+                  try {
+                    const r = await api<{ data: { url: string } }>("/loyalty-card/apple-wallet", { method: "POST", body: { token } })
+                    window.location.assign(r.data.url)
+                  } finally {
+                    setTimeout(() => setAdding(false), 3000)
+                  }
+                }}
+                className="flex h-12 w-full max-w-xs items-center justify-center gap-2 rounded-xl bg-black px-4 text-sm font-medium text-white disabled:opacity-60"
+              >
+                {adding ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Wallet className="size-4" aria-hidden />}
+                {t("loyalty.guestCard.addToAppleWallet")}
+              </button>
+            ) : null}
             <p className="text-muted-foreground text-xs">
               {t("loyalty.guestCard.number")}: <span className="font-mono">{card.number}</span>
             </p>

@@ -137,6 +137,8 @@ final class AppServiceProvider extends ServiceProvider
         RateLimiter::for('online-order', static fn (Request $request): Limit => Limit::perMinute(10)->by('online-order:'.$request->ip()));
         // Loyalty, public: the join page and the guest's card page; joining (it sends an e-mail) slowly.
         RateLimiter::for('loyalty-public', static fn (Request $request): Limit => Limit::perMinute(120)->by('loyalty-public:'.$request->ip()));
+        // Apple Wallet's web service: one iPhone asks for a handful of passes at a time.
+        RateLimiter::for('wallet', static fn (Request $request): Limit => Limit::perMinute(300)->by('wallet:'.$request->ip()));
         RateLimiter::for('loyalty-join', static fn (Request $request): array => [
             Limit::perMinute(10)->by('loyalty-join:'.$request->ip()),
             Limit::perHour(5)->by('loyalty-join-email:'.mb_strtolower((string) $request->input('email'))),

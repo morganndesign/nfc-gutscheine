@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\V1\TransactionController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\VoucherActionController;
 use App\Http\Controllers\Api\V1\VoucherController;
+use App\Http\Controllers\Api\V1\Wallet\AppleWalletController;
 use App\Http\Controllers\OperationsHealthController;
 use Illuminate\Support\Facades\Route;
 
@@ -68,6 +69,15 @@ Route::prefix('v1')->group(function (): void {
     });
     Route::post('webhooks/stripe', StripeWebhookController::class)->middleware('throttle:webhook');
 
+    // Apple Wallet's PassKit web service (Apple's paths under webServiceURL); Wallet authenticates per pass.
+    Route::prefix('wallet/v1')->controller(AppleWalletController::class)->middleware('throttle:wallet')->group(function (): void {
+        Route::post('devices/{deviceLibraryId}/registrations/{passType}/{serial}', 'register');
+        Route::delete('devices/{deviceLibraryId}/registrations/{passType}/{serial}', 'unregister');
+        Route::get('devices/{deviceLibraryId}/registrations/{passType}', 'updated');
+        Route::get('passes/{passType}/{serial}', 'latest');
+        Route::post('log', 'log');
+    });
+
     // Loyalty, public (decision 2026-12-16): a program's join page, joining, and the guest's card page (the card
     // link's token travels in the body). The restaurant's own module switch is checked per program.
     Route::middleware('module:loyalty')->group(function (): void {
@@ -77,6 +87,9 @@ Route::prefix('v1')->group(function (): void {
             Route::post('{code}', 'join')->where('code', '[a-z0-9]{6,16}')->middleware('throttle:loyalty-join');
         });
         Route::post('loyalty-card', [LoyaltyJoinController::class, 'card'])->middleware('throttle:loyalty-public');
+        Route::post('loyalty-card/apple-wallet', [AppleWalletController::class, 'link'])->middleware('throttle:loyalty-public');
+        Route::get('loyalty-card/{card}/apple-wallet', [AppleWalletController::class, 'download'])
+            ->whereUuid('card')->middleware(['signed:relative', 'throttle:loyalty-public'])->name('wallet.apple.download');
     });
 
     Route::prefix('auth')->group(function (): void {

@@ -200,6 +200,10 @@ it), `balance`, `lifetime_earned`, `rewards_redeemed`, `visits`, `last_visit_at`
 `spend` (points: the bill in minor units), `idempotency_key` (unique per restaurant), `note`, `user_id`, `device_id`,
 `created_at` (microseconds). Append-only triggers like `000007`; `giftcard:verify-chains` checks the chain.
 
+**`wallet_registrations`** (`2026_12_18_000001`) — iPhones holding a loyalty card in Apple Wallet:
+`restaurant_id`, `card_id`, `device_library_id`, `push_token` (unique `device_library_id` + `card_id`). Written only
+by Wallet's own web service; removed when the pass is deleted or Apple reports the token gone.
+
 ## Invariants
 
 Asserted by tests and by `php artisan giftcard:verify-chains` (nightly, 04:00):

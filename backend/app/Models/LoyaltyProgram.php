@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\LoyaltyProgramType;
 use App\Models\Concerns\BelongsToRestaurant;
+use App\Services\Wallet\WalletUpdates;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -81,5 +82,15 @@ class LoyaltyProgram extends Model
     public function cards(): HasMany
     {
         return $this->hasMany(LoyaltyCard::class, 'program_id');
+    }
+
+    protected static function booted(): void
+    {
+        // Name, colour, rule and status are on every pass of the program.
+        static::updated(static function (LoyaltyProgram $program): void {
+            if ($program->wasChanged(['name', 'color', 'stamps_required', 'points_per_unit', 'terms', 'status'])) {
+                WalletUpdates::programChanged((string) $program->getKey());
+            }
+        });
     }
 }

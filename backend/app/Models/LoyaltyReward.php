@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToRestaurant;
+use App\Services\Wallet\WalletUpdates;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -42,5 +43,13 @@ class LoyaltyReward extends Model
     public function program(): BelongsTo
     {
         return $this->belongsTo(LoyaltyProgram::class, 'program_id');
+    }
+
+    protected static function booted(): void
+    {
+        // The rewards are on the back of every pass of the program.
+        static::saved(static function (LoyaltyReward $reward): void {
+            WalletUpdates::programChanged((string) $reward->program_id);
+        });
     }
 }

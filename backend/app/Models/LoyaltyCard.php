@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\LoyaltyCardStatus;
 use App\Models\Concerns\BelongsToRestaurant;
+use App\Services\Wallet\WalletUpdates;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -106,6 +107,16 @@ class LoyaltyCard extends Model
                         ->orWhere('email', 'like', $like)
                         ->orWhere('phone', 'like', $like);
                 });
+        });
+    }
+
+    protected static function booted(): void
+    {
+        // Apple Wallet shows balance, visits and status: a pass holding this card is told to update.
+        static::updated(static function (LoyaltyCard $card): void {
+            if ($card->wasChanged(['balance', 'visits', 'status'])) {
+                WalletUpdates::cardChanged($card);
+            }
         });
     }
 }
