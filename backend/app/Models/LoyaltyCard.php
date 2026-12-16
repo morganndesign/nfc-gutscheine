@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\LoyaltyCardStatus;
+use App\Models\Concerns\BelongsToRestaurant;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * A guest's member card in one program. `balance` is always the sum of its events (stamps or points).
+ *
+ * @property string $id
+ * @property string $restaurant_id
+ * @property string $program_id
+ * @property string $customer_id
+ * @property string $number
+ * @property string $qr_hash
+ * @property string $qr_secret The QR payload (encrypted at rest)
+ * @property string $view_token_hash
+ * @property int $balance
+ * @property int $lifetime_earned
+ * @property int $rewards_redeemed
+ * @property int $visits
+ * @property Carbon|null $last_visit_at
+ * @property Carbon|null $birthday
+ * @property LoyaltyCardStatus $status
+ * @property Carbon $created_at
+ * @property Carbon $updated_at
+ * @property-read LoyaltyProgram $program
+ * @property-read Customer $customer
+ */
+class LoyaltyCard extends Model
+{
+    use BelongsToRestaurant;
+    use HasUuids;
+
+    protected $guarded = ['id'];
+
+    protected $hidden = ['qr_hash', 'qr_secret', 'view_token_hash'];
+
+    protected $attributes = [
+        'balance' => 0,
+        'lifetime_earned' => 0,
+        'rewards_redeemed' => 0,
+        'visits' => 0,
+        'status' => 'active',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'qr_secret' => 'encrypted',
+            'balance' => 'integer',
+            'lifetime_earned' => 'integer',
+            'rewards_redeemed' => 'integer',
+            'visits' => 'integer',
+            'last_visit_at' => 'datetime',
+            'birthday' => 'date',
+            'status' => LoyaltyCardStatus::class,
+        ];
+    }
+
+    /** @return BelongsTo<LoyaltyProgram, $this> */
+    public function program(): BelongsTo
+    {
+        return $this->belongsTo(LoyaltyProgram::class, 'program_id');
+    }
+
+    /** @return BelongsTo<Customer, $this> */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class)->withTrashed();
+    }
+
+    /** @return HasMany<LoyaltyEvent, $this> */
+    public function events(): HasMany
+    {
+        return $this->hasMany(LoyaltyEvent::class, 'card_id');
+    }
+
+    /**
+     * Search by card number or the guest's name, e-mail or phone.
+     *
+     * @param  Builder<LoyaltyCard>  $query
+     * @return Builder<LoyaltyCard>
+     */
+    public function scopeSearch(Builder $query, ?string $term): Builder
+    {
+        if ($term === null || trim($term) === '') {
+            return $query;
+        }
+        $like = '%'.addcslashes(trim($term), '%_\\').'%';
+
+        return $query->where(static function (Builder $q) use ($like): void {
+            $q->where('number', 'like', $like)
+                ->orWhereHas('customer', static function (Builder $c) use ($like): void {
+                    $c->where('first_name', 'like', $like)
+                        ->orWhere('last_name', 'like', $like)
+                        ->orWhere('email', 'like', $like)
+                        ->orWhere('phone', 'like', $like);
+                });
+        });
+    }
+}

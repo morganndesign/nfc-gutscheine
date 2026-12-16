@@ -27,6 +27,9 @@ export const keys = {
   adminPartners: ["admin", "partners"] as const,
   adminCardOrders: ["admin", "card-orders"] as const,
   securityAlerts: ["admin", "security-alerts"] as const,
+  loyalty: ["loyalty"] as const,
+  loyaltyPrograms: ["loyalty", "programs"] as const,
+  loyaltyCards: ["loyalty", "cards"] as const,
 }
 
 /**

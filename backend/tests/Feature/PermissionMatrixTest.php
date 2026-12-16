@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Enums\RoleSlug;
 use App\Models\Role;
+use App\Models\SystemSetting;
 use App\Models\User;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
@@ -40,7 +41,19 @@ final class PermissionMatrixTest extends TestCase
         'POST api/v1/shop/{slug}/orders',
         'GET api/v1/shop/orders/{order}',
         'POST api/v1/webhooks/stripe',
+        // Loyalty (decision 2026-12-16): a program's join page and the guest's card page (the link's token in the body).
+        'GET api/v1/loyalty-join/{code}',
+        'GET api/v1/loyalty-join/{code}/logo',
+        'POST api/v1/loyalty-join/{code}',
+        'POST api/v1/loyalty-card',
     ];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Every module on, so each route answers with its gate rather than MODULE_DISABLED (loyalty is off by default).
+        SystemSetting::query()->where('key', 'modules.loyalty')->firstOrFail()->forceFill(['value' => true])->save();
+    }
 
     /** Authenticated routes with no ability gate: any signed-in user of any role may call them. */
     private const SHARED_AUTH_ROUTES = [
@@ -112,6 +125,7 @@ final class PermissionMatrixTest extends TestCase
     public function test_role_matrix_on_non_parameterized_routes(): void
     {
         $restaurant = $this->restaurant();
+        $restaurant->settings()->firstOrFail()->forceFill(['module_loyalty' => true])->save();
         $actors = [
             RoleSlug::Waiter->value => User::factory()->forRestaurant($restaurant)->waiter()->create(),
             RoleSlug::Manager->value => User::factory()->forRestaurant($restaurant)->manager()->create(),

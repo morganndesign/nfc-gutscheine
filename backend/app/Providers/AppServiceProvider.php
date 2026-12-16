@@ -135,6 +135,12 @@ final class AppServiceProvider extends ServiceProvider
         // payment provider's events.
         RateLimiter::for('shop', static fn (Request $request): Limit => Limit::perMinute(120)->by('shop:'.$request->ip()));
         RateLimiter::for('online-order', static fn (Request $request): Limit => Limit::perMinute(10)->by('online-order:'.$request->ip()));
+        // Loyalty, public: the join page and the guest's card page; joining (it sends an e-mail) slowly.
+        RateLimiter::for('loyalty-public', static fn (Request $request): Limit => Limit::perMinute(120)->by('loyalty-public:'.$request->ip()));
+        RateLimiter::for('loyalty-join', static fn (Request $request): array => [
+            Limit::perMinute(10)->by('loyalty-join:'.$request->ip()),
+            Limit::perHour(5)->by('loyalty-join-email:'.mb_strtolower((string) $request->input('email'))),
+        ]);
         RateLimiter::for('webhook', static fn (Request $request): Limit => Limit::perMinute(1200)->by('webhook:'.$request->ip()));
         // POS partners (decision 2026-10-07): per partner key or restaurant connection token; per till for card and voucher
         // operations; connecting (a one-time code) slowly.

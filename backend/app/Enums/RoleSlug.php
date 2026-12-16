@@ -71,11 +71,14 @@ enum RoleSlug: string
                 Permission::TransactionsExport,
                 Permission::CustomersView,
                 Permission::CustomersManage,
+                Permission::LoyaltyView,
+                Permission::LoyaltyStamp,
                 Permission::AuditView,
                 Permission::DevicesView,
             ],
             self::Waiter => [
                 Permission::VouchersRedeem,
+                Permission::LoyaltyStamp,
             ],
         };
     }

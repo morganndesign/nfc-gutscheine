@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\Card;
 use App\Models\CardEvent;
 use App\Models\Contracts\HashChainedRecord;
+use App\Models\LoyaltyEvent;
 use App\Models\Payment;
 use App\Models\Voucher;
 use App\Models\VoucherTransaction;
@@ -26,7 +27,7 @@ final class ChainVerifier
     public function __construct(private readonly SecurityEventSealer $securityEvents) {}
 
     /** @var list<class-string<Model&HashChainedRecord>> */
-    public const CHAINED = [Payment::class, VoucherTransaction::class, AuditLog::class, CardEvent::class];
+    public const CHAINED = [Payment::class, VoucherTransaction::class, AuditLog::class, CardEvent::class, LoyaltyEvent::class];
 
     /**
      * @return list<string> Problems found; empty when everything is intact.

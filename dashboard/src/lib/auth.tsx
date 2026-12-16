@@ -35,7 +35,9 @@ export const SESSION_QUERY_KEY = ["session"] as const
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   // A restaurant's public shop (/g/…) is for guests: no session is asked for there.
-  const publicShop = usePathname()?.startsWith("/g/") ?? false
+  const pathname = usePathname()
+  // Loyalty join and card pages (/l/…) are for guests too.
+  const publicShop = (pathname?.startsWith("/g/") || pathname?.startsWith("/l/")) ?? false
 
   const { data, isLoading, error } = useQuery({
     queryKey: SESSION_QUERY_KEY,
@@ -155,6 +157,8 @@ export function destinationFor(user: SessionUser, next: string | null): string {
 export function homeFor(user: SessionUser): string {
   if (user.is_platform_admin && !user.restaurant) return "/admin"
   if (user.permissions.includes("dashboard.view")) return "/dashboard"
-  // Waiters redeem vouchers; with vouchers switched off there is nothing for them in the dashboard yet.
-  return user.modules.includes("vouchers") ? "/waiter" : "/account"
+  // Waiters redeem vouchers and stamp loyalty cards.
+  if (user.modules.includes("vouchers") && user.permissions.includes("vouchers.redeem")) return "/waiter"
+  if (user.modules.includes("loyalty") && user.permissions.includes("loyalty.stamp")) return "/loyalty/scan"
+  return "/account"
 }

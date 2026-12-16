@@ -36,6 +36,9 @@ export type Permission =
   | "transactions.export"
   | "customers.view"
   | "customers.manage"
+  | "loyalty.view"
+  | "loyalty.stamp"
+  | "loyalty.manage"
   | "users.view"
   | "users.manage"
   | "devices.view"
@@ -654,4 +657,97 @@ export interface RestaurantModules {
   modules: Record<ModuleKey, boolean>
   enabled: ModuleKey[]
   outstanding_voucher_balance: Record<string, number>
+}
+
+// ---------------------------------------------------------------- loyalty (decision 2026-12-16)
+
+export type LoyaltyProgramType = "stamps" | "points"
+
+export interface LoyaltyReward {
+  id: string
+  name: string
+  description: string | null
+  /** Stamps or points the reward takes off the card. */
+  cost: number
+  active: boolean
+}
+
+export interface LoyaltyProgram {
+  id: string
+  type: LoyaltyProgramType
+  name: string
+  description: string | null
+  stamps_required: number | null
+  /** Points per 1.00 of the restaurant's currency. */
+  points_per_unit: number | null
+  welcome_bonus: number
+  color: string
+  join_code: string
+  join_url: string
+  join_qr_svg: string
+  join_enabled: boolean
+  ask_phone: boolean
+  ask_birthday: boolean
+  terms: string | null
+  status: "active" | "archived"
+  rewards: LoyaltyReward[]
+  cards_count?: number
+  created_at: string
+}
+
+export interface LoyaltyCard {
+  id: string
+  number: string
+  status: "active" | "blocked"
+  balance: number
+  lifetime_earned: number
+  rewards_redeemed: number
+  visits: number
+  last_visit_at: string | null
+  birthday: string | null
+  created_at: string
+  program: Pick<LoyaltyProgram, "id" | "type" | "name" | "stamps_required" | "points_per_unit" | "color" | "status"> | null
+  customer?: { id: string; full_name: string; email: string | null; phone: string | null }
+  available_rewards: (LoyaltyReward & { affordable: boolean })[] | null
+}
+
+export type LoyaltyEventType = "welcome" | "earn" | "redeem" | "adjust"
+
+export interface LoyaltyEvent {
+  id: string
+  type: LoyaltyEventType
+  amount: number
+  balance_before: number
+  balance_after: number
+  reward_id: string | null
+  reward_name: string | null
+  /** Points programs: the bill (minor units). */
+  spend: number | null
+  note: string | null
+  user?: { id: string; name: string } | null
+  created_at: string
+}
+
+/** The public join page /l/[code]. */
+export interface PublicLoyaltyProgram {
+  restaurant: { name: string; locale: string; website: string | null; logo_url: string | null }
+  currency: string
+  type: LoyaltyProgramType
+  name: string
+  description: string | null
+  stamps_required: number | null
+  points_per_unit: number | null
+  welcome_bonus: number
+  color: string
+  ask_phone: boolean
+  ask_birthday: boolean
+  terms: string | null
+  join_open: boolean
+  rewards: { name: string; description: string | null; cost: number }[]
+}
+
+/** The guest's own card page /l/card. */
+export interface PublicLoyaltyCard {
+  program: PublicLoyaltyProgram
+  card: { number: string; status: "active" | "blocked"; balance: number; visits: number; qr: string; qr_svg: string; first_name: string | null }
 }

@@ -1,0 +1,256 @@
+"use client"
+
+import { use, useEffect, useState } from "react"
+import Link from "next/link"
+import { Archive, ArrowLeft, Download, ExternalLink, Loader2, Pencil, Plus } from "lucide-react"
+import { toast } from "sonner"
+import { useConfirm } from "@/components/common/confirm"
+import { CopyButton } from "@/components/common/copy-button"
+import { PageHeader } from "@/components/common/page-header"
+import { QueryError } from "@/components/common/query-error"
+import { RequirePermission } from "@/components/layout/auth-guard"
+import { ProgramForm } from "@/components/loyalty/program-form"
+import { loyaltyAmount } from "@/components/loyalty/units"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Switch } from "@/components/ui/switch"
+import { errorMessage } from "@/lib/api/client"
+import { useArchiveProgram, useLoyaltyProgram, useSaveReward } from "@/lib/api/loyalty"
+import type { LoyaltyProgram, LoyaltyReward } from "@/lib/api/types"
+import { useAuth } from "@/lib/auth"
+import { useT } from "@/lib/i18n"
+import { svgDataUrl } from "@/lib/svg"
+
+function RewardDialog({
+  program,
+  reward,
+  open,
+  onOpenChange,
+}: {
+  program: LoyaltyProgram
+  reward: LoyaltyReward | null
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const t = useT()
+  const save = useSaveReward()
+  const [name, setName] = useState("")
+  const [cost, setCost] = useState("")
+  const [active, setActive] = useState(true)
+
+  useEffect(() => {
+    if (open) {
+      setName(reward?.name ?? "")
+      setCost(String(reward?.cost ?? (program.type === "stamps" ? (program.stamps_required ?? 10) : 100)))
+      setActive(reward?.active ?? true)
+    }
+  }, [open, reward, program])
+
+  const costNumber = /^\d+$/.test(cost.trim()) ? Number(cost.trim()) : 0
+  const valid = name.trim() !== "" && costNumber >= 1 && costNumber <= 1_000_000
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t(reward ? "loyalty.program.editReward" : "loyalty.program.addReward")}</DialogTitle>
+        </DialogHeader>
+        <form method="post"
+          className="space-y-4"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            if (!valid) return
+            try {
+              await save.mutateAsync({ programId: program.id, id: reward?.id, input: { name: name.trim(), cost: costNumber, active } })
+              toast.success(t("loyalty.program.rewardSaved"))
+              onOpenChange(false)
+            } catch (err) {
+              toast.error(errorMessage(err))
+            }
+          }}
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="reward-name">{t("loyalty.program.rewardName")}</Label>
+            <Input
+              id="reward-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={120}
+              placeholder={t("loyalty.program.rewardNamePlaceholder")}
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="reward-cost">{t("loyalty.program.rewardCost")}</Label>
+            <Input id="reward-cost" type="number" inputMode="numeric" min={1} value={cost} onChange={(e) => setCost(e.target.value)} />
+            <p className="text-muted-foreground text-xs">{loyaltyAmount(t, program.type, costNumber)}</p>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <Label htmlFor="reward-active">{t("loyalty.program.rewardOffered")}</Label>
+            <Switch id="reward-active" checked={active} onCheckedChange={setActive} />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              {t("common.cancel")}
+            </Button>
+            <Button type="submit" disabled={!valid || save.isPending}>
+              {save.isPending ? <Loader2 className="animate-spin" /> : null}
+              {t("common.save")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function Rewards({ program, manage }: { program: LoyaltyProgram; manage: boolean }) {
+  const t = useT()
+  const [editing, setEditing] = useState<LoyaltyReward | null>(null)
+  const [open, setOpen] = useState(false)
+  const editable = manage && program.status === "active"
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("loyalty.program.rewards")}</CardTitle>
+        <CardDescription>{t("loyalty.program.rewardsHint")}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {program.rewards.length ? (
+          <ul className="divide-y rounded-xl border">
+            {program.rewards.map((r) => (
+              <li key={r.id} className="flex items-center gap-3 px-3 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{r.name}</p>
+                  <p className="text-muted-foreground text-xs">{loyaltyAmount(t, program.type, r.cost)}</p>
+                </div>
+                {r.active ? null : <Badge variant="outline">{t("loyalty.program.rewardHidden")}</Badge>}
+                {editable ? (
+                  <Button variant="ghost" size="icon" aria-label={t("loyalty.program.editReward")} onClick={() => (setEditing(r), setOpen(true))}>
+                    <Pencil />
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted-foreground text-sm">{t("loyalty.program.noRewards")}</p>
+        )}
+        {editable && program.rewards.length < 20 ? (
+          <Button variant="outline" size="sm" onClick={() => (setEditing(null), setOpen(true))}>
+            <Plus /> {t("loyalty.program.addReward")}
+          </Button>
+        ) : null}
+      </CardContent>
+      <RewardDialog program={program} reward={editing} open={open} onOpenChange={setOpen} />
+    </Card>
+  )
+}
+
+function JoinCard({ program }: { program: LoyaltyProgram }) {
+  const t = useT()
+  const qr = svgDataUrl(program.join_qr_svg)
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("loyalty.program.joinTitle")}</CardTitle>
+        <CardDescription>{t("loyalty.program.joinText")}</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-6 sm:grid-cols-[1fr_auto]">
+        <div className="space-y-3">
+          <div className="flex gap-2">
+            <Input value={program.join_url} readOnly aria-label={t("loyalty.program.joinTitle")} className="font-mono text-xs" />
+            <CopyButton value={program.join_url} />
+          </div>
+          <Button asChild variant="outline" size="sm">
+            <a href={program.join_url} target="_blank" rel="noopener">
+              <ExternalLink /> {t("loyalty.program.openJoin")}
+            </a>
+          </Button>
+        </div>
+        <div className="flex flex-col items-center gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element -- generated QR */}
+          <img src={qr} alt={program.join_url} className="size-40 rounded-lg bg-white p-2" />
+          <Button asChild variant="ghost" size="sm">
+            <a href={qr} download={`loyalty-${program.join_code}.svg`}>
+              <Download /> {t("loyalty.program.downloadQr")}
+            </a>
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function ProgramContent({ id }: { id: string }) {
+  const t = useT()
+  const { can } = useAuth()
+  const confirm = useConfirm()
+  const { data: program, isLoading, error, refetch } = useLoyaltyProgram(id)
+  const archive = useArchiveProgram()
+  const manage = can("loyalty.manage")
+
+  if (isLoading) return <Skeleton className="h-96 w-full rounded-2xl" />
+  if (error || !program) return <QueryError error={error} onRetry={() => void refetch()} />
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <Button asChild variant="ghost" size="sm" className="-ml-2">
+        <Link href="/loyalty">
+          <ArrowLeft /> {t("nav.loyalty")}
+        </Link>
+      </Button>
+      <PageHeader
+        title={program.name}
+        description={t(program.type === "stamps" ? "loyalty.type.stamps" : "loyalty.type.points")}
+        actions={
+          manage && program.status === "active" ? (
+            <Button
+              variant="outline"
+              disabled={archive.isPending}
+              onClick={async () => {
+                const ok = await confirm({
+                  title: t("loyalty.program.archiveTitle", { name: program.name }),
+                  description: t("loyalty.program.archiveBody"),
+                  confirmLabel: t("loyalty.program.archive"),
+                  destructive: true,
+                })
+                if (!ok) return
+                try {
+                  await archive.mutateAsync(program.id)
+                  toast.success(t("loyalty.program.archivedToast"))
+                } catch (err) {
+                  toast.error(errorMessage(err))
+                }
+              }}
+            >
+              <Archive /> {t("loyalty.program.archive")}
+            </Button>
+          ) : null
+        }
+      />
+      {program.status === "archived" ? (
+        <p className="bg-muted rounded-xl px-4 py-3 text-sm">{t("loyalty.program.archivedBanner")}</p>
+      ) : (
+        <JoinCard program={program} />
+      )}
+      <Rewards program={program} manage={manage} />
+      {manage && program.status === "active" ? <ProgramForm key={program.id} program={program} /> : null}
+    </div>
+  )
+}
+
+export default function ProgramPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params)
+  return (
+    <RequirePermission permission="loyalty.view">
+      <ProgramContent id={id} />
+    </RequirePermission>
+  )
+}

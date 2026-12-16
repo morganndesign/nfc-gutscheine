@@ -1,0 +1,122 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { Gift, Link2Off } from "lucide-react"
+import { Card, CardContent } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
+import { loyaltyAmount } from "@/components/loyalty/units"
+import { api } from "@/lib/api/client"
+import type { PublicLoyaltyCard } from "@/lib/api/types"
+import { useI18n } from "@/lib/i18n"
+import { svgDataUrl } from "@/lib/svg"
+import { LoyaltyFrame } from "../loyalty-frame"
+
+/**
+ * The guest's card (from the link in their e-mail): the QR staff scan, the balance and the rewards. The link's token
+ * sits in the URL fragment (`#t=…`), which browsers never send to a server or put in a referrer; the page posts it.
+ */
+export default function GuestCardPage() {
+  const { t } = useI18n()
+  const [view, setView] = useState<PublicLoyaltyCard | null>(null)
+  const [invalid, setInvalid] = useState(false)
+
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.hash.slice(1)).get("t")
+    if (!token) {
+      setInvalid(true)
+      return
+    }
+    api<{ data: PublicLoyaltyCard }>("/loyalty-card", { method: "POST", body: { token } })
+      .then((r) => setView(r.data))
+      .catch(() => setInvalid(true))
+  }, [])
+
+  if (invalid) {
+    return (
+      <LoyaltyFrame program={null}>
+        <Card>
+          <CardContent className="space-y-2 py-10 text-center">
+            <Link2Off className="text-muted-foreground mx-auto size-10" aria-hidden />
+            <h1 className="text-xl font-semibold">{t("loyalty.guestCard.invalidTitle")}</h1>
+            <p className="text-muted-foreground text-sm">{t("loyalty.guestCard.invalidBody")}</p>
+          </CardContent>
+        </Card>
+      </LoyaltyFrame>
+    )
+  }
+  if (!view) {
+    return (
+      <LoyaltyFrame program={null}>
+        <Skeleton className="h-[32rem] w-full rounded-2xl" />
+      </LoyaltyFrame>
+    )
+  }
+
+  const { program, card } = view
+  const required = program.stamps_required ?? 0
+  const blocked = card.status === "blocked"
+
+  return (
+    <LoyaltyFrame program={program}>
+      <div className="space-y-4">
+        <Card className="overflow-hidden">
+          <div className="px-6 py-5 text-white" style={{ background: program.color }}>
+            <p className="text-sm opacity-80">{program.name}</p>
+            <p className="mt-1 text-xl font-semibold">{card.first_name ? t("loyalty.guestCard.hello", { name: card.first_name }) : program.restaurant.name}</p>
+            <p className="mt-3 text-4xl font-semibold tabular-nums">
+              {program.type === "stamps" && required > 0
+                ? t("loyalty.card.progress", { count: card.balance, required })
+                : loyaltyAmount(t, program.type, card.balance)}
+            </p>
+            {program.type === "stamps" && required > 0 ? (
+              <div className="mt-3 flex flex-wrap gap-1.5" aria-hidden>
+                {Array.from({ length: required }).map((_, i) => (
+                  <span
+                    key={i}
+                    className={i < card.balance ? "size-5 rounded-full border-2 border-white bg-white" : "size-5 rounded-full border-2 border-white/60"}
+                  />
+                ))}
+              </div>
+            ) : null}
+            <p className="mt-3 text-xs opacity-80">{t("loyalty.guestCard.visits", { count: card.visits })}</p>
+          </div>
+          <CardContent className="flex flex-col items-center gap-3 pt-6">
+            {blocked ? (
+              <p className="bg-destructive/10 text-destructive w-full rounded-lg px-3 py-2 text-center text-sm">{t("loyalty.guestCard.blocked")}</p>
+            ) : (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element -- generated QR */}
+                <img src={svgDataUrl(card.qr_svg)} alt={t("loyalty.guestCard.show")} className="size-64 rounded-xl bg-white p-2" />
+                <p className="text-muted-foreground text-center text-sm">{t("loyalty.guestCard.show")}</p>
+              </>
+            )}
+            <p className="text-muted-foreground text-xs">
+              {t("loyalty.guestCard.number")}: <span className="font-mono">{card.number}</span>
+            </p>
+          </CardContent>
+        </Card>
+
+        {program.rewards.length ? (
+          <Card>
+            <CardContent className="space-y-2 pt-6">
+              <p className="text-sm font-medium">{t("loyalty.guestCard.rewardsTitle")}</p>
+              <ul className="space-y-1.5">
+                {program.rewards.map((r, i) => (
+                  <li key={i} className="flex items-center gap-2 text-sm">
+                    <Gift className="size-4 shrink-0" style={{ color: program.color }} aria-hidden />
+                    <span className="flex-1">{r.name}</span>
+                    <span className={card.balance >= r.cost ? "text-xs font-medium" : "text-muted-foreground text-xs"}>
+                      {card.balance >= r.cost ? t("loyalty.card.ready") : loyaltyAmount(t, program.type, r.cost)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        ) : null}
+
+        <p className="text-muted-foreground px-2 text-center text-xs">{t("loyalty.guestCard.save")}</p>
+      </div>
+    </LoyaltyFrame>
+  )
+}
