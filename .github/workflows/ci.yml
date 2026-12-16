@@ -164,6 +164,7 @@ jobs:
           SERVICE_PASSWORD_MYSQL: ci-test
           SERVICE_PASSWORD_MYSQLROOT: ci-test
           SERVICE_PASSWORD_REDIS: ci-test
+          MAIL_MAILER: log
       - name: Build every service exactly as Coolify does
         run: docker compose -f docker-compose.coolify.yml build
         env:
@@ -172,3 +173,4 @@ jobs:
           SERVICE_PASSWORD_MYSQL: ci-test
           SERVICE_PASSWORD_MYSQLROOT: ci-test
           SERVICE_PASSWORD_REDIS: ci-test
+          MAIL_MAILER: log
