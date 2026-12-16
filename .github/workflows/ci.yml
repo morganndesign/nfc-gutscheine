@@ -58,7 +58,8 @@ jobs:
           DB_PASSWORD: root
         run: |
           sed -e 's#<env name="DB_CONNECTION" value="sqlite"/>##' -e 's#<env name="DB_DATABASE" value=":memory:"/>##' phpunit.xml > phpunit.mysql.xml
-          php artisan test --configuration=phpunit.mysql.xml
+          # PHPUnit directly: `artisan test` adds its own --configuration, and PHPUnit's "used more than once" warning fails the run.
+          vendor/bin/phpunit --configuration=phpunit.mysql.xml
       - name: Demo data on MySQL, then the integrity check (hash chains and balances after a JSON round trip)
         env:
           DB_CONNECTION: mysql
