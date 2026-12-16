@@ -146,7 +146,11 @@ final class AppleWalletPassBuilder
     /** @param  array<int|string, int|string>  $replace */
     private static function text(string $locale, string $key, array $replace): string
     {
-        $text = __('loyalty.wallet.'.$key, $replace, $locale);
+        $named = [];
+        foreach ($replace as $name => $value) {
+            $named[(string) $name] = $value;
+        }
+        $text = __('loyalty.wallet.'.$key, $named, $locale);
 
         return is_string($text) ? $text : $key;
     }
