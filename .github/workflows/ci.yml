@@ -69,6 +69,8 @@ jobs:
           DB_PASSWORD: root
           QUEUE_CONNECTION: sync
           MAIL_MAILER: array
+          # No Redis service in CI (.env.example caches in Redis).
+          CACHE_STORE: array
         run: |
           php artisan migrate:fresh --seed --force
           php artisan giftcard:seal-security-events
