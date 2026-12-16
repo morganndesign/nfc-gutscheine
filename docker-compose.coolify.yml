@@ -77,6 +77,12 @@ services:
       TAP_URL: ${TAP_URL:-}
       APP_URL: ${APP_URL:-}
       FRONTEND_URL: ${FRONTEND_URL:-}
+      # Apple Wallet for loyalty cards (optional; all empty = no Wallet button). APPLE_PASS_CERTIFICATE is the
+      # base64 of the Pass Type ID .p12: paste it in Coolify, never into the repository.
+      APPLE_PASS_TYPE_ID: ${APPLE_PASS_TYPE_ID:-}
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      APPLE_PASS_CERTIFICATE: ${APPLE_PASS_CERTIFICATE:-}
+      APPLE_PASS_CERTIFICATE_PASSWORD: ${APPLE_PASS_CERTIFICATE_PASSWORD:-}
       SERVICE_URL_GATEWAY: ${SERVICE_URL_GATEWAY:?is empty - give the gateway service an https domain in Coolify, then redeploy}
       SERVICE_FQDN_GATEWAY: ${SERVICE_FQDN_GATEWAY}
       APP_LOCALE: ${APP_LOCALE:-en}
@@ -159,6 +165,12 @@ services:
       TAP_URL: ${TAP_URL:-}
       APP_URL: ${APP_URL:-}
       FRONTEND_URL: ${FRONTEND_URL:-}
+      # Apple Wallet for loyalty cards (optional; all empty = no Wallet button). APPLE_PASS_CERTIFICATE is the
+      # base64 of the Pass Type ID .p12: paste it in Coolify, never into the repository.
+      APPLE_PASS_TYPE_ID: ${APPLE_PASS_TYPE_ID:-}
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      APPLE_PASS_CERTIFICATE: ${APPLE_PASS_CERTIFICATE:-}
+      APPLE_PASS_CERTIFICATE_PASSWORD: ${APPLE_PASS_CERTIFICATE_PASSWORD:-}
       SERVICE_URL_GATEWAY: ${SERVICE_URL_GATEWAY:?is empty - give the gateway service an https domain in Coolify, then redeploy}
       SERVICE_FQDN_GATEWAY: ${SERVICE_FQDN_GATEWAY}
       APP_LOCALE: ${APP_LOCALE:-en}
@@ -242,6 +254,12 @@ services:
       TAP_URL: ${TAP_URL:-}
       APP_URL: ${APP_URL:-}
       FRONTEND_URL: ${FRONTEND_URL:-}
+      # Apple Wallet for loyalty cards (optional; all empty = no Wallet button). APPLE_PASS_CERTIFICATE is the
+      # base64 of the Pass Type ID .p12: paste it in Coolify, never into the repository.
+      APPLE_PASS_TYPE_ID: ${APPLE_PASS_TYPE_ID:-}
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      APPLE_PASS_CERTIFICATE: ${APPLE_PASS_CERTIFICATE:-}
+      APPLE_PASS_CERTIFICATE_PASSWORD: ${APPLE_PASS_CERTIFICATE_PASSWORD:-}
       SERVICE_URL_GATEWAY: ${SERVICE_URL_GATEWAY:?is empty - give the gateway service an https domain in Coolify, then redeploy}
       SERVICE_FQDN_GATEWAY: ${SERVICE_FQDN_GATEWAY}
       APP_LOCALE: ${APP_LOCALE:-en}

@@ -13,6 +13,10 @@
   reward. Owners add members, correct balances with a reason, block cards and resend card links. Every booking is
   idempotent, append-only and hash-chained (`loyalty_events`). New permissions `loyalty.view`, `loyalty.stamp`,
   `loyalty.manage`. Apple and Google Wallet passes and the waiter app follow.
+- **Loyalty cards in Apple Wallet:** "Add to Apple Wallet" on the guest's card page. The pass carries the card's QR
+  (the till scans it as before), the stamp strip or points, the next reward and the terms, and updates itself after
+  every stamp, redemption, block or program change (PassKit web service + APNs). Needs the Pass Type ID
+  certificate in the server's environment (DEPLOYMENT.md); without it nothing changes. Google Wallet follows.
 
 ## 2.0.0 (in development): the final core — vouchers, presentments, payments, immutable history (ADR-002 Phase 0)
 

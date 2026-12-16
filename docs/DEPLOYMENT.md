@@ -218,3 +218,20 @@ branch). It has its own database, Redis and volumes. Staging is held to the same
 | More web traffic | Raise `pm.max_children` in `infra/docker/php/www.conf`, give the server more CPU; the app is stateless (sessions, cache, locks in Redis). |
 | Database | Move MySQL to a managed database: set `DB_HOST`, `DB_PASSWORD` etc. and remove the `mysql`/`backup` services. |
 | Isolation for enterprise customers | Deploy the same repository as its own Coolify resource per customer (single-tenant) — no code changes. |
+
+## Apple Wallet for loyalty cards (optional)
+
+Without these variables the guest's card page shows no Wallet button; everything else works.
+
+1. Apple Developer → *Certificates, Identifiers & Profiles* → *Identifiers* → **+** → *Pass Type IDs*, e.g.
+   `pass.at.giftcardpro.loyalty`.
+2. Keychain Access → *Certificate Assistant* → *Request a Certificate From a Certificate Authority…* → *Saved to
+   disk*. Then *Certificates* → **+** → *Pass Type ID Certificate*, pick the ID, upload the request, download the
+   `.cer`, double-click it, and export it from Keychain (*My Certificates*) as `pass.p12` with a password.
+3. On the Mac: `base64 -i pass.p12 | pbcopy` (copies it).
+4. Coolify → the resource → *Environment Variables*: `APPLE_PASS_TYPE_ID` (the ID), `APPLE_TEAM_ID` (Membership
+   details), `APPLE_PASS_CERTIFICATE` (paste), `APPLE_PASS_CERTIFICATE_PASSWORD` → *Redeploy*.
+
+The certificate also authenticates the update pushes, and it expires after a year: renew it (steps 2–4) before then,
+or passes stop updating. Apple's WWDR intermediate is downloaded once from apple.com (`APPLE_WWDR_CERTIFICATE` to
+set it instead). Delete `pass.p12` from the Mac's Desktop afterwards; the copy in Keychain is enough.

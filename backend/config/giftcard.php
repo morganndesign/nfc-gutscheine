@@ -58,6 +58,22 @@ return [
         'max_spend' => (int) env('LOYALTY_MAX_SPEND', 100000),
     ],
 
+    // Apple Wallet passes for loyalty cards. All empty = no "Add to Apple Wallet" button. The certificate is the
+    // Pass Type ID certificate exported from Keychain as .p12, base64-encoded (`base64 -i pass.p12`); it signs the
+    // passes and authenticates the update pushes to Apple (APNs). Set only in the server's environment, never in Git.
+    'wallet' => [
+        'apple' => [
+            'pass_type_id' => env('APPLE_PASS_TYPE_ID', ''),
+            'team_id' => env('APPLE_TEAM_ID', ''),
+            'certificate' => env('APPLE_PASS_CERTIFICATE', ''),
+            'certificate_password' => env('APPLE_PASS_CERTIFICATE_PASSWORD', ''),
+            // Apple's WWDR intermediate (G4), PEM. Empty: downloaded once from apple.com and kept in storage.
+            'wwdr_certificate' => env('APPLE_WWDR_CERTIFICATE', ''),
+            'wwdr_url' => 'https://www.apple.com/certificateauthority/AppleWWDRCAG4.cer',
+            'apns_host' => env('APPLE_APNS_HOST', 'https://api.push.apple.com'),
+        ],
+    ],
+
     'security' => [
         // Presentments (architecture §10.1): lifetime of a verified presentment, and failed presentments allowed
         // per restaurant, user and device before a short lockout (audit S7: never per IP).

@@ -46,6 +46,21 @@ final class PermissionMatrixTest extends TestCase
         'GET api/v1/loyalty-join/{code}/logo',
         'POST api/v1/loyalty-join/{code}',
         'POST api/v1/loyalty-card',
+        'POST api/v1/loyalty-card/apple-wallet',
+        // Apple Wallet's web service: the list of changed passes and Wallet's log.
+        'GET api/v1/wallet/v1/devices/{device}/registrations/{passType}',
+        'POST api/v1/wallet/v1/log',
+    ];
+
+    /**
+     * No session, but a credential of their own, so a stranger gets 401/403 by design: Apple Wallet's calls carry
+     * the pass's "ApplePass" token (AppleWalletTest), the pass download a five-minute signed link.
+     */
+    private const SELF_AUTHENTICATED_ROUTES = [
+        'GET api/v1/loyalty-card/{card}/apple-wallet',
+        'POST api/v1/wallet/v1/devices/{device}/registrations/{passType}/{serial}',
+        'DELETE api/v1/wallet/v1/devices/{device}/registrations/{passType}/{serial}',
+        'GET api/v1/wallet/v1/passes/{passType}/{serial}',
     ];
 
     protected function setUp(): void
@@ -78,7 +93,7 @@ final class PermissionMatrixTest extends TestCase
     {
         $unprotected = [];
         foreach ($this->apiRoutes() as $key => $route) {
-            if (in_array($key, self::PUBLIC_ROUTES, true) || in_array($key, self::SHARED_AUTH_ROUTES, true)) {
+            if (in_array($key, self::PUBLIC_ROUTES, true) || in_array($key, self::SHARED_AUTH_ROUTES, true) || in_array($key, self::SELF_AUTHENTICATED_ROUTES, true)) {
                 continue;
             }
             if ($this->abilityOf($route) === null) {
@@ -109,7 +124,7 @@ final class PermissionMatrixTest extends TestCase
     public function test_guest_is_refused_every_authenticated_route(): void
     {
         foreach ($this->apiRoutes() as $key => $route) {
-            if (in_array($key, self::PUBLIC_ROUTES, true)) {
+            if (in_array($key, self::PUBLIC_ROUTES, true) || in_array($key, self::SELF_AUTHENTICATED_ROUTES, true)) {
                 continue;
             }
             $status = $this->callRoute($route);
@@ -139,7 +154,7 @@ final class PermissionMatrixTest extends TestCase
 
         $failures = [];
         foreach ($this->apiRoutes() as $key => $route) {
-            if (in_array($key, self::PUBLIC_ROUTES, true)) {
+            if (in_array($key, self::PUBLIC_ROUTES, true) || in_array($key, self::SELF_AUTHENTICATED_ROUTES, true)) {
                 continue;
             }
             if (str_contains($route->uri(), '{')) {
