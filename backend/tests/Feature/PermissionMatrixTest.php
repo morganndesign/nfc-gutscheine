@@ -48,7 +48,7 @@ final class PermissionMatrixTest extends TestCase
         'POST api/v1/loyalty-card',
         'POST api/v1/loyalty-card/apple-wallet',
         // Apple Wallet's web service: the list of changed passes and Wallet's log.
-        'GET api/v1/wallet/v1/devices/{device}/registrations/{passType}',
+        'GET api/v1/wallet/v1/devices/{deviceLibraryId}/registrations/{passType}',
         'POST api/v1/wallet/v1/log',
     ];
 
@@ -58,8 +58,8 @@ final class PermissionMatrixTest extends TestCase
      */
     private const SELF_AUTHENTICATED_ROUTES = [
         'GET api/v1/loyalty-card/{card}/apple-wallet',
-        'POST api/v1/wallet/v1/devices/{device}/registrations/{passType}/{serial}',
-        'DELETE api/v1/wallet/v1/devices/{device}/registrations/{passType}/{serial}',
+        'POST api/v1/wallet/v1/devices/{deviceLibraryId}/registrations/{passType}/{serial}',
+        'DELETE api/v1/wallet/v1/devices/{deviceLibraryId}/registrations/{passType}/{serial}',
         'GET api/v1/wallet/v1/passes/{passType}/{serial}',
     ];
 

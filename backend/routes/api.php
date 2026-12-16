@@ -71,9 +71,9 @@ Route::prefix('v1')->group(function (): void {
 
     // Apple Wallet's PassKit web service (Apple's paths under webServiceURL); Wallet authenticates per pass.
     Route::prefix('wallet/v1')->controller(AppleWalletController::class)->middleware('throttle:wallet')->group(function (): void {
-        Route::post('devices/{device}/registrations/{passType}/{serial}', 'register');
-        Route::delete('devices/{device}/registrations/{passType}/{serial}', 'unregister');
-        Route::get('devices/{device}/registrations/{passType}', 'updated');
+        Route::post('devices/{deviceLibraryId}/registrations/{passType}/{serial}', 'register');
+        Route::delete('devices/{deviceLibraryId}/registrations/{passType}/{serial}', 'unregister');
+        Route::get('devices/{deviceLibraryId}/registrations/{passType}', 'updated');
         Route::get('passes/{passType}/{serial}', 'latest');
         Route::post('log', 'log');
     });

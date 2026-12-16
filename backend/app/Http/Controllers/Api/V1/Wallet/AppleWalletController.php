@@ -55,13 +55,13 @@ final class AppleWalletController extends Controller
         return $this->pkpass($model, 'attachment');
     }
 
-    public function register(Request $request, string $device, string $passType, string $serial): Response
+    public function register(Request $request, string $deviceLibraryId, string $passType, string $serial): Response
     {
         $card = $this->authorised($request, $passType, $serial);
         $request->validate(['pushToken' => ['required', 'string', 'max:255', 'regex:/^[0-9a-fA-F]+$/']]);
-        abort_unless(preg_match('/^[A-Za-z0-9._-]{1,128}$/', $device) === 1, 400);
+        abort_unless(preg_match('/^[A-Za-z0-9._-]{1,128}$/', $deviceLibraryId) === 1, 400);
 
-        $registration = WalletRegistration::query()->firstOrNew(['device_library_id' => $device, 'card_id' => $card->getKey()]);
+        $registration = WalletRegistration::query()->firstOrNew(['device_library_id' => $deviceLibraryId, 'card_id' => $card->getKey()]);
         $new = ! $registration->exists;
         $registration->forceFill([
             'restaurant_id' => $card->restaurant_id,
@@ -71,21 +71,21 @@ final class AppleWalletController extends Controller
         return response('', $new ? 201 : 200);
     }
 
-    public function unregister(Request $request, string $device, string $passType, string $serial): Response
+    public function unregister(Request $request, string $deviceLibraryId, string $passType, string $serial): Response
     {
         $card = $this->authorised($request, $passType, $serial);
-        WalletRegistration::query()->where('device_library_id', $device)->where('card_id', $card->getKey())->delete();
+        WalletRegistration::query()->where('device_library_id', $deviceLibraryId)->where('card_id', $card->getKey())->delete();
 
         return response('', 200);
     }
 
     /** Which of this iPhone's cards changed since Wallet last asked (the tag is a Unix time we gave it). */
-    public function updated(Request $request, string $device, string $passType): Response|JsonResponse
+    public function updated(Request $request, string $deviceLibraryId, string $passType): Response|JsonResponse
     {
         abort_unless($passType === $this->credentials->passTypeId() && $this->credentials->configured(), 404);
         $since = $request->query('passesUpdatedSince');
         $query = LoyaltyCard::query()->withoutGlobalScopes()
-            ->whereIn('id', WalletRegistration::query()->where('device_library_id', $device)->select('card_id'));
+            ->whereIn('id', WalletRegistration::query()->where('device_library_id', $deviceLibraryId)->select('card_id'));
         if (is_string($since) && ctype_digit($since)) {
             $query->where('updated_at', '>', Carbon::createFromTimestamp((int) $since));
         }

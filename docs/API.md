@@ -629,8 +629,8 @@ All endpoints answer `403 MODULE_DISABLED` while the module is off.
 |---|---|---|
 | POST | `/loyalty-card/apple-wallet` | `{token}` (the card link's) → `{data: {url}}`: a signed link, valid 5 minutes, to the `.pkpass`; `404` when Wallet is not set up or the token is unknown. The card view (`POST /loyalty-card`) says `wallet.apple: true\|false` |
 | GET | `/loyalty-card/{card}/apple-wallet?expires&signature` | The pass (`application/vnd.apple.pkpass`): the card's QR, balance, the stamp strip, rewards and terms, signed with the Pass Type ID certificate; `403` without a valid signature |
-| POST, DELETE | `/wallet/v1/devices/{device}/registrations/{passType}/{serial}` | Apple's PassKit web service (`Authorization: ApplePass <token>` from the pass; `401` otherwise). POST `{pushToken}` → `201` new, `200` known |
-| GET | `/wallet/v1/devices/{device}/registrations/{passType}?passesUpdatedSince=` | `{serialNumbers, lastUpdated}` or `204` |
+| POST, DELETE | `/wallet/v1/devices/{deviceLibraryId}/registrations/{passType}/{serial}` | Apple's PassKit web service (`Authorization: ApplePass <token>` from the pass; `401` otherwise). POST `{pushToken}` → `201` new, `200` known |
+| GET | `/wallet/v1/devices/{deviceLibraryId}/registrations/{passType}?passesUpdatedSince=` | `{serialNumbers, lastUpdated}` or `204` |
 | GET | `/wallet/v1/passes/{passType}/{serial}` | The latest pass; `304` with `If-Modified-Since` |
 | POST | `/wallet/v1/log` | Wallet's error log → `200` |
 
