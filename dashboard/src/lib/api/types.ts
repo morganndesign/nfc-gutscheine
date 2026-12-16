@@ -715,7 +715,6 @@ export type LoyaltyEventType = "welcome" | "earn" | "redeem" | "adjust"
 
 export interface LoyaltyEvent {
   id: string
-  card_id: string
   type: LoyaltyEventType
   amount: number
   balance_before: number

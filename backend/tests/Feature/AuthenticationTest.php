@@ -27,7 +27,7 @@ final class AuthenticationTest extends TestCase
             ->assertJsonPath('data.id', $user->id)
             ->assertJsonPath('data.role.slug', 'waiter')
             ->assertJsonPath('data.restaurant.id', $restaurant->id)
-            ->assertJsonPath('data.permissions', ['vouchers.redeem']);
+            ->assertJsonPath('data.permissions', ['vouchers.redeem', 'loyalty.stamp']);
 
         $this->assertNotNull($user->refresh()->last_login_at);
         $this->assertDatabaseHas('audit_logs', ['action' => 'auth.login', 'user_id' => $user->id]);

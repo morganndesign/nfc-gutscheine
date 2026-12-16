@@ -21,7 +21,6 @@ final class LoyaltyEventResource extends JsonResource
 
         return [
             'id' => $e->id,
-            'card_id' => $e->card_id,
             'type' => $e->type->value,
             'amount' => $e->amount,
             'balance_before' => $e->balance_before,

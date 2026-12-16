@@ -9,13 +9,18 @@ use App\Enums\VoucherStatus;
 use App\Models\Card;
 use App\Models\Customer;
 use App\Models\Device;
+use App\Models\LoyaltyCard;
+use App\Models\LoyaltyProgram;
 use App\Models\PartnerConnection;
 use App\Models\PartnerLinkCode;
 use App\Models\Restaurant;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\Voucher;
 use App\Models\VoucherTransaction;
 use App\Services\ApiTokens\ApiTokenService;
+use App\Services\Loyalty\LoyaltyCardService;
+use App\Services\Loyalty\LoyaltyProgramService;
 use App\Services\Partners\PartnerService;
 use App\Support\Actor;
 use Illuminate\Routing\Route as RoutingRoute;
@@ -69,6 +74,8 @@ final class SecuritySweepTest extends TestCase
 
         $b = $this->restaurant(['name' => 'Restaurant B']);
         $ownerB = $this->staff($b, RoleSlug::Owner);
+        // Restaurant B has loyalty too, so its routes answer from the tenant check, not from the module switch.
+        $this->enableLoyalty($b);
 
         $leaks = [];
         $unknown = [];
@@ -243,6 +250,13 @@ final class SecuritySweepTest extends TestCase
             return (string) PartnerLinkCode::query()->whereNull('used_at')->latest('created_at')->value('id');
         });
         $token = app(ApiTokenService::class)->create(new Actor($owner), $owner, 'Kasse', ['vouchers.redeem'], null);
+        $this->enableLoyalty($restaurant);
+        [$program, $loyaltyCard] = $this->asTenant($restaurant, function () use ($owner): array {
+            $program = app(LoyaltyProgramService::class)->create(new Actor($owner), ['type' => 'stamps', 'name' => 'Kaffeekarte', 'stamps_required' => 10]);
+            $enrolled = app(LoyaltyCardService::class)->enroll(new Actor($owner), $program, ['first_name' => 'Ana', 'email' => 'ana@example.com'], 'staff');
+
+            return [$program, $enrolled['card']];
+        });
 
         return [
             'voucher' => (string) $voucher->id,
@@ -256,7 +270,16 @@ final class SecuritySweepTest extends TestCase
             'code' => $openCode,
             'token' => (string) $token->accessToken->getKey(),
             'restaurant' => (string) $restaurant->id,
+            'program' => (string) $program->id,
+            'reward' => (string) $program->rewards()->value('id'),
+            'loyaltyCard' => (string) $loyaltyCard->id,
         ];
+    }
+
+    private function enableLoyalty(Restaurant $restaurant): void
+    {
+        SystemSetting::query()->where('key', 'modules.loyalty')->firstOrFail()->forceFill(['value' => true])->save();
+        $restaurant->settings()->firstOrFail()->forceFill(['module_loyalty' => true])->save();
     }
 
     /**
@@ -278,6 +301,8 @@ final class SecuritySweepTest extends TestCase
             'card' => Card::query()->withoutGlobalScopes()->where('card_number', $records['card'])->value('state'),
             'connection' => PartnerConnection::query()->withoutGlobalScopes()->findOrFail($records['connection'])->status,
             'code' => PartnerLinkCode::query()->withoutGlobalScopes()->findOrFail($records['code'])->expires_at->toIso8601String(),
+            'program' => LoyaltyProgram::query()->withoutGlobalScopes()->findOrFail($records['program'])->only(['name', 'status']),
+            'loyaltyCard' => LoyaltyCard::query()->withoutGlobalScopes()->findOrFail($records['loyaltyCard'])->only(['balance', 'status']),
         ];
     }
 
