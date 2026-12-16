@@ -129,7 +129,7 @@ final class OriginalitySignature
     {
         $dec = '0';
         foreach (str_split(strtolower($hex)) as $digit) {
-            $dec = bcadd(bcmul($dec, '16'), (string) hexdec($digit));
+            $dec = bcadd(bcmul($dec, '16'), (string) (int) hexdec($digit));
         }
 
         return $dec;
