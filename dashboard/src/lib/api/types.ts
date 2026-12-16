@@ -60,6 +60,11 @@ export interface VoucherDesignSettings {
   message: string | null
 }
 
+/** Product modules (decision 2026-12-16): each one can be switched off for the platform or for one restaurant. */
+export type ModuleKey = "vouchers" | "cards" | "loyalty"
+
+export const MODULE_KEYS: ModuleKey[] = ["vouchers", "cards", "loyalty"]
+
 export interface RestaurantSettings {
   /** null: vouchers do not expire (the default). */
   validity_months: number | null
@@ -77,6 +82,8 @@ export interface RestaurantSettings {
   voucher_design: VoucherDesignSettings
   /** Versioned API path of the logo (fetch it with the session: it needs the device header), null without a logo. */
   logo_url: string | null
+  /** The restaurant's own switches; what is usable also needs the platform (see `SessionUser.modules`). */
+  modules: Record<ModuleKey, boolean>
   platform_limits: {
     max_voucher_balance: number
     max_debit_per_transaction: number
@@ -107,7 +114,9 @@ export interface SessionUser {
   is_platform_admin: boolean
   permissions: Permission[]
   restaurant: SessionRestaurant | null
-  platform: { support_email: string | null; notice: string | null }
+  /** Modules this user can use now (on for the platform and, with a restaurant, for the restaurant). */
+  modules: ModuleKey[]
+  platform: { support_email: string | null; notice: string | null; modules: ModuleKey[] }
 }
 
 export interface Customer {
@@ -633,4 +642,16 @@ export interface AdminPartner {
   last_used_at: string | null
   created_at: string
   restaurants: { id: string; name: string | null; connected_at: string }[]
+}
+
+export interface PlatformModules {
+  modules: { key: ModuleKey; setting: string; enabled: boolean }[]
+  /** Open voucher balance per currency (minor units): money guests still hold if vouchers are switched off. */
+  outstanding_voucher_balance: Record<string, number>
+}
+
+export interface RestaurantModules {
+  modules: Record<ModuleKey, boolean>
+  enabled: ModuleKey[]
+  outstanding_voucher_balance: Record<string, number>
 }

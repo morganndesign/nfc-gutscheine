@@ -244,6 +244,8 @@ export const manage = defineMessages({
     "notFound.text": "The page you are looking for does not exist or was moved.",
     "notFound.home": "Go home",
 
+    "accessGuard.moduleOffTitle": "Not available",
+    "accessGuard.moduleOffText": "This part of GiftCard Pro is switched off for your restaurant. Contact the platform if you would like to use it.",
     "accessGuard.title": "No access",
     "accessGuard.platformText": "This page belongs to a restaurant's own area; platform administration has no access to it.",
     "accessGuard.home": "Go to start page",
@@ -507,6 +509,8 @@ export const manage = defineMessages({
     "notFound.text": "Die gesuchte Seite existiert nicht oder wurde verschoben.",
     "notFound.home": "Zur Startseite",
 
+    "accessGuard.moduleOffTitle": "Nicht verfügbar",
+    "accessGuard.moduleOffText": "Dieser Bereich von GiftCard Pro ist für Ihr Restaurant ausgeschaltet. Wenden Sie sich an die Plattform, wenn Sie ihn nutzen möchten.",
     "accessGuard.title": "Kein Zugriff",
     "accessGuard.platformText": "Diese Seite gehört zum Bereich eines Restaurants; die Plattformverwaltung hat darauf keinen Zugriff.",
     "accessGuard.home": "Zur Startseite",
@@ -763,6 +767,8 @@ export const manage = defineMessages({
     "notFound.text": "Stranica koju tražite ne postoji ili je premještena.",
     "notFound.home": "Na početnu",
 
+    "accessGuard.moduleOffTitle": "Nije dostupno",
+    "accessGuard.moduleOffText": "Ovaj dio GiftCard Pro-a je isključen za vaš restoran. Javite se platformi ako ga želite koristiti.",
     "accessGuard.title": "Nema pristupa",
     "accessGuard.platformText": "Ova stranica pripada dijelu restorana; administracija platforme nema pristup.",
     "accessGuard.home": "Na početnu stranicu",

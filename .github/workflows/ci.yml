@@ -18,7 +18,8 @@ jobs:
         working-directory: backend
     services:
       mysql:
-        image: mysql:8.4
+        # Docker Hub's official image through its AWS mirror: Docker Hub rate-limits anonymous pulls on shared runners (429).
+        image: public.ecr.aws/docker/library/mysql:8.4
         env:
           MYSQL_DATABASE: giftcard_test
           MYSQL_ROOT_PASSWORD: root
@@ -37,8 +38,11 @@ jobs:
         with:
           path: ~/.composer/cache/files
           key: composer-${{ hashFiles('backend/composer.lock') }}
+      # The .env (APP_ENV=local) must exist before composer install: its package:discover boots the app, and
+      # without APP_ENV the app is "production", whose URL guard refuses http://localhost.
+      - run: cp .env.example .env
       - run: composer install --no-interaction --prefer-dist --no-progress
-      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan key:generate
       - name: Code style (Pint)
         run: vendor/bin/pint --test
       - name: Static analysis (Larastan)
@@ -54,7 +58,8 @@ jobs:
           DB_PASSWORD: root
         run: |
           sed -e 's#<env name="DB_CONNECTION" value="sqlite"/>##' -e 's#<env name="DB_DATABASE" value=":memory:"/>##' phpunit.xml > phpunit.mysql.xml
-          php artisan test --configuration=phpunit.mysql.xml
+          # PHPUnit directly: `artisan test` adds its own --configuration, and PHPUnit's "used more than once" warning fails the run.
+          vendor/bin/phpunit --configuration=phpunit.mysql.xml
       - name: Demo data on MySQL, then the integrity check (hash chains and balances after a JSON round trip)
         env:
           DB_CONNECTION: mysql
@@ -64,6 +69,8 @@ jobs:
           DB_PASSWORD: root
           QUEUE_CONNECTION: sync
           MAIL_MAILER: array
+          # No Redis service in CI (.env.example caches in Redis).
+          CACHE_STORE: array
         run: |
           php artisan migrate:fresh --seed --force
           php artisan giftcard:seal-security-events
@@ -120,7 +127,8 @@ jobs:
 
   waiter-app-ios:
     name: Waiter app iOS build (unsigned)
-    runs-on: macos-15
+    # Xcode 26 SDK: connectivity_plus 7.3 uses iOS 26 APIs (NWPath.isUltraConstrained) and fails on macos-15's Xcode 16.
+    runs-on: macos-26
     defaults:
       run:
         working-directory: waiter-app
@@ -156,6 +164,7 @@ jobs:
           SERVICE_PASSWORD_MYSQL: ci-test
           SERVICE_PASSWORD_MYSQLROOT: ci-test
           SERVICE_PASSWORD_REDIS: ci-test
+          MAIL_MAILER: log
       - name: Build every service exactly as Coolify does
         run: docker compose -f docker-compose.coolify.yml build
         env:
@@ -164,3 +173,4 @@ jobs:
           SERVICE_PASSWORD_MYSQL: ci-test
           SERVICE_PASSWORD_MYSQLROOT: ci-test
           SERVICE_PASSWORD_REDIS: ci-test
+          MAIL_MAILER: log

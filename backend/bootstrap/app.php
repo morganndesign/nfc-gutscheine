@@ -8,6 +8,7 @@ use App\Http\Middleware\AuthenticatePartner;
 use App\Http\Middleware\BindRememberedSignIn;
 use App\Http\Middleware\EnforceDeviceToken;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireModule;
 use App\Http\Middleware\RequireTenant;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\SecurityHeaders;
@@ -64,6 +65,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'remembered' => BindRememberedSignIn::class,
             'idempotent' => RequireIdempotencyKey::class,
             'partner.auth' => AuthenticatePartner::class,
+            'module' => RequireModule::class,
         ]);
 
         // Order matters: authenticate → tenant → everything else.

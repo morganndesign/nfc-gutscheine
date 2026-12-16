@@ -32,6 +32,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $voucher_headline Guest-facing headline on the printed voucher.
  * @property string|null $voucher_message Guest-facing message on the printed voucher.
  * @property string|null $logo_version SHA-256 of the logo (cache key), null without a logo.
+ * @property bool $module_vouchers Product module switches, set by the platform administrator (ModuleService).
+ * @property bool $module_cards
+ * @property bool $module_loyalty
  */
 class RestaurantSetting extends Model
 {
@@ -59,6 +62,9 @@ class RestaurantSetting extends Model
         'voucher_template' => 'classic',
         'voucher_format' => 'a5',
         'accent_color' => '#C9A86A',
+        'module_vouchers' => true,
+        'module_cards' => true,
+        'module_loyalty' => false,
     ];
 
     protected function casts(): array
@@ -74,6 +80,9 @@ class RestaurantSetting extends Model
             'allow_partial_redemption' => 'boolean',
             'send_customer_emails' => 'boolean',
             'public_balance' => 'boolean',
+            'module_vouchers' => 'boolean',
+            'module_cards' => 'boolean',
+            'module_loyalty' => 'boolean',
         ];
     }
 

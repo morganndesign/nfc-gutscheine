@@ -56,7 +56,7 @@ Route::prefix('v1')->group(function (): void {
 
     // Online sales, public (decision 2026-10-06): a restaurant's shop, the buyer's order and its status, and the
     // payment provider's signed events. No sign-in.
-    Route::prefix('shop')->controller(ShopController::class)->group(function (): void {
+    Route::prefix('shop')->controller(ShopController::class)->middleware('module:vouchers')->group(function (): void {
         Route::get('orders/{order}', 'status')->middleware('throttle:shop');
         Route::get('{slug}', 'show')->where('slug', '[a-z0-9-]{1,80}')->middleware('throttle:shop');
         Route::get('{slug}/logo', 'logo')->where('slug', '[a-z0-9-]{1,80}')->middleware('throttle:shop');
@@ -98,80 +98,90 @@ Route::prefix('v1')->group(function (): void {
 
             // Proof that a voucher's medium is here, now: single use, 60 seconds (architecture §10.1).
             Route::post('presentments', [PresentmentController::class, 'store'])
-                ->middleware(['can:vouchers.redeem', 'throttle:presentment']);
+                ->middleware(['module:vouchers', 'can:vouchers.redeem', 'throttle:presentment']);
             // A physical card: live authentication relayed by the phone, two steps (architecture §10.2).
-            Route::post('presentments/cards', [PresentmentController::class, 'beginCard'])->middleware('throttle:presentment');
+            Route::post('presentments/cards', [PresentmentController::class, 'beginCard'])->middleware(['module:cards', 'throttle:presentment']);
             Route::post('presentments/cards/{authentication}', [PresentmentController::class, 'completeCard'])
                 ->where('authentication', '[0-9A-HJKMNP-TV-Z]{26}')
-                ->middleware('throttle:presentment');
+                ->middleware(['module:cards', 'throttle:presentment']);
 
-            // Full CSV exports are the most expensive reads: 10 a minute per person, all exports together.
-            Route::get('vouchers/export', [VoucherController::class, 'export'])->middleware(['can:vouchers.export', 'throttle:10,1,exports']);
-            Route::get('vouchers', [VoucherController::class, 'index'])->middleware('can:vouchers.view');
-            Route::post('vouchers', [VoucherController::class, 'store'])->middleware(['can:vouchers.sell', 'idempotent', 'throttle:voucher-operation']);
-            Route::get('vouchers/{voucher}', [VoucherController::class, 'show'])->middleware('can:vouchers.view');
-            Route::patch('vouchers/{voucher}', [VoucherController::class, 'update'])->middleware('can:vouchers.update');
+            // Vouchers module (decision 2026-12-16): sale, redemption, history, online shop, POS partners.
+            Route::middleware('module:vouchers')->group(function (): void {
 
-            Route::prefix('vouchers/{voucher}')->controller(VoucherActionController::class)->group(function (): void {
-                Route::middleware(['idempotent', 'throttle:voucher-operation'])->group(function (): void {
-                    Route::post('redemptions', 'redeem')->middleware('can:vouchers.redeem');
-                    Route::post('reloads', 'reload')->middleware('can:vouchers.reload');
-                    Route::post('refund', 'refund')->middleware('can:vouchers.refund');
-                    Route::post('cancellation', 'cancelSale')->middleware('can:vouchers.cancel_sale');
+                // Full CSV exports are the most expensive reads: 10 a minute per person, all exports together.
+                Route::get('vouchers/export', [VoucherController::class, 'export'])->middleware(['can:vouchers.export', 'throttle:10,1,exports']);
+                Route::get('vouchers', [VoucherController::class, 'index'])->middleware('can:vouchers.view');
+                Route::post('vouchers', [VoucherController::class, 'store'])->middleware(['can:vouchers.sell', 'idempotent', 'throttle:voucher-operation']);
+                Route::get('vouchers/{voucher}', [VoucherController::class, 'show'])->middleware('can:vouchers.view');
+                Route::patch('vouchers/{voucher}', [VoucherController::class, 'update'])->middleware('can:vouchers.update');
+
+                Route::prefix('vouchers/{voucher}')->controller(VoucherActionController::class)->group(function (): void {
+                    Route::middleware(['idempotent', 'throttle:voucher-operation'])->group(function (): void {
+                        Route::post('redemptions', 'redeem')->middleware('can:vouchers.redeem');
+                        Route::post('reloads', 'reload')->middleware('can:vouchers.reload');
+                        Route::post('refund', 'refund')->middleware('can:vouchers.refund');
+                        Route::post('cancellation', 'cancelSale')->middleware('can:vouchers.cancel_sale');
+                    });
+                    // Same alphabet as the Idempotency-Key header (RequireIdempotencyKey).
+                    Route::get('redemptions/{idempotencyKey}', 'redemptionOutcome')
+                        ->where('idempotencyKey', '[A-Za-z0-9\-_.]{8,96}')
+                        ->middleware(['can:vouchers.redeem', 'throttle:redemption-outcome']);
+                    Route::post('printable', 'reissue')->middleware(['can:vouchers.reissue', 'throttle:voucher-operation']);
+                    Route::post('card-pickup', 'pickUpCard')->middleware(['module:cards', 'can:cards.bind', 'throttle:voucher-operation']);
+                    Route::post('block', 'block')->middleware('can:vouchers.block');
+                    Route::post('unblock', 'unblock')->middleware('can:vouchers.unblock');
+                    Route::post('expire', 'expire')->middleware('can:vouchers.expire');
+                    Route::post('reinstate', 'reinstate')->middleware('can:vouchers.reinstate');
+                    Route::get('history', 'history')->middleware('can:vouchers.view');
                 });
-                // Same alphabet as the Idempotency-Key header (RequireIdempotencyKey).
-                Route::get('redemptions/{idempotencyKey}', 'redemptionOutcome')
-                    ->where('idempotencyKey', '[A-Za-z0-9\-_.]{8,96}')
-                    ->middleware(['can:vouchers.redeem', 'throttle:redemption-outcome']);
-                Route::post('printable', 'reissue')->middleware(['can:vouchers.reissue', 'throttle:voucher-operation']);
-                Route::post('card-pickup', 'pickUpCard')->middleware(['can:cards.bind', 'throttle:voucher-operation']);
-                Route::post('block', 'block')->middleware('can:vouchers.block');
-                Route::post('unblock', 'unblock')->middleware('can:vouchers.unblock');
-                Route::post('expire', 'expire')->middleware('can:vouchers.expire');
-                Route::post('reinstate', 'reinstate')->middleware('can:vouchers.reinstate');
-                Route::get('history', 'history')->middleware('can:vouchers.view');
+
             });
 
-            // Physical cards (architecture §11), addressed by inventory number.
-            Route::get('cards', [CardController::class, 'index'])->middleware('can:cards.view');
-            Route::get('cards/{card}', [CardController::class, 'show'])->where('card', 'B-[0-9]{4}-[0-9]{4}-[0-9]{4,}')->middleware('can:cards.view');
-            Route::prefix('cards/{card}')->where(['card' => 'B-[0-9]{4}-[0-9]{4}-[0-9]{4,}'])->middleware(['can:cards.manage', 'throttle:voucher-operation'])->group(function (): void {
-                Route::post('suspend', [CardController::class, 'suspend']);
-                Route::post('resume', [CardController::class, 'resume']);
-                Route::post('revoke', [CardController::class, 'revoke']);
-                // The platform's test restaurant only; refused for every other restaurant.
-                Route::post('test-reset', [CardController::class, 'resetTest']);
-                Route::post('replacement', [CardController::class, 'replace'])->middleware('can:cards.bind');
-            });
-            Route::get('card-batches', [CardController::class, 'batches'])->middleware('can:cards.view');
-            Route::post('card-batches/{batch}/receipt', [CardController::class, 'receive'])->whereUuid('batch')->middleware(['can:cards.receive', 'throttle:voucher-operation']);
-            // Ordering cards from the platform: whoever confirms deliveries (managers, owners).
-            // Online shop (owners) and its orders.
-            Route::prefix('online-shop')->controller(OnlineShopController::class)->middleware('can:settings.manage')->group(function (): void {
-                Route::get('/', 'show');
-                Route::put('/', 'update');
-                Route::post('connect', 'connect')->middleware('throttle:10,1,online-connect');
-                Route::post('refresh', 'refresh')->middleware('throttle:20,1,online-refresh');
-                Route::delete('connection', 'disconnect');
-            });
-            Route::get('online-orders', [OnlineShopController::class, 'orders'])->middleware('can:vouchers.view');
-            // POS systems that redeem in their own till app (owners, decision 2026-10-07).
-            Route::prefix('partner-connections')->controller(PartnerConnectionController::class)->middleware('can:settings.manage')->group(function (): void {
-                Route::get('/', 'index');
-                Route::post('code', 'code')->middleware('throttle:10,1,partner-code');
-                Route::delete('codes/{code}', 'revokeCode')->whereUuid('code');
-                Route::delete('{connection}', 'destroy')->whereUuid('connection');
+            // Physical cards (architecture §11), addressed by inventory number. Cards module.
+            Route::middleware('module:cards')->group(function (): void {
+                Route::get('cards', [CardController::class, 'index'])->middleware('can:cards.view');
+                Route::get('cards/{card}', [CardController::class, 'show'])->where('card', 'B-[0-9]{4}-[0-9]{4}-[0-9]{4,}')->middleware('can:cards.view');
+                Route::prefix('cards/{card}')->where(['card' => 'B-[0-9]{4}-[0-9]{4}-[0-9]{4,}'])->middleware(['can:cards.manage', 'throttle:voucher-operation'])->group(function (): void {
+                    Route::post('suspend', [CardController::class, 'suspend']);
+                    Route::post('resume', [CardController::class, 'resume']);
+                    Route::post('revoke', [CardController::class, 'revoke']);
+                    // The platform's test restaurant only; refused for every other restaurant.
+                    Route::post('test-reset', [CardController::class, 'resetTest']);
+                    Route::post('replacement', [CardController::class, 'replace'])->middleware('can:cards.bind');
+                });
+                Route::get('card-batches', [CardController::class, 'batches'])->middleware('can:cards.view');
+                Route::post('card-batches/{batch}/receipt', [CardController::class, 'receive'])->whereUuid('batch')->middleware(['can:cards.receive', 'throttle:voucher-operation']);
+                // Ordering cards from the platform: whoever confirms deliveries (managers, owners).
+                Route::get('card-orders', [CardOrderController::class, 'index'])->middleware('can:cards.view');
+                Route::post('card-orders', [CardOrderController::class, 'store'])->middleware(['can:cards.receive', 'throttle:voucher-operation', 'idempotent:optional']);
             });
 
-            Route::get('card-orders', [CardOrderController::class, 'index'])->middleware('can:cards.view');
-            Route::post('card-orders', [CardOrderController::class, 'store'])->middleware(['can:cards.receive', 'throttle:voucher-operation', 'idempotent:optional']);
+            Route::middleware('module:vouchers')->group(function (): void {
+                // Ordering cards from the platform: whoever confirms deliveries (managers, owners).
+                // Online shop (owners) and its orders.
+                Route::prefix('online-shop')->controller(OnlineShopController::class)->middleware('can:settings.manage')->group(function (): void {
+                    Route::get('/', 'show');
+                    Route::put('/', 'update');
+                    Route::post('connect', 'connect')->middleware('throttle:10,1,online-connect');
+                    Route::post('refresh', 'refresh')->middleware('throttle:20,1,online-refresh');
+                    Route::delete('connection', 'disconnect');
+                });
+                Route::get('online-orders', [OnlineShopController::class, 'orders'])->middleware('can:vouchers.view');
+                // POS systems that redeem in their own till app (owners, decision 2026-10-07).
+                Route::prefix('partner-connections')->controller(PartnerConnectionController::class)->middleware('can:settings.manage')->group(function (): void {
+                    Route::get('/', 'index');
+                    Route::post('code', 'code')->middleware('throttle:10,1,partner-code');
+                    Route::delete('codes/{code}', 'revokeCode')->whereUuid('code');
+                    Route::delete('{connection}', 'destroy')->whereUuid('connection');
+                });
 
-            Route::get('transactions/export', [TransactionController::class, 'export'])->middleware(['can:transactions.export', 'throttle:10,1,exports']);
-            Route::get('reports/cash-up', [ReportController::class, 'cashUp'])->middleware('can:transactions.view');
-            Route::get('reports/payments/export', [ReportController::class, 'paymentsExport'])->middleware(['can:transactions.export', 'throttle:10,1,exports']);
-            Route::get('transactions', [TransactionController::class, 'index'])->middleware('can:transactions.view');
-            Route::get('transactions/{transaction}', [TransactionController::class, 'show'])->middleware('can:transactions.view');
-            Route::post('transactions/{transaction}/reverse', [TransactionController::class, 'reverse'])->middleware('can:transactions.reverse');
+                Route::get('transactions/export', [TransactionController::class, 'export'])->middleware(['can:transactions.export', 'throttle:10,1,exports']);
+                Route::get('reports/cash-up', [ReportController::class, 'cashUp'])->middleware('can:transactions.view');
+                Route::get('reports/payments/export', [ReportController::class, 'paymentsExport'])->middleware(['can:transactions.export', 'throttle:10,1,exports']);
+                Route::get('transactions', [TransactionController::class, 'index'])->middleware('can:transactions.view');
+                Route::get('transactions/{transaction}', [TransactionController::class, 'show'])->middleware('can:transactions.view');
+                Route::post('transactions/{transaction}/reverse', [TransactionController::class, 'reverse'])->middleware('can:transactions.reverse');
+            });
 
             Route::get('customers', [CustomerController::class, 'index'])->middleware('can:customers.view');
             Route::post('customers', [CustomerController::class, 'store'])->middleware('can:customers.manage');
@@ -184,7 +194,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('users', [UserController::class, 'store'])->middleware('can:users.manage');
             Route::get('users/{user}', [UserController::class, 'show'])->middleware('can:users.view');
             Route::patch('users/{user}', [UserController::class, 'update'])->middleware('can:users.manage');
-            Route::put('users/{user}/loyalty', [UserController::class, 'loyalty'])->middleware('can:users.manage');
+            Route::put('users/{user}/loyalty', [UserController::class, 'loyalty'])->middleware(['module:vouchers', 'can:users.manage']);
             Route::post('users/{user}/deactivate', [UserController::class, 'deactivate'])->middleware('can:users.manage');
             Route::post('users/{user}/activate', [UserController::class, 'activate'])->middleware('can:users.manage');
             Route::post('users/{user}/password-reset', [UserController::class, 'sendPasswordReset'])->middleware('can:users.manage');
@@ -199,7 +209,7 @@ Route::prefix('v1')->group(function (): void {
             Route::middleware('can:settings.manage')->prefix('settings')->group(function (): void {
                 Route::get('/', [SettingsController::class, 'show']);
                 Route::put('restaurant', [SettingsController::class, 'updateRestaurant']);
-                Route::put('vouchers', [SettingsController::class, 'updateVoucherSettings']);
+                Route::put('vouchers', [SettingsController::class, 'updateVoucherSettings'])->middleware('module:vouchers');
                 // Decoding and re-encoding an image is expensive.
                 Route::post('logo', [LogoController::class, 'store'])->middleware('throttle:10,1,logo');
                 Route::delete('logo', [LogoController::class, 'destroy']);
@@ -224,6 +234,7 @@ Route::prefix('v1')->group(function (): void {
             // Archived (soft-deleted) restaurants can only be viewed, restored or deleted.
             Route::get('restaurants/{restaurant}', [RestaurantController::class, 'show'])->withTrashed();
             Route::patch('restaurants/{restaurant}', [RestaurantController::class, 'update']);
+            Route::put('restaurants/{restaurant}/modules', [RestaurantController::class, 'modules']);
             Route::post('restaurants/{restaurant}/suspend', [RestaurantController::class, 'suspend']);
             Route::post('restaurants/{restaurant}/reactivate', [RestaurantController::class, 'reactivate']);
             Route::post('restaurants/{restaurant}/archive', [RestaurantController::class, 'archive']);
@@ -240,6 +251,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('api-tokens', [AdminApiTokenController::class, 'index']);
             Route::post('api-tokens/{token}/revoke', [AdminApiTokenController::class, 'revoke'])->whereUuid('token');
             Route::get('system-settings', [PlatformController::class, 'settings'])->middleware('can:platform.settings.manage');
+            Route::get('modules', [PlatformController::class, 'modules'])->middleware('can:platform.settings.manage');
             Route::put('system-settings', [PlatformController::class, 'updateSettings'])->middleware('can:platform.settings.manage');
             Route::get('mail', [PlatformController::class, 'mailStatus'])->middleware('can:platform.settings.manage');
             // POS partners (audit L4): the same as `php artisan partner:manage`.
@@ -254,7 +266,7 @@ Route::prefix('v1')->group(function (): void {
         });
 
         // ------------------------------------------------------ card batches (platform)
-        Route::prefix('admin/card-batches')->middleware('can:platform.cards.manage')->controller(AdminCardBatchController::class)->group(function (): void {
+        Route::prefix('admin/card-batches')->middleware(['module:cards', 'can:platform.cards.manage'])->controller(AdminCardBatchController::class)->group(function (): void {
             Route::get('/', 'index');
             Route::post('/', 'store');
             Route::get('{batch}', 'show')->whereUuid('batch');
@@ -265,14 +277,14 @@ Route::prefix('v1')->group(function (): void {
         });
 
         // ------------------------------------------------------ card orders of the restaurants (platform)
-        Route::prefix('admin/card-orders')->middleware('can:platform.cards.manage')->controller(AdminCardOrderController::class)->group(function (): void {
+        Route::prefix('admin/card-orders')->middleware(['module:cards', 'can:platform.cards.manage'])->controller(AdminCardOrderController::class)->group(function (): void {
             Route::get('/', 'index');
             Route::post('{order}/accept', 'accept')->whereUuid('order');
             Route::post('{order}/decline', 'decline')->whereUuid('order');
         });
 
         // ------------------------------------------------------ personalisation station (internal)
-        Route::prefix('admin')->middleware(['can:platform.cards.personalize', 'throttle:presentment'])->group(function (): void {
+        Route::prefix('admin')->middleware(['module:cards', 'can:platform.cards.personalize', 'throttle:presentment'])->group(function (): void {
             Route::get('station/batches', [CardStationController::class, 'batches']);
             Route::post('card-batches/{batch}/personalizations', [CardStationController::class, 'begin'])->whereUuid('batch');
             Route::post('personalizations/{personalization}', [CardStationController::class, 'continue'])
@@ -300,9 +312,9 @@ Route::prefix('partner/v1')->controller(PartnerApiController::class)->group(func
     Route::middleware(['partner.auth:connection', 'throttle:partner'])->group(function (): void {
         Route::get('connection', 'connection');
     });
-    Route::middleware(['partner.auth:terminal', 'throttle:partner', 'throttle:partner-till'])->group(function (): void {
-        Route::post('cards/authentications', 'beginCard');
-        Route::post('cards/authentications/{authentication}', 'completeCard')->where('authentication', '[A-Za-z0-9]{10,64}');
+    Route::middleware(['partner.auth:terminal', 'throttle:partner', 'throttle:partner-till', 'module:vouchers'])->group(function (): void {
+        Route::post('cards/authentications', 'beginCard')->middleware('module:cards');
+        Route::post('cards/authentications/{authentication}', 'completeCard')->where('authentication', '[A-Za-z0-9]{10,64}')->middleware('module:cards');
         Route::post('vouchers/scan', 'scan');
         Route::post('redemptions', 'redeem')->middleware('idempotent');
         Route::get('redemptions/{idempotencyKey}', 'outcome')->where('idempotencyKey', '[A-Za-z0-9._-]{8,96}');

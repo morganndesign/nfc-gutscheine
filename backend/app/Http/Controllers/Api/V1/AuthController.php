@@ -24,6 +24,7 @@ use App\Services\Auth\AccessRevoker;
 use App\Services\Auth\CredentialVerifier;
 use App\Services\Auth\DeviceTokenService;
 use App\Services\Auth\LoginCodeService;
+use App\Services\Modules\ModuleService;
 use App\Services\Security\AuthEvents;
 use App\Services\Security\SecurityEventRecorder;
 use App\Support\Actor;
@@ -254,9 +255,12 @@ final class AuthController extends Controller
                 'is_test' => $tenant->is_test,
                 'settings' => RestaurantSettingsResource::make($tenant->settings)->resolve(),
             ] : null,
+            // Product modules usable by this person now (platform and restaurant both on). Clients hide the rest.
+            'modules' => app(ModuleService::class)->enabledFor($tenant),
             'platform' => [
                 'support_email' => SystemSetting::get('platform.support_email'),
                 'notice' => SystemSetting::get('platform.maintenance_notice'),
+                'modules' => app(ModuleService::class)->platformModules(),
             ],
         ];
     }

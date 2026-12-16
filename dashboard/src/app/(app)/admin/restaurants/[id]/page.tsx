@@ -7,6 +7,7 @@ import { canInviteAgain, InvitationBadge } from "@/components/admin/invitation-b
 import { MailWarning } from "@/components/admin/mail-warning"
 import { InviteAgainDialog, RestaurantActions, RestaurantStatusBadge } from "@/components/admin/restaurant-actions"
 import { InviteOwnerDialog } from "@/components/admin/invite-owner-dialog"
+import { RestaurantModulesCard } from "@/components/admin/module-switches"
 import { RestaurantTokens } from "@/components/admin/restaurant-tokens"
 import { RequirePermission } from "@/components/layout/auth-guard"
 import { Button } from "@/components/ui/button"
@@ -166,6 +167,7 @@ function RestaurantContent({ id }: { id: string }) {
             {data.users.length === 0 ? <p className="text-muted-foreground px-6 py-4 text-sm">{t("admin.restaurant.noUsers")}</p> : null}
           </CardContent>
         </Card>
+        <RestaurantModulesCard restaurant={r} />
         <RestaurantTokens restaurantId={r.id} />
       </div>
 

@@ -138,6 +138,7 @@ too. After `LOGIN_LOCKOUT_THRESHOLD` (10) consecutive failures the account is lo
 | 403 | `RESTAURANT_SUSPENDED` | The restaurant is suspended |
 | 403 | `DEVICE_REVOKED` | The terminal was revoked |
 | 403 | `ROLE_ASSIGNMENT_FORBIDDEN` | Role or token beyond your own rank or permissions; platform administrator creating a token |
+| 403 | `MODULE_DISABLED` | The endpoint belongs to a product module that is off for the platform or this restaurant (`context.module`: `vouchers`, `cards`, `loyalty`); see *Product modules* |
 | 403 | `COMPLIMENTARY_NOT_ALLOWED` | `complimentary` payment without `vouchers.sell_complimentary` |
 | 404 | `NOT_FOUND` | Unknown resource, or one of another restaurant |
 | 409 | `IDEMPOTENCY_CONFLICT` | Key reused for a different request |
@@ -196,6 +197,17 @@ List endpoints accept `page` and `per_page` (≤ 100) and return:
 
 ---
 
+## Product modules (decision 2026-12-16)
+
+The platform is built from modules that can each be switched off: `vouchers` (vouchers, online shop, POS partners,
+transactions, cash-up), `cards` (NFC cards, card orders, card batches, personalisation, card presentments) and
+`loyalty` (Wallet stamp and points cards, coming next). A module is usable when it is on for the platform
+(system setting `modules.<key>`) **and** for the restaurant (`restaurant_settings.module_<key>`, set by platform
+administrators only). Defaults: vouchers and cards on, loyalty off. Endpoints of a switched-off module answer
+`403 MODULE_DISABLED`; nothing is deleted, and the data is back when the module is switched on again. Card
+presentments need both `vouchers` and `cards`. `GET /auth/me` → `modules` lists what the signed-in person can use;
+clients hide the rest.
+
 ## Endpoints
 
 Permissions in brackets. All endpoints except *Public* and *Auth* sign-in require authentication; restaurant
@@ -210,7 +222,7 @@ endpoints also require a restaurant (platform administrators get `403 TENANT_NOT
 | POST | `/auth/token/code`, `/auth/token/code/resend` | Step 2: the e-mailed code → `201 {data: {token, expires_at, user}}` |
 | POST | `/auth/logout` | Ends the session, or revokes the current token |
 | POST | `/auth/logout-everywhere` | Signs this person out everywhere else: every app token and other browser session, "remember me" and trusted browsers; the current browser session stays (5/min) |
-| GET | `/auth/me` | `SessionUser`: `id, name, email, locale, role {slug, name}, is_platform_admin, permissions[]` (with a token: only what the token may do), `restaurant {id, name, slug, currency, timezone, locale, status, settings}`, `platform {support_email, notice}` |
+| GET | `/auth/me` | `SessionUser`: `id, name, email, locale, role {slug, name}, is_platform_admin, permissions[]` (with a token: only what the token may do), `restaurant {id, name, slug, currency, timezone, locale, status, settings}`, `modules[]` (usable now), `platform {support_email, notice, modules[]}` |
 | PUT | `/auth/profile` | `{name?, locale? (de \| en \| bs)}` |
 | PUT | `/auth/language` | `{locale: de \| en \| bs}` — the language alone; the waiter app's token may call it |
 | PUT | `/auth/password` | `{current_password, password, password_confirmation}` — browser session only (an API or app token gets `403`), 5/min; revokes every token and "remember me" of this person |
@@ -507,7 +519,7 @@ Guest e-mails confirm a sale or reload like a receipt: amount, restaurant, date 
 
 | Method | Path | |
 |---|---|---|
-| GET | `/app/config?platform=android\|ios&version=2.0.0` | Waiter app start-up configuration → `{data: {min_version: {android, ios}, update_required, maintenance_notice, support_email}}`. `update_required` is `null` without `platform` and `version`. Minimum versions are system settings (`app.min_version.*`). `Cache-Control: public, max-age=60` |
+| GET | `/app/config?platform=android\|ios&version=2.0.0` | Waiter app start-up configuration → `{data: {min_version: {android, ios}, update_required, maintenance_notice, support_email, modules[]}}` (`modules`: what the platform offers). `update_required` is `null` without `platform` and `version`. Minimum versions are system settings (`app.min_version.*`). `Cache-Control: public, max-age=60` |
 | GET | `/up` (outside `/api/v1`) | Health check: database and cache |
 
 There is no public voucher page and no public voucher lookup.
@@ -593,6 +605,8 @@ Platform administrators operate restaurants; they never act inside a restaurant 
 | GET | `/admin/security-alerts?status=open\|acknowledged&severity=warning\|high\|critical` | `[platform.audit.view]` — fraud and attack alerts (`rule`, `severity`, `subject`, `occurrences`, first/last event `seq` for the JSONL export); open ones first |
 | POST | `/admin/security-alerts/{id}/acknowledge` | `[platform.audit.view]` `{note}` |
 | GET / PUT | `/admin/system-settings` | `[platform.settings.manage]` — PUT `{settings: [{key, value}]}` |
+| GET | `/admin/modules` | `[platform.settings.manage]` → `{modules: [{key, setting, enabled}], outstanding_voucher_balance {<currency>: minor}}`; switch with PUT `/admin/system-settings` (`modules.<key>`) |
+| PUT | `/admin/restaurants/{id}/modules` | `{vouchers?, cards?, loyalty?}` (booleans) → `{modules {…}, enabled[], outstanding_voucher_balance}`; audited as `restaurant.modules_updated` |
 | GET | `/admin/mail` | `[platform.settings.manage]` → `{mailer, delivers, from_address, from_name, host, port, problem}` (no credentials) |
 | POST | `/admin/mail/test` | `[platform.settings.manage]` `{to?}` — test e-mail to `to` or the signed-in administrator; the recipient is validated first (with `MAIL_VERIFY_DOMAINS`, its domain must have a mail server). `422 MAIL_RECIPIENT_REJECTED` (550–553), `422 MAIL_NOT_DELIVERED` for other failures |
 

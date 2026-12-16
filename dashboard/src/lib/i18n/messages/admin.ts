@@ -3,6 +3,24 @@ import { defineMessages } from "@/lib/i18n/define"
 /** Platform administration (restaurants, card batches, security alerts, system settings) and the audit logs. */
 export const admin = defineMessages({
   en: {
+    "admin.modules.title": "Modules",
+    "admin.modules.platformDescription":
+      "What the platform offers. A module switched off here disappears for every restaurant; its data is kept and comes back when you switch it on again.",
+    "admin.modules.restaurantDescription": "What this restaurant can use. Data is kept when a module is switched off.",
+    "admin.modules.vouchers": "Vouchers",
+    "admin.modules.vouchersHint": "Gift vouchers: sale, online shop, redemption, transactions and cash-up.",
+    "admin.modules.cards": "NFC cards",
+    "admin.modules.cardsHint": "Physical NFC cards: ordering, card batches, binding and tapping.",
+    "admin.modules.loyalty": "Loyalty",
+    "admin.modules.loyaltyHint": "Stamp and points cards in Apple Wallet and Google Wallet (coming next).",
+    "admin.modules.notOffered": "Switched off for the whole platform: stays off here too.",
+    "admin.modules.platformOffTitle": "Switch off {module} for all restaurants?",
+    "admin.modules.platformOffText": "Restaurants and waiters no longer see it. Nothing is deleted.",
+    "admin.modules.restaurantOffTitle": "Switch off {module} for {restaurant}?",
+    "admin.modules.restaurantOffText": "The restaurant and its waiters no longer see it. Nothing is deleted.",
+    "admin.modules.openVouchersWarning":
+      "Guests still hold {amount} on open vouchers. While vouchers are off, those vouchers cannot be redeemed. Nothing is deleted.",
+    "admin.modules.switchOff": "Switch off",
     // ------------------------------------------------------------------ shared fields and columns
     "admin.field.restaurantName": "Restaurant name",
     "admin.field.name": "Name",
@@ -411,6 +429,24 @@ export const admin = defineMessages({
     "audit.action.voucher.updated": "Voucher details edited",
   },
   de: {
+    "admin.modules.title": "Module",
+    "admin.modules.platformDescription":
+      "Was die Plattform anbietet. Ein hier ausgeschaltetes Modul verschwindet für alle Restaurants; seine Daten bleiben erhalten und sind beim Einschalten wieder da.",
+    "admin.modules.restaurantDescription": "Was dieses Restaurant nutzen kann. Beim Ausschalten bleiben die Daten erhalten.",
+    "admin.modules.vouchers": "Gutscheine",
+    "admin.modules.vouchersHint": "Geschenkgutscheine: Verkauf, Online-Shop, Einlösung, Buchungen und Kassenabschluss.",
+    "admin.modules.cards": "NFC-Karten",
+    "admin.modules.cardsHint": "Physische NFC-Karten: Bestellung, Kartenchargen, Zuordnung und Antippen.",
+    "admin.modules.loyalty": "Treuekarten",
+    "admin.modules.loyaltyHint": "Stempel- und Punktekarten in Apple Wallet und Google Wallet (folgt als Nächstes).",
+    "admin.modules.notOffered": "Für die ganze Plattform ausgeschaltet: bleibt auch hier aus.",
+    "admin.modules.platformOffTitle": "{module} für alle Restaurants ausschalten?",
+    "admin.modules.platformOffText": "Restaurants und Kellner sehen es nicht mehr. Es wird nichts gelöscht.",
+    "admin.modules.restaurantOffTitle": "{module} für {restaurant} ausschalten?",
+    "admin.modules.restaurantOffText": "Das Restaurant und seine Kellner sehen es nicht mehr. Es wird nichts gelöscht.",
+    "admin.modules.openVouchersWarning":
+      "Gäste haben noch {amount} auf offenen Gutscheinen. Solange Gutscheine aus sind, können diese nicht eingelöst werden. Es wird nichts gelöscht.",
+    "admin.modules.switchOff": "Ausschalten",
     "admin.field.restaurantName": "Name des Restaurants",
     "admin.field.name": "Name",
     "admin.field.email": "E-Mail",
@@ -817,6 +853,24 @@ export const admin = defineMessages({
     "audit.action.voucher.updated": "Gutscheindaten bearbeitet",
   },
   bs: {
+    "admin.modules.title": "Moduli",
+    "admin.modules.platformDescription":
+      "Šta platforma nudi. Modul isključen ovdje nestaje za sve restorane; podaci ostaju i vraćaju se kad ga ponovo uključite.",
+    "admin.modules.restaurantDescription": "Šta ovaj restoran može koristiti. Podaci ostaju kad se modul isključi.",
+    "admin.modules.vouchers": "Vaučeri",
+    "admin.modules.vouchersHint": "Poklon vaučeri: prodaja, online shop, iskorištavanje, transakcije i zaključak kase.",
+    "admin.modules.cards": "NFC kartice",
+    "admin.modules.cardsHint": "Fizičke NFC kartice: narudžbe, serije kartica, povezivanje i prislanjanje.",
+    "admin.modules.loyalty": "Loyalty",
+    "admin.modules.loyaltyHint": "Kartice s pečatima i bodovima u Apple Walletu i Google Walletu (sljedeće na redu).",
+    "admin.modules.notOffered": "Isključeno za cijelu platformu: ostaje isključeno i ovdje.",
+    "admin.modules.platformOffTitle": "Isključiti {module} za sve restorane?",
+    "admin.modules.platformOffText": "Restorani i konobari ga više ne vide. Ništa se ne briše.",
+    "admin.modules.restaurantOffTitle": "Isključiti {module} za {restaurant}?",
+    "admin.modules.restaurantOffText": "Restoran i njegovi konobari ga više ne vide. Ništa se ne briše.",
+    "admin.modules.openVouchersWarning":
+      "Gosti još imaju {amount} na otvorenim vaučerima. Dok su vaučeri isključeni, ti vaučeri se ne mogu iskoristiti. Ništa se ne briše.",
+    "admin.modules.switchOff": "Isključi",
     "admin.field.restaurantName": "Naziv restorana",
     "admin.field.name": "Ime",
     "admin.field.email": "E-mail",

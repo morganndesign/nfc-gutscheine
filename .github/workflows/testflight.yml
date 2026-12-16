@@ -22,7 +22,8 @@ concurrency:
 jobs:
   upload:
     name: Build, sign and upload to TestFlight
-    runs-on: macos-15
+    # Xcode 26 SDK, as in ci.yml (connectivity_plus 7.3 needs it).
+    runs-on: macos-26
     timeout-minutes: 60
     env:
       HAS_SIGNING: ${{ secrets.APP_STORE_CONNECT_KEY_P8 != '' }}

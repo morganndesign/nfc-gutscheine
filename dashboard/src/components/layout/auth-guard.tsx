@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { QueryError } from "@/components/common/query-error"
+import { moduleForPath } from "@/components/layout/nav"
 import { homeFor, useAuth } from "@/lib/auth"
 import type { Permission } from "@/lib/api/types"
 import { useT } from "@/lib/i18n"
@@ -35,7 +36,26 @@ export function AuthGuard({ children, permission }: { children: ReactNode; permi
   if (!user && sessionError && !isLoading) return <SessionUnavailable error={sessionError} onRetry={() => void refresh()} />
   if (isLoading || !user) return <FullScreenLoader />
   if (permission && !can(permission)) return <Forbidden />
+  const pageModule = moduleForPath(pathname)
+  if (pageModule && !user.modules.includes(pageModule)) return <ModuleOff />
   return <>{children}</>
+}
+
+/** The page belongs to a product module that is switched off for the platform or this restaurant. */
+export function ModuleOff() {
+  const t = useT()
+  const { user } = useAuth()
+  return (
+    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-2 text-center">
+      <p className="text-lg font-semibold">{t("accessGuard.moduleOffTitle")}</p>
+      <p className="text-muted-foreground max-w-sm text-sm">{t("accessGuard.moduleOffText")}</p>
+      {user ? (
+        <Button asChild variant="outline" className="mt-3">
+          <Link href={homeFor(user)}>{t("accessGuard.home")}</Link>
+        </Button>
+      ) : null}
+    </div>
+  )
 }
 
 function SessionUnavailable({ error, onRetry }: { error: unknown; onRetry: () => void }) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Enums\Module;
 use App\Enums\RestaurantStatus;
 use App\Enums\TransactionType;
 use App\Enums\VoucherStatus;
@@ -16,6 +17,7 @@ use App\Models\SystemSetting;
 use App\Models\Voucher;
 use App\Models\VoucherTransaction;
 use App\Services\Audit\AuditLogger;
+use App\Services\Modules\ModuleService;
 use App\Services\Users\InvitationService;
 use App\Support\Actor;
 use Closure;
@@ -83,6 +85,23 @@ final class PlatformController extends Controller
     public function settings(): JsonResponse
     {
         return response()->json(['data' => SystemSetting::query()->orderBy('key')->get(['key', 'value', 'type', 'description', 'is_public'])]);
+    }
+
+    /**
+     * Product modules of the platform (decision 2026-12-16) and the guests' money still on vouchers, per currency,
+     * so the administrator sees what switching the vouchers module off would affect. Switching is done with
+     * PUT system-settings (`modules.<name>`).
+     */
+    public function modules(ModuleService $modules): JsonResponse
+    {
+        return response()->json(['data' => [
+            'modules' => array_map(static fn (Module $m): array => [
+                'key' => $m->value,
+                'setting' => $m->platformSettingKey(),
+                'enabled' => $modules->platformEnabled($m),
+            ], Module::cases()),
+            'outstanding_voucher_balance' => $modules->outstandingVoucherBalance(),
+        ]]);
     }
 
     public function updateSettings(UpdateSystemSettingsRequest $request, AuditLogger $audit): JsonResponse

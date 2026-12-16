@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation"
 import { api, ApiError, prefetchCsrfCookie } from "@/lib/api/client"
 import { setRegional } from "@/lib/regional"
 import type { Permission, SessionUser } from "@/lib/api/types"
-import { MANAGE_NAV, PLATFORM_NAV, RESTAURANT_NAV } from "@/components/layout/nav"
+import { MANAGE_NAV, PLATFORM_NAV, RESTAURANT_NAV, navItemVisible } from "@/components/layout/nav"
 
 interface AuthContextValue {
   user: SessionUser | null
@@ -142,7 +142,7 @@ export function mayOpen(user: SessionUser, path: string): boolean {
     .filter((i) => pathname === i.href || pathname.startsWith(`${i.href}/`))
     .sort((a, b) => b.href.length - a.href.length)[0]
   if (!item) return !pathname.startsWith("/admin") || user.is_platform_admin
-  return user.permissions.includes(item.permission) && (!item.requiresRestaurant || !!user.restaurant)
+  return navItemVisible(item, user)
 }
 
 /** After sign-in: the requested page when this user may open it, else their home. */
@@ -155,5 +155,6 @@ export function destinationFor(user: SessionUser, next: string | null): string {
 export function homeFor(user: SessionUser): string {
   if (user.is_platform_admin && !user.restaurant) return "/admin"
   if (user.permissions.includes("dashboard.view")) return "/dashboard"
-  return "/waiter"
+  // Waiters redeem vouchers; with vouchers switched off there is nothing for them in the dashboard yet.
+  return user.modules.includes("vouchers") ? "/waiter" : "/account"
 }
