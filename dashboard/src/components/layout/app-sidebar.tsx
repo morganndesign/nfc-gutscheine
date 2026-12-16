@@ -36,7 +36,7 @@ import { useAdminCardOrders } from "@/lib/api/hooks"
 import { useAuth } from "@/lib/auth"
 import { LANGUAGES, useI18n } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n/catalog"
-import { MANAGE_NAV, PLATFORM_NAV, RESTAURANT_NAV, type NavItem } from "@/components/layout/nav"
+import { MANAGE_NAV, PLATFORM_NAV, RESTAURANT_NAV, navItemVisible, type NavItem } from "@/components/layout/nav"
 
 function initials(name: string): string {
   return name
@@ -54,12 +54,11 @@ export function AppSidebar() {
   const { theme, setTheme } = useTheme()
   const { t, language, setLanguage } = useI18n()
   // Restaurants waiting for an answer to a card order (refreshed every minute).
-  const cardOrders = useAdminCardOrders(!!user && can("platform.cards.manage"))
+  const cardOrders = useAdminCardOrders(!!user && can("platform.cards.manage") && user.modules.includes("cards"))
   const openCardOrders = (cardOrders.data ?? []).filter((o) => o.status === "requested").length
 
   if (!user) return null
-  const hasRestaurant = !!user.restaurant
-  const visible = (items: NavItem[]) => items.filter((i) => can(i.permission) && (!i.requiresRestaurant || hasRestaurant))
+  const visible = (items: NavItem[]) => items.filter((i) => navItemVisible(i, user))
 
   const isActive = (href: string) =>
     href === "/admin" ? pathname === "/admin" || pathname.startsWith("/admin/restaurants") : pathname === href || pathname.startsWith(`${href}/`)

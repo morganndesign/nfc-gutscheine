@@ -42,6 +42,9 @@ import type {
   VoucherStatus,
   VoucherFormat,
   VoucherTemplate,
+  ModuleKey,
+  PlatformModules,
+  RestaurantModules,
 } from "@/lib/api/types"
 
 export { keys } from "@/lib/api/query-keys"
@@ -632,6 +635,28 @@ export function useUpdateRestaurant() {
   })
 }
 
+/** Switches product modules for one restaurant (platform administrators). */
+export function useUpdateRestaurantModules() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, modules }: { id: string; modules: Partial<Record<ModuleKey, boolean>> }) =>
+      api<{ data: RestaurantModules }>(`/admin/restaurants/${id}/modules`, { method: "PUT", body: modules }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.admin })
+      // The administrator's own session may belong to this restaurant (test restaurant).
+      void qc.invalidateQueries({ queryKey: keys.session })
+    },
+  })
+}
+
+/** Which modules the platform offers, with the open voucher balance that switching vouchers off would strand. */
+export function usePlatformModules() {
+  return useQuery({
+    queryKey: [...keys.admin, "modules"],
+    queryFn: async () => (await api<{ data: PlatformModules }>("/admin/modules")).data,
+  })
+}
+
 export function useDeleteRestaurant() {
   const qc = useQueryClient()
   return useMutation({
@@ -758,7 +783,11 @@ export function useUpdateSystemSettings() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (settings: { key: string; value: unknown }[]) => api("/admin/system-settings", { method: "PUT", body: { settings } }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: [...keys.admin, "system-settings"] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.admin })
+      // Module switches change what the signed-in user can see.
+      void qc.invalidateQueries({ queryKey: keys.session })
+    },
   })
 }
 

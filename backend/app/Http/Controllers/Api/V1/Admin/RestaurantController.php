@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\DeleteRestaurantRequest;
 use App\Http\Requests\Admin\ResendInvitationRequest;
 use App\Http\Requests\Admin\StoreRestaurantRequest;
+use App\Http\Requests\Admin\UpdateRestaurantModulesRequest;
 use App\Http\Requests\Admin\UpdateRestaurantRequest;
 use App\Http\Requests\OptionalReasonRequest;
 use App\Http\Requests\ReasonRequest;
@@ -17,6 +18,7 @@ use App\Models\NotificationLog;
 use App\Models\Restaurant;
 use App\Models\User;
 use App\Models\Voucher;
+use App\Services\Modules\ModuleService;
 use App\Services\Restaurants\RestaurantService;
 use App\Services\Users\InvitationService;
 use App\Support\Actor;
@@ -106,6 +108,20 @@ final class RestaurantController extends Controller
     public function update(UpdateRestaurantRequest $request, Restaurant $restaurant): RestaurantResource
     {
         return RestaurantResource::make($this->restaurants->update(Actor::fromRequest($request), $restaurant, $request->validated())->load(['settings', 'owner']));
+    }
+
+    /** Switches product modules for one restaurant; the response carries the restaurant's open voucher balance. */
+    public function modules(UpdateRestaurantModulesRequest $request, Restaurant $restaurant, ModuleService $modules): JsonResponse
+    {
+        /** @var array<string, bool> $switches */
+        $switches = $request->validated();
+        $modules->setRestaurantModules(Actor::fromRequest($request), $restaurant, $switches);
+
+        return response()->json(['data' => [
+            'modules' => $modules->restaurantSwitches($restaurant),
+            'enabled' => $modules->enabledFor($restaurant),
+            'outstanding_voucher_balance' => $modules->outstandingVoucherBalance($restaurant),
+        ]]);
     }
 
     public function suspend(ReasonRequest $request, Restaurant $restaurant): RestaurantResource

@@ -41,6 +41,12 @@ final class RestaurantSettingsResource extends JsonResource
             ],
             // Versioned: the URL changes when the logo does, so clients may cache it for good.
             'logo_url' => $s->logo_version !== null ? '/api/v1/restaurant/logo?v='.substr($s->logo_version, 0, 16) : null,
+            // The restaurant's own module switches; what is usable also needs the platform (see /auth/me `modules`).
+            'modules' => [
+                'vouchers' => $s->module_vouchers,
+                'cards' => $s->module_cards,
+                'loyalty' => $s->module_loyalty,
+            ],
             'platform_limits' => [
                 'max_voucher_balance' => (int) config('giftcard.limits.max_voucher_balance'),
                 'max_debit_per_transaction' => (int) config('giftcard.limits.max_debit_per_transaction'),

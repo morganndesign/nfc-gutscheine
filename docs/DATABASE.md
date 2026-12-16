@@ -79,11 +79,15 @@ erDiagram
 | `max_redemptions_per_voucher_per_hour` | 10 | 0 = off |
 | `allow_reload`, `allow_partial_redemption`, `send_customer_emails` | true | |
 | `brand_color`, `receipt_footer` | | Print sheet and e-mails |
+| `module_vouchers`, `module_cards` | true | Product modules for this restaurant (platform administrators only) |
+| `module_loyalty` | false | |
 
 The money limits cannot exceed the platform ceilings in `config/giftcard.php → limits`.
 
 **`system_settings`** — platform key/value configuration (`platform.support_email`, `platform.maintenance_notice`,
-`app.min_version.android`, `app.min_version.ios`, …), JSON values.
+`app.min_version.android`, `app.min_version.ios`, `modules.vouchers`, `modules.cards`, `modules.loyalty`, …), JSON
+values. A product module is usable only when its `modules.*` setting and the restaurant's `module_*` column are both
+on (migration `2026_12_16_000001_product_modules`).
 
 ### Access control (`000002`)
 

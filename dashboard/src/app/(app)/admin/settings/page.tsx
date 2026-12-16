@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/common/page-header"
 import { RequirePermission } from "@/components/layout/auth-guard"
 import { Button } from "@/components/ui/button"
 import { MailWarning } from "@/components/admin/mail-warning"
+import { PlatformModulesCard } from "@/components/admin/module-switches"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -120,6 +121,7 @@ function Content() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader title={t("nav.systemSettings")} description={t("admin.settings.description")} />
+      <PlatformModulesCard />
       <MailDeliveryCard />
       <Card>
         <CardContent className="space-y-5">

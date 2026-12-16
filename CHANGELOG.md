@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Product modules (decision 2026-12-16):** vouchers, NFC cards and loyalty can each be switched on or off, for the
+  whole platform (Admin → System settings → Modules) and per restaurant (Admin → restaurant → Modules). Endpoints of
+  a switched-off module answer `403 MODULE_DISABLED`; the dashboard hides its menu entries and pages. No data is
+  deleted. Switching vouchers off warns about the balance guests still hold. Loyalty is off by default and is the
+  next module to be built. `GET /auth/me` and `GET /app/config` list the modules.
+
 ## 2.0.0 (in development): the final core — vouchers, presentments, payments, immutable history (ADR-002 Phase 0)
 
 Built as the platform is meant to exist; there is no compatibility layer. A database from an earlier schema is

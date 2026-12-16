@@ -217,7 +217,8 @@ final class OnlineShopService
         if (! $this->provider->configured()) {
             throw new OnlineShopUnavailableException('', ['reason' => 'not_configured']);
         }
-        if (! $shop->exists || ! $shop->enabled || $account === null || ! $account->charges_enabled) {
+        // A restaurant with the vouchers module switched off sells nothing online (the platform switch is the route's).
+        if (! $restaurant->settings->module_vouchers || ! $shop->exists || ! $shop->enabled || $account === null || ! $account->charges_enabled) {
             throw new OnlineShopUnavailableException('', ['reason' => 'closed']);
         }
 

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\SystemSetting;
+use App\Services\Modules\ModuleService;
 use App\Support\AppVersion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,6 +39,8 @@ final class AppConfigController extends Controller
                 'update_required' => $platform !== null && $version !== null ? AppVersion::isBelow($version, $minimum[$platform]) : null,
                 'maintenance_notice' => is_string($notice) && trim($notice) !== '' ? trim($notice) : null,
                 'support_email' => SystemSetting::get('platform.support_email'),
+                // Modules the platform offers; the signed-in restaurant's own list comes with /auth/me.
+                'modules' => app(ModuleService::class)->platformModules(),
             ],
         ])->header('Cache-Control', 'public, max-age=60');
     }

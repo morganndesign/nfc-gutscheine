@@ -18,7 +18,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react"
-import type { Permission } from "@/lib/api/types"
+import type { ModuleKey, Permission } from "@/lib/api/types"
 import type { MessageKey } from "@/lib/i18n/catalog"
 
 export interface NavItem {
@@ -27,18 +27,20 @@ export interface NavItem {
   icon: LucideIcon
   permission: Permission
   requiresRestaurant?: boolean
+  /** Hidden when this product module is switched off (for the platform or the restaurant). */
+  module?: ModuleKey
   /** Number shown next to the entry, e.g. open card orders waiting for the platform. */
   badge?: "openCardOrders"
 }
 
 export const RESTAURANT_NAV: NavItem[] = [
   { href: "/dashboard", label: "nav.dashboard", icon: LayoutDashboard, permission: "dashboard.view", requiresRestaurant: true },
-  { href: "/vouchers", label: "nav.vouchers", icon: Ticket, permission: "vouchers.view", requiresRestaurant: true },
-  { href: "/transactions", label: "nav.transactions", icon: ArrowLeftRight, permission: "transactions.view", requiresRestaurant: true },
-  { href: "/cash-up", label: "nav.cashUp", icon: Wallet, permission: "transactions.view", requiresRestaurant: true },
+  { href: "/vouchers", module: "vouchers", label: "nav.vouchers", icon: Ticket, permission: "vouchers.view", requiresRestaurant: true },
+  { href: "/transactions", module: "vouchers", label: "nav.transactions", icon: ArrowLeftRight, permission: "transactions.view", requiresRestaurant: true },
+  { href: "/cash-up", module: "vouchers", label: "nav.cashUp", icon: Wallet, permission: "transactions.view", requiresRestaurant: true },
   { href: "/customers", label: "nav.customers", icon: UserSquare2, permission: "customers.view", requiresRestaurant: true },
-  { href: "/cards", label: "nav.cards", icon: CreditCard, permission: "cards.view", requiresRestaurant: true },
-  { href: "/waiter", label: "nav.redeem", icon: QrCode, permission: "vouchers.redeem", requiresRestaurant: true },
+  { href: "/cards", module: "cards", label: "nav.cards", icon: CreditCard, permission: "cards.view", requiresRestaurant: true },
+  { href: "/waiter", module: "vouchers", label: "nav.redeem", icon: QrCode, permission: "vouchers.redeem", requiresRestaurant: true },
 ]
 
 export const MANAGE_NAV: NavItem[] = [
@@ -50,9 +52,21 @@ export const MANAGE_NAV: NavItem[] = [
 
 export const PLATFORM_NAV: NavItem[] = [
   { href: "/admin", label: "nav.restaurants", icon: Building2, permission: "platform.restaurants.manage" },
-  { href: "/admin/card-batches", label: "nav.cardBatches", icon: Package, permission: "platform.cards.manage", badge: "openCardOrders" },
+  { href: "/admin/card-batches", module: "cards", label: "nav.cardBatches", icon: Package, permission: "platform.cards.manage", badge: "openCardOrders" },
   { href: "/admin/security", label: "nav.securityAlerts", icon: ShieldAlert, permission: "platform.audit.view" },
   { href: "/admin/audit", label: "nav.platformAudit", icon: ShieldCheck, permission: "platform.audit.view" },
   { href: "/admin/partners", label: "nav.partners", icon: Plug, permission: "platform.settings.manage" },
   { href: "/admin/settings", label: "nav.systemSettings", icon: SlidersHorizontal, permission: "platform.settings.manage" },
 ]
+
+/** Whether `user` may see a navigation entry: permission, restaurant and module. */
+export function navItemVisible(item: NavItem, user: { permissions: Permission[]; restaurant: unknown; modules: ModuleKey[] }): boolean {
+  return user.permissions.includes(item.permission) && (!item.requiresRestaurant || !!user.restaurant) && (!item.module || user.modules.includes(item.module))
+}
+
+/** The module a page belongs to (its navigation entry, longest matching prefix), if any. */
+export function moduleForPath(pathname: string): ModuleKey | undefined {
+  return [...RESTAURANT_NAV, ...MANAGE_NAV, ...PLATFORM_NAV]
+    .filter((i) => pathname === i.href || pathname.startsWith(`${i.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.module
+}
