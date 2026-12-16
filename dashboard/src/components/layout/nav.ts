@@ -10,7 +10,9 @@ import {
   ScrollText,
   Settings,
   ShieldCheck,
+  ScanLine,
   Smartphone,
+  Star,
   Plug,
   SlidersHorizontal,
   Users,
@@ -39,6 +41,8 @@ export const RESTAURANT_NAV: NavItem[] = [
   { href: "/transactions", module: "vouchers", label: "nav.transactions", icon: ArrowLeftRight, permission: "transactions.view", requiresRestaurant: true },
   { href: "/cash-up", module: "vouchers", label: "nav.cashUp", icon: Wallet, permission: "transactions.view", requiresRestaurant: true },
   { href: "/customers", label: "nav.customers", icon: UserSquare2, permission: "customers.view", requiresRestaurant: true },
+  { href: "/loyalty", module: "loyalty", label: "nav.loyalty", icon: Star, permission: "loyalty.view", requiresRestaurant: true },
+  { href: "/loyalty/scan", module: "loyalty", label: "nav.loyaltyScan", icon: ScanLine, permission: "loyalty.stamp", requiresRestaurant: true },
   { href: "/cards", module: "cards", label: "nav.cards", icon: CreditCard, permission: "cards.view", requiresRestaurant: true },
   { href: "/waiter", module: "vouchers", label: "nav.redeem", icon: QrCode, permission: "vouchers.redeem", requiresRestaurant: true },
 ]
@@ -64,9 +68,14 @@ export function navItemVisible(item: NavItem, user: { permissions: Permission[];
   return user.permissions.includes(item.permission) && (!item.requiresRestaurant || !!user.restaurant) && (!item.module || user.modules.includes(item.module))
 }
 
-/** The module a page belongs to (its navigation entry, longest matching prefix), if any. */
-export function moduleForPath(pathname: string): ModuleKey | undefined {
+/** The navigation entry a page belongs to: the longest matching prefix, if any. */
+export function navItemForPath(pathname: string): NavItem | undefined {
   return [...RESTAURANT_NAV, ...MANAGE_NAV, ...PLATFORM_NAV]
     .filter((i) => pathname === i.href || pathname.startsWith(`${i.href}/`))
-    .sort((a, b) => b.href.length - a.href.length)[0]?.module
+    .sort((a, b) => b.href.length - a.href.length)[0]
+}
+
+/** The module a page belongs to, if any. */
+export function moduleForPath(pathname: string): ModuleKey | undefined {
+  return navItemForPath(pathname)?.module
 }

@@ -7,6 +7,12 @@
   a switched-off module answer `403 MODULE_DISABLED`; the dashboard hides its menu entries and pages. No data is
   deleted. Switching vouchers off warns about the balance guests still hold. Loyalty is off by default and is the
   next module to be built. `GET /auth/me` and `GET /app/config` list the modules.
+- **Loyalty module, part 1 (decision 2026-12-16):** stamp and points programs with rewards (Loyalty in the
+  menu). Guests join with their phone through the program's QR (`/l/{code}`) and keep their card behind an e-mailed
+  link (`/l/card`); staff scan the card's QR on *Stamp card* to add stamps or points (from the bill) or redeem a
+  reward. Owners add members, correct balances with a reason, block cards and resend card links. Every booking is
+  idempotent, append-only and hash-chained (`loyalty_events`). New permissions `loyalty.view`, `loyalty.stamp`,
+  `loyalty.manage`. Apple and Google Wallet passes and the waiter app follow.
 
 ## 2.0.0 (in development): the final core — vouchers, presentments, payments, immutable history (ADR-002 Phase 0)
 

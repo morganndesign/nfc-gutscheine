@@ -17,6 +17,7 @@ use App\Models\Restaurant;
 use App\Models\RestaurantLogo;
 use App\Services\Loyalty\LoyaltyCardService;
 use App\Services\Modules\ModuleService;
+use App\Services\Vouchers\QrCodeService;
 use App\Support\Actor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -113,6 +114,7 @@ final class LoyaltyJoinController extends Controller
                 'balance' => $card->balance,
                 'visits' => $card->visits,
                 'qr' => $card->qr_secret,
+                'qr_svg' => app(QrCodeService::class)->svg($card->qr_secret, 280),
                 'first_name' => $card->customer()->withoutGlobalScopes()->value('first_name'),
             ],
         ]])->header('Cache-Control', 'no-store');

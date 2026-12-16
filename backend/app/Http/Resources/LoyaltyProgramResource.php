@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Models\LoyaltyProgram;
 use App\Models\LoyaltyReward;
+use App\Services\Vouchers\QrCodeService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,6 +21,8 @@ final class LoyaltyProgramResource extends JsonResource
         /** @var LoyaltyProgram $p */
         $p = $this->resource;
 
+        $joinUrl = rtrim((string) config('giftcard.frontend_url'), '/').'/l/'.$p->join_code;
+
         return [
             'id' => $p->id,
             'type' => $p->type->value,
@@ -30,7 +33,9 @@ final class LoyaltyProgramResource extends JsonResource
             'welcome_bonus' => $p->welcome_bonus,
             'color' => $p->color,
             'join_code' => $p->join_code,
-            'join_url' => rtrim((string) config('giftcard.frontend_url'), '/').'/l/'.$p->join_code,
+            'join_url' => $joinUrl,
+            // For the counter poster: guests scan it with the phone camera to join.
+            'join_qr_svg' => app(QrCodeService::class)->svg($joinUrl, 320),
             'join_enabled' => $p->join_enabled,
             'ask_phone' => $p->ask_phone,
             'ask_birthday' => $p->ask_birthday,

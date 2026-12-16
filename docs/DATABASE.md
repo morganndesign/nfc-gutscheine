@@ -183,6 +183,23 @@ with its status (`queued`, `sent`, `logged`, `failed`).
 For each of `voucher_transactions`, `payments` and `audit_logs`: a `BEFORE UPDATE` and a `BEFORE DELETE` trigger
 that aborts the statement (MySQL `SIGNAL SQLSTATE '45000'`, SQLite `RAISE(ABORT)`).
 
+### Loyalty (`2026_12_17_000001`, module `loyalty`)
+
+**`loyalty_programs`** — `restaurant_id`, `type` (`stamps`, `points`; never changes), `name`, `description`,
+`stamps_required` (stamp programs), `points_per_unit` (points per currency unit, points programs), `welcome_bonus`,
+`color`, `join_code` (unique, the public page `/l/{join_code}`), `join_enabled`, `ask_phone`, `ask_birthday`,
+`terms`, `status` (`active`, `archived`).
+**`loyalty_rewards`** — `program_id`, `name`, `description`, `cost` (stamps or points), `active`.
+**`loyalty_cards`** — one per guest and program (unique `program_id` + `customer_id`): `number` (unique per
+restaurant, shown only), `qr_hash` (unique SHA-256 of the QR payload, used to find a scanned card), `qr_secret`
+(encrypted, shown to the guest only), `view_token_hash` (unique SHA-256 of the card link's token; a new link replaces
+it), `balance`, `lifetime_earned`, `rewards_redeemed`, `visits`, `last_visit_at`, `birthday`, `status` (`active`,
+`blocked`). `balance` always equals the last event's `balance_after`.
+**`loyalty_events`** (append-only, hash-chained per restaurant) — `card_id`, `program_id`, `type` (`welcome`, `earn`,
+`redeem`, `adjust`), `amount` (signed), `balance_before`, `balance_after`, `reward_id`/`reward_name` (redemptions),
+`spend` (points: the bill in minor units), `idempotency_key` (unique per restaurant), `note`, `user_id`, `device_id`,
+`created_at` (microseconds). Append-only triggers like `000007`; `giftcard:verify-chains` checks the chain.
+
 ## Invariants
 
 Asserted by tests and by `php artisan giftcard:verify-chains` (nightly, 04:00):

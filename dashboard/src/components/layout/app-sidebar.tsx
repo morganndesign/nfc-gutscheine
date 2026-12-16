@@ -36,7 +36,7 @@ import { useAdminCardOrders } from "@/lib/api/hooks"
 import { useAuth } from "@/lib/auth"
 import { LANGUAGES, useI18n } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n/catalog"
-import { MANAGE_NAV, PLATFORM_NAV, RESTAURANT_NAV, navItemVisible, type NavItem } from "@/components/layout/nav"
+import { MANAGE_NAV, PLATFORM_NAV, RESTAURANT_NAV, navItemForPath, navItemVisible, type NavItem } from "@/components/layout/nav"
 
 function initials(name: string): string {
   return name
@@ -60,8 +60,8 @@ export function AppSidebar() {
   if (!user) return null
   const visible = (items: NavItem[]) => items.filter((i) => navItemVisible(i, user))
 
-  const isActive = (href: string) =>
-    href === "/admin" ? pathname === "/admin" || pathname.startsWith("/admin/restaurants") : pathname === href || pathname.startsWith(`${href}/`)
+  const current = navItemForPath(pathname)?.href
+  const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" || pathname.startsWith("/admin/restaurants") : current === href)
 
   const renderGroup = (label: MessageKey | null, items: NavItem[]) =>
     items.length ? (

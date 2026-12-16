@@ -158,6 +158,9 @@ too. After `LOGIN_LOCKOUT_THRESHOLD` (10) consecutive failures the account is lo
 | 422 | `VOUCHER_BLOCKED`, `VOUCHER_EXPIRED`, `VOUCHER_NOT_REDEEMABLE` | Voucher status |
 | 422 | `INSUFFICIENT_BALANCE`, `INVALID_AMOUNT`, `BALANCE_LIMIT_EXCEEDED`, `RELOAD_NOT_ALLOWED` | Business rules |
 | 422 | `LOYALTY_VOUCHER_ONLY`, `LOYALTY_RELOAD_ONLY` | Loyalty value only onto a loyalty voucher; a loyalty voucher takes loyalty value only, never money |
+| 409 | `LOYALTY_ALREADY_MEMBER` | Staff enrolment of an e-mail address that already has a card in this program |
+| 422 | `LOYALTY_CARD_NOT_RECOGNIZED` | The scanned text is not a loyalty card of this restaurant (unknown, renewed and foreign look the same; counts towards `PRESENTMENT_THROTTLED`) |
+| 422 | `LOYALTY_CARD_BLOCKED`, `LOYALTY_BALANCE_INSUFFICIENT`, `LOYALTY_PROGRAM_UNAVAILABLE` | Loyalty card blocked; not enough stamps or points for the reward (or a correction below zero); program archived or reward hidden |
 | 422 | `DEBIT_LIMIT_EXCEEDED` | `context.limit`: `per_transaction` or `per_voucher_per_day`, `context.max`, for the daily limit also `context.remaining` |
 | 422 | `INVITATION_NOT_DELIVERED`, `MAIL_NOT_DELIVERED`, `MAIL_RECIPIENT_REJECTED` | Platform administration (see there) |
 | 429 | `TOO_MANY_REQUESTS` | Rate limiter (`retry_after`) |
@@ -582,6 +585,47 @@ payment for an expired order still gives the voucher.
 | GET | `/online-orders` | vouchers.view | `status?`, `pickup=open` (gift cards still to hand out) → `{data: [{id, status, amount, currency, buyer_email, buyer_name, recipient_name, card_pickup, card_pickup_from, card_picked_up_at, paid_at, created_at, voucher: {id, voucher_number, status, balance}\|null}]}` |
 
 A `Voucher` carries `online` (bought in the shop) and, for those, `card_pickup` (`{open, from}` or null).
+
+### Loyalty (module `loyalty`, decision 2026-12-16)
+
+Digital stamp and points cards. A guest joins on the program's page `{FRONTEND_URL}/l/{join_code}` (QR on the table)
+and keeps the card on the phone: `{FRONTEND_URL}/l/card#t={token}`. The token sits in the URL fragment, so it never
+reaches a server log; the page posts it. Staff book stamps, points and rewards only by scanning the card's QR
+(`GCPL1.…`): a card number alone books nothing. Every booking is an append-only, hash-chained `loyalty_events` row.
+All endpoints answer `403 MODULE_DISABLED` while the module is off.
+
+**Public** (no session)
+
+| Method | Path | |
+|---|---|---|
+| GET | `/loyalty-join/{code}` | `{restaurant: {name, locale, website, logo_url}, currency, type, name, description, stamps_required, points_per_unit, welcome_bonus, color, ask_phone, ask_birthday, terms, join_open, rewards: [{name, description, cost}]}`; `422 LOYALTY_PROGRAM_UNAVAILABLE` for an unknown, archived or closed program (they look the same) |
+| GET | `/loyalty-join/{code}/logo` | The restaurant's logo |
+| POST | `/loyalty-join/{code}` | `{first_name, last_name?, email, phone?, birthday? (Y-m-d), marketing_consent?, accept_terms: true}` → `201 {data: {status: "created", token}}` and the card link by e-mail; an address that already has a card → `202 {data: {status: "link_sent"}}`: a new link goes to that address only and the old one stops working. `422 LOYALTY_PROGRAM_UNAVAILABLE` as GET. 10/min per IP, 5/hour per address |
+| POST | `/loyalty-card` | `{token}` → `{data: {program: (as GET above), card: {number, status, balance, visits, qr, qr_svg, first_name}}}`; `422 LOYALTY_PROGRAM_UNAVAILABLE` for an unknown or replaced token |
+
+**Restaurant**
+
+| Method | Path | Permission | |
+|---|---|---|---|
+| GET | `/loyalty/programs` | loyalty.view | `{data: [Program]}`; a Program is `{id, type: stamps\|points, name, description, stamps_required, points_per_unit, welcome_bonus, color, join_code, join_url, join_qr_svg, join_enabled, ask_phone, ask_birthday, terms, status: active\|archived, rewards: [{id, name, description, cost, active}], created_at}` |
+| POST | `/loyalty/programs` | loyalty.manage | `{type, name (≤ 120), description?, stamps_required (2–50, stamps only), points_per_unit (1–1000 per currency unit, points only), welcome_bonus? (0–10000), color? (#RRGGBB), join_enabled?, ask_phone?, ask_birthday?, terms? (≤ 2000), rewards?: [{name, description?, cost}] (≤ 20)}` → `201`. A stamp program without rewards gets one ("full card") |
+| GET, PATCH | `/loyalty/programs/{id}` | view / manage | PATCH takes the fields of POST except `type` (never changes) and `rewards` |
+| POST | `/loyalty/programs/{id}/archive` | loyalty.manage | Closes sign-up and booking for good; cards and history stay |
+| POST | `/loyalty/programs/{id}/rewards` | loyalty.manage | `{name, description?, cost (1–1000000)}` |
+| PATCH | `/loyalty/rewards/{id}` | loyalty.manage | `{name?, description?, cost?, active?}` |
+| GET | `/loyalty/cards` | loyalty.view | `search?` (number, name, e-mail, phone), `program_id?`, `status?` (active\|blocked), paginated → Card `{id, number, status, balance, lifetime_earned, rewards_redeemed, visits, last_visit_at, birthday, created_at, program, customer: {id, full_name, email, phone}, available_rewards: [{…, affordable}]}`. A Card never carries its QR |
+| POST | `/loyalty/cards` | loyalty.manage | Staff enrol a guest: `{program_id, first_name, last_name?, email, phone?}` → `201 {data: Card}`; the guest gets the card link by e-mail; `409 LOYALTY_ALREADY_MEMBER` |
+| GET | `/loyalty/cards/{id}` | loyalty.view | `{data: Card, events: [Event]}` (latest 200); an Event is `{id, card_id, type: welcome\|earn\|redeem\|adjust, amount (signed), balance_before, balance_after, reward_id, reward_name, spend, note, user: {id, name}\|null, created_at}` |
+| POST | `/loyalty/cards/{id}/adjust` | loyalty.manage | `Idempotency-Key`; `{amount (±, not 0), reason (3–500)}` → `{data: Event, card: Card}`; never below zero |
+| POST | `/loyalty/cards/{id}/block`, `/unblock` | loyalty.manage | `{reason?}` → `{data: Card}` |
+| POST | `/loyalty/cards/{id}/link` | loyalty.manage | E-mails the guest a new card link (the old one stops working) → `202` |
+| POST | `/loyalty/scan` | loyalty.stamp | `{code}` (the scanned QR) → `{data: Card}` |
+| POST | `/loyalty/earn` | loyalty.stamp | `Idempotency-Key`; `{code, count?}` for stamps (1–`LOYALTY_MAX_STAMPS_PER_VISIT`, default 1) or `{code, spend}` for points (bill in minor units, ≤ `LOYALTY_MAX_SPEND`; points = ⌊spend × points_per_unit / 100⌋) → `{data: Event, card: Card}` |
+| POST | `/loyalty/redeem` | loyalty.stamp | `Idempotency-Key`; `{code, reward_id}` → `{data: Event, card: Card}`; `422 LOYALTY_BALANCE_INSUFFICIENT` |
+
+The same `Idempotency-Key` with the same request answers the first booking again; scan, earn and redeem share the
+presentment rate limits, and failed scans count towards `PRESENTMENT_THROTTLED`. Roles: owners have all three
+permissions, managers `loyalty.view` and `loyalty.stamp`, waiters `loyalty.stamp`.
 
 ### Platform administration `[platform.restaurants.manage]`
 
