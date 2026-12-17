@@ -46,7 +46,11 @@ final class AppleWalletCredentials
         $p12 = base64_decode(preg_replace('/\s+/', '', (string) config('giftcard.wallet.apple.certificate')) ?? '', true);
         $certs = [];
         if ($p12 === false || $p12 === '' || ! openssl_pkcs12_read($p12, $certs, (string) config('giftcard.wallet.apple.certificate_password'))) {
-            throw new RuntimeException('APPLE_PASS_CERTIFICATE cannot be read: check that it is the base64 of the .p12 and that APPLE_PASS_CERTIFICATE_PASSWORD is its password. An old macOS export may need: openssl pkcs12 -legacy -in pass.p12 -nodes | openssl pkcs12 -export -out new.p12');
+            $errors = [];
+            while (($error = openssl_error_string()) !== false) {
+                $errors[] = $error;
+            }
+            throw new RuntimeException('APPLE_PASS_CERTIFICATE cannot be read: check that it is the base64 of the .p12 and that APPLE_PASS_CERTIFICATE_PASSWORD is its password. A Keychain export needs OpenSSL\'s legacy provider (OPENSSL_CONF in the API image). OpenSSL: '.implode('; ', $errors));
         }
         $key = '';
         if (! isset($certs['cert'], $certs['pkey']) || ! openssl_pkey_export($certs['pkey'], $key)) {

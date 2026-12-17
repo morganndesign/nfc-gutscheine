@@ -1,0 +1,16 @@
+# OpenSSL for the API image: the default provider plus the legacy one, because Apple Wallet certificates exported
+# from the Mac's Keychain Access (pass.p12) are encrypted with RC2/3DES, which OpenSSL 3 only reads with "legacy".
+openssl_conf = openssl_init
+
+[openssl_init]
+providers = provider_sect
+
+[provider_sect]
+default = default_sect
+legacy = legacy_sect
+
+[default_sect]
+activate = 1
+
+[legacy_sect]
+activate = 1
