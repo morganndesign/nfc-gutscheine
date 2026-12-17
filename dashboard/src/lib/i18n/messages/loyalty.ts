@@ -181,6 +181,7 @@ export const loyalty = defineMessages({
       "A newer link was sent, or the link is incomplete. Open the latest e-mail, or join again with the same e-mail address to get a new link.",
     "loyalty.guestCard.rewardsTitle": "Your rewards",
     "loyalty.guestCard.addToAppleWallet": "Add to Apple Wallet",
+    "loyalty.guestCard.addToGoogleWallet": "Add to Google Wallet",
     "loyalty.poweredBy": "Loyalty card with GiftCard Pro",
   },
   de: {
@@ -362,6 +363,7 @@ export const loyalty = defineMessages({
       "Es wurde ein neuerer Link gesendet, oder der Link ist unvollständig. Öffnen Sie die neueste E-Mail oder melden Sie sich mit derselben E-Mail-Adresse erneut an, um einen neuen Link zu bekommen.",
     "loyalty.guestCard.rewardsTitle": "Ihre Prämien",
     "loyalty.guestCard.addToAppleWallet": "Zu Apple Wallet hinzufügen",
+    "loyalty.guestCard.addToGoogleWallet": "Zu Google Wallet hinzufügen",
     "loyalty.poweredBy": "Treuekarte mit GiftCard Pro",
   },
   bs: {
@@ -543,6 +545,7 @@ export const loyalty = defineMessages({
       "Poslan je noviji link, ili link nije potpun. Otvorite najnoviji e-mail, ili se ponovo prijavite istom e-mail adresom da dobijete novi link.",
     "loyalty.guestCard.rewardsTitle": "Vaše nagrade",
     "loyalty.guestCard.addToAppleWallet": "Dodaj u Apple Wallet",
+    "loyalty.guestCard.addToGoogleWallet": "Dodaj u Google Wallet",
     "loyalty.poweredBy": "Loyalty kartica uz GiftCard Pro",
   },
 })

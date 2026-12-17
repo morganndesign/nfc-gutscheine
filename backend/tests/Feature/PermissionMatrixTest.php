@@ -47,6 +47,7 @@ final class PermissionMatrixTest extends TestCase
         'POST api/v1/loyalty-join/{code}',
         'POST api/v1/loyalty-card',
         'POST api/v1/loyalty-card/apple-wallet',
+        'POST api/v1/loyalty-card/google-wallet',
         // Apple Wallet's web service: the list of changed passes and Wallet's log.
         'GET api/v1/wallet/v1/devices/{deviceLibraryId}/registrations/{passType}',
         'POST api/v1/wallet/v1/log',
@@ -61,6 +62,8 @@ final class PermissionMatrixTest extends TestCase
         'POST api/v1/wallet/v1/devices/{deviceLibraryId}/registrations/{passType}/{serial}',
         'DELETE api/v1/wallet/v1/devices/{deviceLibraryId}/registrations/{passType}/{serial}',
         'GET api/v1/wallet/v1/passes/{passType}/{serial}',
+        'GET api/v1/wallet/google/programs/{program}/logo.png',
+        'GET api/v1/wallet/google/cards/{card}/hero.png',
     ];
 
     protected function setUp(): void

@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Wallet;
+
+use App\Enums\LoyaltyCardStatus;
+use App\Enums\LoyaltyProgramType;
+use App\Models\LoyaltyCard;
+use App\Models\LoyaltyProgram;
+use App\Models\LoyaltyReward;
+use App\Models\Restaurant;
+use Illuminate\Support\Facades\URL;
+
+/**
+ * A loyalty card in Google Wallet: one LoyaltyClass per program (name, colour, logo) and one LoyaltyObject per card
+ * (balance, the same QR the till scans, the stamp row as hero image, rewards and terms). Ids are
+ * "<issuer>.program-<uuid>" and "<issuer>.card-<uuid>"; pictures are served by our API (Google fetches them).
+ */
+final class GoogleWalletPassBuilder
+{
+    public function __construct(private readonly GoogleWalletCredentials $credentials) {}
+
+    /** The "Add to Google Wallet" link: a signed JWT carrying the class and the object. */
+    public function saveUrl(LoyaltyCard $card): string
+    {
+        [$program, $restaurant] = $this->context($card);
+        $jwt = $this->credentials->jwt([
+            'iss' => $this->credentials->clientEmail(),
+            'aud' => 'google',
+            'typ' => 'savetowallet',
+            'iat' => time(),
+            'origins' => [rtrim((string) config('app.url'), '/')],
+            'payload' => [
+                'loyaltyClasses' => [$this->loyaltyClass($program, $restaurant)],
+                'loyaltyObjects' => [$this->loyaltyObject($card, $program, $restaurant)],
+            ],
+        ]);
+
+        return (string) config('giftcard.wallet.google.save_url').$jwt;
+    }
+
+    public function classId(string $programId): string
+    {
+        return $this->credentials->issuerId().'.program-'.$programId;
+    }
+
+    public function objectId(string $cardId): string
+    {
+        return $this->credentials->issuerId().'.card-'.$cardId;
+    }
+
+    /** @return array<string, mixed> */
+    public function loyaltyClass(LoyaltyProgram $program, Restaurant $restaurant): array
+    {
+        return [
+            'id' => $this->classId((string) $program->getKey()),
+            'issuerName' => $restaurant->name,
+            'programName' => $program->name,
+            'programLogo' => [
+                'sourceUri' => ['uri' => URL::signedRoute('wallet.google.logo', ['program' => $program->getKey(), 'v' => substr(sha1($program->color.'|'.$restaurant->updated_at), 0, 8)])],
+                'contentDescription' => self::description($restaurant->name),
+            ],
+            'hexBackgroundColor' => strtoupper($program->color),
+            'reviewStatus' => 'UNDER_REVIEW',
+            'multipleDevicesAndHoldersAllowedStatus' => 'ONE_USER_ALL_DEVICES',
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function loyaltyObject(LoyaltyCard $card, ?LoyaltyProgram $program = null, ?Restaurant $restaurant = null): array
+    {
+        if ($program === null || $restaurant === null) {
+            [$program, $restaurant] = $this->context($card);
+        }
+        $locale = in_array(substr((string) $restaurant->locale, 0, 2), ['de', 'en', 'bs'], true) ? substr((string) $restaurant->locale, 0, 2) : 'de';
+        $t = static fn (string $key, int|string ...$replace): string => AppleWalletPassBuilder::text($locale, $key, $replace);
+        $stamps = $program->type === LoyaltyProgramType::Stamps;
+        $required = (int) $program->stamps_required;
+        $unit = $t($stamps ? 'stamps' : 'points');
+        $rewards = $program->rewards->where('active', true)->sortBy('cost')->values();
+        /** @var LoyaltyReward|null $next */
+        $next = $rewards->first(static fn (LoyaltyReward $r): bool => $r->cost > $card->balance) ?? $rewards->last();
+        $firstName = (string) $card->customer()->withoutGlobalScopes()->value('first_name');
+
+        $object = [
+            'id' => $this->objectId((string) $card->getKey()),
+            'classId' => $this->classId((string) $program->getKey()),
+            'state' => $card->status === LoyaltyCardStatus::Blocked || ! $program->isActive() ? 'INACTIVE' : 'ACTIVE',
+            'accountId' => $card->number,
+            'accountName' => $firstName !== '' ? $firstName : $card->number,
+            'barcode' => ['type' => 'QR_CODE', 'value' => $card->qr_secret, 'alternateText' => $card->number],
+            'loyaltyPoints' => [
+                'label' => $unit,
+                'balance' => $stamps ? ['string' => $card->balance.' / '.$required] : ['int' => $card->balance],
+            ],
+            'hexBackgroundColor' => strtoupper($program->color),
+            'textModulesData' => [],
+        ];
+        if ($next !== null) {
+            $object['secondaryLoyaltyPoints'] = $card->balance >= $next->cost
+                ? ['label' => $t('ready'), 'balance' => ['string' => $next->name]]
+                : ['label' => $t('next_reward', count: $next->cost - $card->balance, unit: $unit), 'balance' => ['string' => $next->name]];
+        }
+        if ($stamps) {
+            $object['heroImage'] = [
+                'sourceUri' => ['uri' => URL::signedRoute('wallet.google.hero', [
+                    'card' => $card->getKey(),
+                    'v' => min($card->balance, $required).'-'.$required.'-'.substr(sha1($program->color), 0, 6),
+                ])],
+                'contentDescription' => self::description($card->balance.' / '.$required.' '.$unit),
+            ];
+        }
+        if ($rewards->isNotEmpty()) {
+            $object['textModulesData'][] = [
+                'id' => 'rewards',
+                'header' => $t('rewards'),
+                'body' => $rewards->map(static fn (LoyaltyReward $r): string => $r->name.' – '.$r->cost.' '.$unit)->implode("\n"),
+            ];
+        }
+        $object['textModulesData'][] = ['id' => 'how', 'header' => $t('how_label'), 'body' => $t('how')];
+        if ($program->terms !== null && $program->terms !== '') {
+            $object['textModulesData'][] = ['id' => 'terms', 'header' => $t('terms'), 'body' => self::limit($program->terms, 1000)];
+        }
+        if ($restaurant->website !== null && $restaurant->website !== '' && str_starts_with($restaurant->website, 'http')) {
+            $object['linksModuleData'] = ['uris' => [['id' => 'website', 'uri' => $restaurant->website, 'description' => $restaurant->name]]];
+        }
+
+        return $object;
+    }
+
+    /** @return array{0: LoyaltyProgram, 1: Restaurant} */
+    public function context(LoyaltyCard $card): array
+    {
+        /** @var LoyaltyProgram $program */
+        $program = LoyaltyProgram::query()->withoutGlobalScopes()->with('rewards')->findOrFail($card->program_id);
+        /** @var Restaurant $restaurant */
+        $restaurant = Restaurant::query()->findOrFail($card->restaurant_id);
+
+        return [$program, $restaurant];
+    }
+
+    private static function limit(string $text, int $max): string
+    {
+        return mb_strlen($text) > $max ? rtrim(mb_substr($text, 0, $max - 1)).'…' : $text;
+    }
+
+    /** @return array{defaultValue: array{language: string, value: string}} */
+    private static function description(string $text): array
+    {
+        return ['defaultValue' => ['language' => 'de', 'value' => self::limit($text, 100)]];
+    }
+}

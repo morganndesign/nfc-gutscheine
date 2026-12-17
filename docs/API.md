@@ -639,6 +639,18 @@ Every change of a card's balance, visits or status, and of its program's name, c
 pushes the iPhones holding the pass (APNs, queued); a token Apple reports gone is forgotten. A blocked card or an
 archived program shows the pass as void.
 
+**Google Wallet** (when `GOOGLE_WALLET_*` is set; see DEPLOYMENT.md)
+
+| Method | Path | |
+|---|---|---|
+| POST | `/loyalty-card/google-wallet` | `{token}` (the card link's) → `{data: {url}}`: the "Add to Google Wallet" link (`https://pay.google.com/gp/v/save/<JWT>`, RS256 with the service account, carrying the program's LoyaltyClass and the card's LoyaltyObject); `404` when not set up or the token is unknown. Marks the card as in Google Wallet. The card view says `wallet.google: true\|false` |
+| GET | `/wallet/google/programs/{program}/logo.png?v&signature` | The program logo Google shows (660×660: the restaurant logo on white, or the stamp icon); `403` unsigned |
+| GET | `/wallet/google/cards/{card}/hero.png?v&signature` | The stamp row (1032×336, stamp programs); `403` unsigned |
+
+Ids: class `<issuer>.program-<uuid>`, object `<issuer>.card-<uuid>`. After a booking, block or program change the
+object (and on a program change the class) is written with the Wallet REST API (queued, `PUT`); Google updates the
+phone. Cards never added (`404`) are skipped.
+
 The same `Idempotency-Key` with the same request answers the first booking again; scan, earn and redeem share the
 presentment rate limits, and failed scans count towards `PRESENTMENT_THROTTLED`. Roles: owners have all three
 permissions, managers `loyalty.view` and `loyalty.stamp`, waiters `loyalty.stamp`.

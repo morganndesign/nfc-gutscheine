@@ -144,7 +144,7 @@ final class AppleWalletPassBuilder
     }
 
     /** @param  array<int|string, int|string>  $replace */
-    private static function text(string $locale, string $key, array $replace): string
+    public static function text(string $locale, string $key, array $replace = []): string
     {
         $named = [];
         foreach ($replace as $name => $value) {

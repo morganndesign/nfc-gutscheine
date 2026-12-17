@@ -235,3 +235,17 @@ Without these variables the guest's card page shows no Wallet button; everything
 The certificate also authenticates the update pushes, and it expires after a year: renew it (steps 2–4) before then,
 or passes stop updating. Apple's WWDR intermediate is downloaded once from apple.com (`APPLE_WWDR_CERTIFICATE` to
 set it instead). Delete `pass.p12` from the Mac's Desktop afterwards; the copy in Keychain is enough.
+
+## Google Wallet for loyalty cards (optional)
+
+Without these variables the card page shows no Google button.
+
+1. <https://pay.google.com/business/console> → sign up as issuer → *Google Wallet API* → *Create a pass* and accept
+   the terms. The **Issuer ID** is shown in the console.
+2. <https://console.cloud.google.com> → a project → enable **Google Wallet API** → *IAM & Admin* → *Service
+   Accounts* → create one (no roles) → *Keys* → *Add key* → JSON (downloads the key file).
+3. Pay & Wallet Console → *Users* → invite the service account's e-mail as **Developer**. While the issuer is in
+   demo mode, only the console's users (add your own Google account) can save passes; request publishing access in
+   the console before real guests use it.
+4. On the Mac: `base64 -i key.json | pbcopy`. Coolify → *Environment Variables*: `GOOGLE_WALLET_ISSUER_ID`,
+   `GOOGLE_WALLET_SERVICE_ACCOUNT` (paste) → *Redeploy*. Delete the key file afterwards.

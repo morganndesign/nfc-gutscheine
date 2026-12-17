@@ -20,9 +20,12 @@ export default function GuestCardPage() {
   const [view, setView] = useState<PublicLoyaltyCard | null>(null)
   const [invalid, setInvalid] = useState(false)
   const [token, setToken] = useState<string | null>(null)
-  const [adding, setAdding] = useState(false)
+  const [device, setDevice] = useState<"ios" | "android" | "other">("other")
 
   useEffect(() => {
+    // Apple Wallet is offered except on Android, Google Wallet except on iPhone and iPad; a computer shows both.
+    const ua = navigator.userAgent
+    setDevice(/Android/i.test(ua) ? "android" : /iPhone|iPad|iPod/i.test(ua) ? "ios" : "other")
     const fromLink = new URLSearchParams(window.location.hash.slice(1)).get("t")
     if (!fromLink) {
       setInvalid(true)
@@ -93,24 +96,15 @@ export default function GuestCardPage() {
                 <p className="text-muted-foreground text-center text-sm">{t("loyalty.guestCard.show")}</p>
               </>
             )}
-            {view.wallet.apple && !blocked && token ? (
-              <button
-                type="button"
-                disabled={adding}
-                onClick={async () => {
-                  setAdding(true)
-                  try {
-                    const r = await api<{ data: { url: string } }>("/loyalty-card/apple-wallet", { method: "POST", body: { token } })
-                    window.location.assign(r.data.url)
-                  } finally {
-                    setTimeout(() => setAdding(false), 3000)
-                  }
-                }}
-                className="flex h-12 w-full max-w-xs items-center justify-center gap-2 rounded-xl bg-black px-4 text-sm font-medium text-white disabled:opacity-60"
-              >
-                {adding ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Wallet className="size-4" aria-hidden />}
-                {t("loyalty.guestCard.addToAppleWallet")}
-              </button>
+            {!blocked && token ? (
+              <>
+                {view.wallet.apple && device !== "android" ? (
+                  <WalletButton label={t("loyalty.guestCard.addToAppleWallet")} path="/loyalty-card/apple-wallet" token={token} />
+                ) : null}
+                {view.wallet.google && device !== "ios" ? (
+                  <WalletButton label={t("loyalty.guestCard.addToGoogleWallet")} path="/loyalty-card/google-wallet" token={token} />
+                ) : null}
+              </>
             ) : null}
             <p className="text-muted-foreground text-xs">
               {t("loyalty.guestCard.number")}: <span className="font-mono">{card.number}</span>
@@ -140,5 +134,30 @@ export default function GuestCardPage() {
         <p className="text-muted-foreground px-2 text-center text-xs">{t("loyalty.guestCard.save")}</p>
       </div>
     </LoyaltyFrame>
+  )
+}
+
+/** "Add to … Wallet": asks the server for the pass link (the card link's token in the body), then opens it. */
+function WalletButton({ label, path, token }: { label: string; path: string; token: string }) {
+  const [adding, setAdding] = useState(false)
+
+  return (
+    <button
+      type="button"
+      disabled={adding}
+      onClick={async () => {
+        setAdding(true)
+        try {
+          const r = await api<{ data: { url: string } }>(path, { method: "POST", body: { token } })
+          window.location.assign(r.data.url)
+        } finally {
+          setTimeout(() => setAdding(false), 3000)
+        }
+      }}
+      className="flex h-12 w-full max-w-xs items-center justify-center gap-2 rounded-xl bg-black px-4 text-sm font-medium text-white disabled:opacity-60"
+    >
+      {adding ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Wallet className="size-4" aria-hidden />}
+      {label}
+    </button>
   )
 }
