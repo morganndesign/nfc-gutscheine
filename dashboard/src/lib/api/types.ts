@@ -689,6 +689,12 @@ export interface LoyaltyProgram {
   ask_phone: boolean
   ask_birthday: boolean
   terms: string | null
+  /** Automatic greeting on the pass on the guest's birthday; "{name}" is the guest's first name. */
+  birthday_message: string | null
+  /** The restaurant on the Wallet pass: the iPhone offers the card on the lock screen nearby. */
+  location_lat: number | null
+  location_lng: number | null
+  location_text: string | null
   status: "active" | "archived"
   rewards: LoyaltyReward[]
   cards_count?: number
@@ -709,6 +715,24 @@ export interface LoyaltyCard {
   program: Pick<LoyaltyProgram, "id" | "type" | "name" | "stamps_required" | "points_per_unit" | "color" | "status"> | null
   customer?: { id: string; full_name: string; email: string | null; phone: string | null }
   available_rewards: (LoyaltyReward & { affordable: boolean })[] | null
+}
+
+export type LoyaltyMessageAudience = "all" | "inactive" | "reward_ready"
+
+export interface LoyaltyMessage {
+  id: string
+  kind: "manual" | "birthday"
+  audience: LoyaltyMessageAudience | "birthday"
+  body: string
+  recipients: number
+  wallet_devices: number
+  created_at: string
+}
+
+export interface LoyaltyMessages {
+  data: LoyaltyMessage[]
+  reach: Record<LoyaltyMessageAudience, { members: number; wallet: number }>
+  daily_limit: number
 }
 
 export type LoyaltyEventType = "welcome" | "earn" | "redeem" | "adjust"
@@ -749,7 +773,18 @@ export interface PublicLoyaltyProgram {
 /** The guest's own card page /l/card. */
 export interface PublicLoyaltyCard {
   program: PublicLoyaltyProgram
-  card: { number: string; status: "active" | "blocked"; balance: number; visits: number; qr: string; qr_svg: string; first_name: string | null }
+  card: {
+    number: string
+    status: "active" | "blocked"
+    balance: number
+    visits: number
+    qr: string
+    qr_svg: string
+    first_name: string | null
+    /** The restaurant's latest message to this guest (also on the Wallet pass). */
+    message: string | null
+    message_at: string | null
+  }
   /** Which Wallet passes the server can issue (none until its Apple certificate is set). */
   wallet: { apple: boolean }
 }

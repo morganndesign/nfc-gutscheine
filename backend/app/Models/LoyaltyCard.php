@@ -31,6 +31,9 @@ use Illuminate\Support\Carbon;
  * @property int $visits
  * @property Carbon|null $last_visit_at
  * @property Carbon|null $birthday
+ * @property string|null $message The latest message from the restaurant, shown on the pass
+ * @property Carbon|null $message_at
+ * @property Carbon|null $birthday_greeted_on
  * @property LoyaltyCardStatus $status
  * @property Carbon $created_at
  * @property Carbon $updated_at
@@ -64,6 +67,8 @@ class LoyaltyCard extends Model
             'visits' => 'integer',
             'last_visit_at' => 'datetime',
             'birthday' => 'date',
+            'message_at' => 'datetime',
+            'birthday_greeted_on' => 'date',
             'status' => LoyaltyCardStatus::class,
         ];
     }

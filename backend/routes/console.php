@@ -41,6 +41,9 @@ $alerting(Schedule::command('vouchers:expire')->dailyAt('00:15')->timezone($tz)-
 // Remind customers N days before their voucher expires (once per voucher).
 $alerting(Schedule::command('vouchers:notify-expiring')->dailyAt('10:00')->timezone($tz)->withoutOverlapping(720)->onOneServer(), 'vouchers:notify-expiring');
 
+// Loyalty: the programs' birthday greetings on the guests' Wallet passes (once a year per guest).
+$alerting(Schedule::command('loyalty:birthday-greetings')->dailyAt('10:05')->timezone($tz)->withoutOverlapping(720)->onOneServer(), 'loyalty:birthday-greetings');
+
 // Proof of life for GET /api/v1/health/operations: the scheduler beats itself, the worker runs the job.
 Schedule::call(static fn () => Heartbeat::beat(Heartbeat::SCHEDULER))->everyMinute()->name('heartbeat:scheduler')->onOneServer();
 Schedule::job(new QueueHeartbeat)->everyMinute()->name('heartbeat:worker')->onOneServer();

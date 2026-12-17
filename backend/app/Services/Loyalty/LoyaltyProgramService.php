@@ -22,7 +22,7 @@ final class LoyaltyProgramService
     /** Fields a program takes from the dashboard (type only when it is created). */
     public const FIELDS = [
         'name', 'description', 'stamps_required', 'points_per_unit', 'welcome_bonus', 'color', 'join_enabled',
-        'ask_phone', 'ask_birthday', 'terms',
+        'ask_phone', 'ask_birthday', 'terms', 'birthday_message', 'location_lat', 'location_lng', 'location_text',
     ];
 
     public function __construct(private readonly AuditLogger $audit) {}
@@ -128,6 +128,18 @@ final class LoyaltyProgramService
             $program->stamps_required = null;
         }
         $program->color = strtoupper($program->color);
+        foreach (['birthday_message', 'location_text'] as $text) {
+            $value = $program->getAttribute($text);
+            $program->setAttribute($text, is_string($value) && trim($value) !== '' ? trim($value) : null);
+        }
+        if ($program->location_lat === null || $program->location_lng === null) {
+            $program->location_lat = null;
+            $program->location_lng = null;
+            $program->location_text = null;
+        } else {
+            $program->location_lat = round((float) $program->location_lat, 6);
+            $program->location_lng = round((float) $program->location_lng, 6);
+        }
     }
 
     private function newJoinCode(): string

@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\LogoController;
 use App\Http\Controllers\Api\V1\Loyalty\LoyaltyCardController;
 use App\Http\Controllers\Api\V1\Loyalty\LoyaltyJoinController;
+use App\Http\Controllers\Api\V1\Loyalty\LoyaltyMessageController;
 use App\Http\Controllers\Api\V1\Loyalty\LoyaltyProgramController;
 use App\Http\Controllers\Api\V1\Loyalty\LoyaltyScanController;
 use App\Http\Controllers\Api\V1\NotificationTemplateController;
@@ -219,6 +220,8 @@ Route::prefix('v1')->group(function (): void {
                 Route::patch('programs/{program}', [LoyaltyProgramController::class, 'update'])->whereUuid('program')->middleware('can:loyalty.manage');
                 Route::post('programs/{program}/archive', [LoyaltyProgramController::class, 'archive'])->whereUuid('program')->middleware('can:loyalty.manage');
                 Route::post('programs/{program}/rewards', [LoyaltyProgramController::class, 'storeReward'])->whereUuid('program')->middleware('can:loyalty.manage');
+                Route::get('programs/{program}/messages', [LoyaltyMessageController::class, 'index'])->whereUuid('program')->middleware('can:loyalty.manage');
+                Route::post('programs/{program}/messages', [LoyaltyMessageController::class, 'store'])->whereUuid('program')->middleware(['can:loyalty.manage', 'throttle:voucher-operation']);
                 Route::patch('rewards/{reward}', [LoyaltyProgramController::class, 'updateReward'])->whereUuid('reward')->middleware('can:loyalty.manage');
 
                 Route::get('cards', [LoyaltyCardController::class, 'index'])->middleware('can:loyalty.view');

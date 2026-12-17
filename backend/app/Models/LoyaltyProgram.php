@@ -29,6 +29,10 @@ use Illuminate\Support\Carbon;
  * @property bool $ask_phone
  * @property bool $ask_birthday
  * @property string|null $terms
+ * @property string|null $birthday_message
+ * @property float|null $location_lat
+ * @property float|null $location_lng
+ * @property string|null $location_text
  * @property string $status
  * @property Carbon $created_at
  * @property Carbon $updated_at
@@ -64,6 +68,8 @@ class LoyaltyProgram extends Model
             'join_enabled' => 'boolean',
             'ask_phone' => 'boolean',
             'ask_birthday' => 'boolean',
+            'location_lat' => 'float',
+            'location_lng' => 'float',
         ];
     }
 
@@ -86,9 +92,9 @@ class LoyaltyProgram extends Model
 
     protected static function booted(): void
     {
-        // Name, colour, rule and status are on every pass of the program.
+        // Name, colour, rule, status and location are on every pass of the program.
         static::updated(static function (LoyaltyProgram $program): void {
-            if ($program->wasChanged(['name', 'color', 'stamps_required', 'points_per_unit', 'terms', 'status'])) {
+            if ($program->wasChanged(['name', 'color', 'stamps_required', 'points_per_unit', 'terms', 'status', 'location_lat', 'location_lng', 'location_text'])) {
                 WalletUpdates::programChanged((string) $program->getKey());
             }
         });

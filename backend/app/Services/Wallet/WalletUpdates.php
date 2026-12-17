@@ -23,6 +23,21 @@ final class WalletUpdates
         PushAppleWalletUpdate::dispatch([(string) $card->getKey()])->afterCommit();
     }
 
+    /**
+     * Cards whose pass changed through a bulk update (a message): their updated_at must already be new.
+     *
+     * @param  list<string>  $cardIds
+     */
+    public static function cardsChanged(array $cardIds): void
+    {
+        if ($cardIds === [] || ! app(AppleWalletCredentials::class)->configured()) {
+            return;
+        }
+        foreach (array_chunk($cardIds, 200) as $chunk) {
+            PushAppleWalletUpdate::dispatch($chunk)->afterCommit();
+        }
+    }
+
     public static function programChanged(string $programId): void
     {
         if (! app(AppleWalletCredentials::class)->configured()) {

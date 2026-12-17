@@ -88,7 +88,14 @@ final class AppleWalletPassBuilder
                 : ['key' => 'reward', 'label' => $t('next_reward', count: $next->cost - $card->balance, unit: $unit), 'value' => $next->name];
         }
 
-        $back = [];
+        // The restaurant's latest message. Always on the pass (Wallet only notifies about a field it already
+        // knows), so the first message after the download also arrives on the lock screen.
+        $back = [[
+            'key' => 'message',
+            'label' => $t('news'),
+            'value' => $card->message !== null && $card->message !== '' ? $card->message : $t('no_news'),
+            'changeMessage' => '%@',
+        ]];
         if ($rewards->isNotEmpty()) {
             $back[] = [
                 'key' => 'rewards',
@@ -136,6 +143,13 @@ final class AppleWalletPassBuilder
             ],
             'sharingProhibited' => true,
         ];
+        if ($program->location_lat !== null && $program->location_lng !== null) {
+            $pass['locations'] = [[
+                'latitude' => (float) $program->location_lat,
+                'longitude' => (float) $program->location_lng,
+                'relevantText' => $program->location_text !== null && $program->location_text !== '' ? $program->location_text : $t('nearby', name: $restaurant->name),
+            ]];
+        }
         if ($card->status === LoyaltyCardStatus::Blocked || ! $program->isActive()) {
             $pass['voided'] = true;
         }

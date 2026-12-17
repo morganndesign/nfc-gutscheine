@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Gift, Link2Off, Loader2, Wallet } from "lucide-react"
+import { Gift, Link2Off, Loader2, Megaphone, Wallet } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { loyaltyAmount } from "@/components/loyalty/units"
@@ -117,6 +117,18 @@ export default function GuestCardPage() {
             </p>
           </CardContent>
         </Card>
+
+        {card.message ? (
+          <Card>
+            <CardContent className="flex gap-3 pt-6">
+              <Megaphone className="mt-0.5 size-5 shrink-0" style={{ color: program.color }} aria-hidden />
+              <div className="min-w-0 space-y-1">
+                <p className="text-sm font-medium">{t("loyalty.guestCard.news")}</p>
+                <p className="text-sm whitespace-pre-line">{card.message}</p>
+              </div>
+            </CardContent>
+          </Card>
+        ) : null}
 
         {program.rewards.length ? (
           <Card>
