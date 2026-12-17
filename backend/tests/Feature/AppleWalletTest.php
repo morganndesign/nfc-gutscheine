@@ -246,7 +246,7 @@ final class AppleWalletTest extends TestCase
         $this->configureApple();
         Http::fake(['api.push.apple.com/*' => Http::response('', 200)]);
         ['token' => $token, 'card' => $card] = $this->memberCard();
-        $this->postJson('/api/v1/wallet/v1/devices/dev1/registrations/'.self::PASS_TYPE."/{$card->id}", ['pushToken' => 'tok1'], $this->wallet($card))->assertCreated();
+        $this->postJson('/api/v1/wallet/v1/devices/dev1/registrations/'.self::PASS_TYPE."/{$card->id}", ['pushToken' => 'abc123'], $this->wallet($card))->assertCreated();
         $list = '/api/v1/wallet/v1/devices/dev1/registrations/'.self::PASS_TYPE;
         $tag = (string) $this->getJson($list)->json('lastUpdated');
 
@@ -262,7 +262,7 @@ final class AppleWalletTest extends TestCase
             ->assertJsonPath('data.recipients', 1)
             ->assertJsonPath('data.wallet_devices', 1);
 
-        Http::assertSent(static fn (HttpRequest $request): bool => $request->url() === 'https://api.push.apple.com/3/device/tok1');
+        Http::assertSent(static fn (HttpRequest $request): bool => $request->url() === 'https://api.push.apple.com/3/device/abc123');
         $this->getJson($list.'?passesUpdatedSince='.$tag)->assertOk()->assertJsonPath('serialNumbers', [$card->id]);
         $this->assertSame('Dieses Wochenende: zweiter Kaffee gratis!', $this->passJson($card)['storeCard']['backFields'][0]['value']);
         $this->postJson('/api/v1/loyalty-card', ['token' => $token])->assertOk()->assertJsonPath('data.card.message', 'Dieses Wochenende: zweiter Kaffee gratis!');
