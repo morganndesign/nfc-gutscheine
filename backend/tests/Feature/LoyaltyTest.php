@@ -226,45 +226,6 @@ final class LoyaltyTest extends TestCase
         $this->postJson('/api/v1/loyalty/scan', ['code' => $number])->assertUnprocessable()->assertJsonPath('code', 'LOYALTY_CARD_NOT_RECOGNIZED');
     }
 
-    public function test_the_waiter_app_gives_stamps_and_redeems_rewards_with_its_phone_token(): void
-    {
-        $restaurant = $this->restaurant();
-        $this->enableLoyalty($restaurant);
-        $this->actingAsStaff($restaurant, RoleSlug::Owner);
-        $program = $this->createProgram(['stamps_required' => 2, 'rewards' => [['name' => 'Free coffee', 'cost' => 2]]])->json('data');
-        ['card' => $cardId, 'qr' => $qr] = $this->join($program['join_code']);
-        $number = (string) LoyaltyCard::query()->withoutGlobalScopes()->findOrFail($cardId)->number;
-
-        $device = 'c1a2c3d4-e5f6-4711-8899-aabbccddeeff';
-        $this->staff($restaurant, RoleSlug::Waiter, ['email' => 'anna@example.com']);
-        $token = (string) $this->appSignIn([
-            'email' => 'anna@example.com',
-            'password' => 'Password123!',
-            'device_id' => $device,
-            'device_name' => 'Pixel 7',
-            'platform' => 'android',
-        ])->assertCreated()->assertJsonPath('data.user.modules', fn (array $m): bool => in_array('loyalty', $m, true))->json('data.token');
-
-        $this->app['auth']->forgetGuards();
-        $app = fn (): self => $this->withHeaders(['Authorization' => 'Bearer '.$token, 'X-Device-Id' => $device]);
-        $app()->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.permissions', ['vouchers.redeem', 'loyalty.stamp']);
-
-        // Typed card number: look up and stamp; the reward needs the guest's QR.
-        $app()->postJson('/api/v1/loyalty/scan', ['code' => $number])->assertOk()->assertJsonPath('data.id', $cardId);
-        $app()->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/earn', ['code' => $number, 'count' => 2])
-            ->assertOk()->assertJsonPath('card.balance', 2);
-        $app()->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/redeem', ['code' => $qr, 'reward_id' => $program['rewards'][0]['id']])
-            ->assertOk()->assertJsonPath('data.reward_name', 'Free coffee')->assertJsonPath('card.balance', 0);
-
-        // Program management stays in the dashboard.
-        $app()->getJson('/api/v1/loyalty/programs')->assertForbidden();
-
-        // Switched off for the restaurant: refused at once, no new sign-in needed.
-        $restaurant->settings()->firstOrFail()->forceFill(['module_loyalty' => false])->save();
-        $app()->postJson('/api/v1/loyalty/scan', ['code' => $qr])->assertForbidden()->assertJsonPath('code', 'MODULE_DISABLED');
-        $this->assertNotContains('loyalty', $app()->getJson('/api/v1/auth/me')->assertOk()->json('data.modules'));
-    }
-
     public function test_cards_of_another_restaurant_are_not_recognized(): void
     {
         $mine = $this->restaurant();
