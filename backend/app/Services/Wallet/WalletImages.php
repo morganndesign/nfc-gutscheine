@@ -76,7 +76,9 @@ final class WalletImages
         $required = max(1, min(50, $required));
         $perRow = min(10, $required);
         $rows = (int) ceil($required / $perRow);
-        $cell = min(($w * 0.9) / $perRow, ($h * 0.86) / $rows);
+        // Wallet shows the strip "aspect fill": on current iPhones the strip area is taller than 375x123, so up to
+        // ~8% of each side is cut off. Stamps stay inside the middle 76% (seen clipped on an iPhone, 2026-12-17).
+        $cell = min(($w * 0.76) / $perRow, ($h * 0.8) / $rows);
         $diameter = (int) ($cell * 0.78);
         $ring = max(2, (int) ($diameter * 0.09));
         $left = ($w - $cell * $perRow) / 2 + $cell / 2;
