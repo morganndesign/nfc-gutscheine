@@ -24,6 +24,9 @@ RUN apk add --no-cache icu-libs icu-data-full libzip libpng freetype libjpeg-tur
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY infra/docker/php/php.ini /usr/local/etc/php/conf.d/zz-giftcard.ini
 COPY infra/docker/php/www.conf /usr/local/etc/php-fpm.d/zz-www.conf
+# Keychain-exported .p12 files (Apple Wallet certificate) need OpenSSL's legacy provider; see the file.
+COPY infra/docker/php/openssl.cnf /usr/local/etc/openssl-giftcard.cnf
+ENV OPENSSL_CONF=/usr/local/etc/openssl-giftcard.cnf
 
 WORKDIR /var/www/html
 
