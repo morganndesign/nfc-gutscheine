@@ -751,5 +751,5 @@ export interface PublicLoyaltyCard {
   program: PublicLoyaltyProgram
   card: { number: string; status: "active" | "blocked"; balance: number; visits: number; qr: string; qr_svg: string; first_name: string | null }
   /** Which Wallet passes the server can issue (none until its Apple certificate is set). */
-  wallet: { apple: boolean }
+  wallet: { apple: boolean; google: boolean }
 }

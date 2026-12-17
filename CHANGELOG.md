@@ -13,6 +13,10 @@
   reward. Owners add members, correct balances with a reason, block cards and resend card links. Every booking is
   idempotent, append-only and hash-chained (`loyalty_events`). New permissions `loyalty.view`, `loyalty.stamp`,
   `loyalty.manage`. Apple and Google Wallet passes and the waiter app follow.
+- **Loyalty cards in Google Wallet:** "Add to Google Wallet" on the guest's card page (Android; a computer shows
+  both buttons, an iPhone only Apple's). Same QR, stamp row, next reward and terms; updated through the Wallet REST
+  API after every booking or program change. Needs `GOOGLE_WALLET_ISSUER_ID` and `GOOGLE_WALLET_SERVICE_ACCOUNT`.
+- **Staff can type the card number** to give stamps or points when the camera fails; rewards still need the QR.
 - **Loyalty cards in Apple Wallet:** "Add to Apple Wallet" on the guest's card page. The pass carries the card's QR
   (the till scans it as before), the stamp strip or points, the next reward and the terms, and updates itself after
   every stamp, redemption, block or program change (PassKit web service + APNs). Needs the Pass Type ID

@@ -19,6 +19,7 @@ use App\Services\Loyalty\LoyaltyCardService;
 use App\Services\Modules\ModuleService;
 use App\Services\Vouchers\QrCodeService;
 use App\Services\Wallet\AppleWalletCredentials;
+use App\Services\Wallet\GoogleWalletCredentials;
 use App\Support\Actor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -118,7 +119,7 @@ final class LoyaltyJoinController extends Controller
                 'qr_svg' => app(QrCodeService::class)->svg($card->qr_secret, 280),
                 'first_name' => $card->customer()->withoutGlobalScopes()->value('first_name'),
             ],
-            'wallet' => ['apple' => app(AppleWalletCredentials::class)->configured()],
+            'wallet' => ['apple' => app(AppleWalletCredentials::class)->configured(), 'google' => app(GoogleWalletCredentials::class)->configured()],
         ]])->header('Cache-Control', 'no-store');
     }
 

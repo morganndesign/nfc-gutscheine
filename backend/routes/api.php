@@ -40,6 +40,7 @@ use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\VoucherActionController;
 use App\Http\Controllers\Api\V1\VoucherController;
 use App\Http\Controllers\Api\V1\Wallet\AppleWalletController;
+use App\Http\Controllers\Api\V1\Wallet\GoogleWalletController;
 use App\Http\Controllers\OperationsHealthController;
 use Illuminate\Support\Facades\Route;
 
@@ -77,6 +78,11 @@ Route::prefix('v1')->group(function (): void {
         Route::get('passes/{passType}/{serial}', 'latest');
         Route::post('log', 'log');
     });
+    // Google Wallet fetches the program logo and the stamp row from us; signed URLs from the card it was given.
+    Route::prefix('wallet/google')->controller(GoogleWalletController::class)->middleware(['signed', 'throttle:wallet'])->group(function (): void {
+        Route::get('programs/{program}/logo.png', 'logo')->whereUuid('program')->name('wallet.google.logo');
+        Route::get('cards/{card}/hero.png', 'hero')->whereUuid('card')->name('wallet.google.hero');
+    });
 
     // Loyalty, public (decision 2026-12-16): a program's join page, joining, and the guest's card page (the card
     // link's token travels in the body). The restaurant's own module switch is checked per program.
@@ -88,6 +94,7 @@ Route::prefix('v1')->group(function (): void {
         });
         Route::post('loyalty-card', [LoyaltyJoinController::class, 'card'])->middleware('throttle:loyalty-public');
         Route::post('loyalty-card/apple-wallet', [AppleWalletController::class, 'link'])->middleware('throttle:loyalty-public');
+        Route::post('loyalty-card/google-wallet', [GoogleWalletController::class, 'link'])->middleware('throttle:loyalty-public');
         Route::get('loyalty-card/{card}/apple-wallet', [AppleWalletController::class, 'download'])
             ->whereUuid('card')->middleware(['signed:relative', 'throttle:loyalty-public'])->name('wallet.apple.download');
     });

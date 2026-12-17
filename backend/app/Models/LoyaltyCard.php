@@ -32,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $last_visit_at
  * @property Carbon|null $birthday
  * @property LoyaltyCardStatus $status
+ * @property Carbon|null $google_wallet_at When the guest first asked for the "Add to Google Wallet" link
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read LoyaltyProgram $program
@@ -65,6 +66,7 @@ class LoyaltyCard extends Model
             'last_visit_at' => 'datetime',
             'birthday' => 'date',
             'status' => LoyaltyCardStatus::class,
+            'google_wallet_at' => 'datetime',
         ];
     }
 
@@ -112,7 +114,7 @@ class LoyaltyCard extends Model
 
     protected static function booted(): void
     {
-        // Apple Wallet shows balance, visits and status: a pass holding this card is told to update.
+        // Apple and Google Wallet show balance, visits and status: a pass holding this card is told to update.
         static::updated(static function (LoyaltyCard $card): void {
             if ($card->wasChanged(['balance', 'visits', 'status'])) {
                 WalletUpdates::cardChanged($card);
