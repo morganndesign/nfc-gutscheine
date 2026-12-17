@@ -40,8 +40,7 @@ export function ProgramMessages({ program }: { program: LoyaltyProgram }) {
         <CardDescription>{t("loyalty.messages.hint")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
-        <form
-          method="post"
+        <form method="post"
           className="space-y-4"
           onSubmit={async (e) => {
             e.preventDefault()
@@ -171,8 +170,7 @@ export function ProgramAutomation({ program }: { program: LoyaltyProgram }) {
         <CardDescription>{t("loyalty.auto.hint")}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form
-          method="post"
+        <form method="post"
           className="space-y-6"
           onSubmit={async (e) => {
             e.preventDefault()
