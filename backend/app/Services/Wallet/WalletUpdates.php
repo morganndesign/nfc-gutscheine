@@ -36,8 +36,9 @@ final class WalletUpdates
             /** @var list<string> $cards */
             $cards = LoyaltyCard::query()->withoutGlobalScopes()->where('program_id', $programId)->whereNotNull('google_wallet_at')
                 ->pluck('id')->map(static fn (mixed $id): string => (string) $id)->values()->all();
-            // The first job also writes the program's class (name, colour, logo).
-            foreach ($cards === [] ? [[]] : array_chunk($cards, 200) as $i => $chunk) {
+            // Nobody holds it in Google Wallet yet: the class goes along with the first save link. Otherwise the
+            // first job also writes the program's class (name, colour, logo).
+            foreach (array_chunk($cards, 200) as $i => $chunk) {
                 UpdateGoogleWalletObjects::dispatch($chunk, $i === 0 ? $programId : null)->afterCommit();
             }
         }
