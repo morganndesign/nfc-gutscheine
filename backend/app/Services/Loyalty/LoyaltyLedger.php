@@ -13,6 +13,7 @@ use App\Exceptions\Domain\LoyaltyBalanceInsufficientException;
 use App\Exceptions\Domain\LoyaltyCardBlockedException;
 use App\Exceptions\Domain\LoyaltyCardNotRecognizedException;
 use App\Exceptions\Domain\LoyaltyProgramUnavailableException;
+use App\Exceptions\Domain\LoyaltyQrRequiredException;
 use App\Exceptions\Domain\PresentmentThrottledException;
 use App\Models\LoyaltyCard;
 use App\Models\LoyaltyEvent;
@@ -46,8 +47,12 @@ final class LoyaltyLedger
         private readonly AuditLogger $audit,
     ) {}
 
-    /** The tenant's card behind a scanned code. Unknown, revoked and foreign codes look the same. */
-    public function scan(Actor $actor, #[SensitiveParameter] string $code): LoyaltyCard
+    /**
+     * The tenant's card behind a scanned code. Unknown, revoked and foreign codes look the same. With `$allowNumber`,
+     * also its printed card number, typed by staff when the camera fails (decision 2026-12-17): good for looking a
+     * card up and giving stamps or points, never for rewards.
+     */
+    public function scan(Actor $actor, #[SensitiveParameter] string $code, bool $allowNumber = false): LoyaltyCard
     {
         $restaurant = $this->tenant->require();
         $key = 'loyalty-scan-failures:'.$restaurant->getKey().'|'.($actor->userId() ?? '-').'|'.($actor->deviceId() ?? '-');
@@ -56,9 +61,17 @@ final class LoyaltyLedger
             throw new PresentmentThrottledException('', ['retry_after' => RateLimiter::availableIn($key)]);
         }
 
-        $hash = LoyaltyQr::hashOf($code);
+        $number = self::cardNumber($code);
+        if ($number !== null && ! $allowNumber) {
+            throw new LoyaltyQrRequiredException;
+        }
+        $hash = $number === null ? LoyaltyQr::hashOf($code) : null;
         /** @var LoyaltyCard|null $card */
-        $card = $hash === null ? null : LoyaltyCard::query()->where('qr_hash', $hash)->first();
+        $card = match (true) {
+            $number !== null => LoyaltyCard::query()->where('number', $number)->first(),
+            $hash !== null => LoyaltyCard::query()->where('qr_hash', $hash)->first(),
+            default => null,
+        };
         if ($card === null) {
             RateLimiter::hit($key, (int) config('giftcard.security.presentment_failure_decay_seconds', 300));
             $this->audit->log('loyalty.scan_failed', $actor, null, null, null, ['reason' => 'not_recognized']);
@@ -69,12 +82,20 @@ final class LoyaltyLedger
         return $card->load(['program.rewards', 'customer']);
     }
 
+    /** The printed card number (8 digits, spaces allowed), or null when the text is something else. */
+    public static function cardNumber(#[SensitiveParameter] string $code): ?string
+    {
+        $digits = preg_replace('/\s+/', '', $code) ?? '';
+
+        return preg_match('/^\d{8}$/', $digits) === 1 ? $digits : null;
+    }
+
     /**
      * Stamps (`count`, stamp programs) or points for a bill (`spend` in minor units, points programs).
      */
     public function earn(Actor $actor, #[SensitiveParameter] string $code, ?int $count, ?int $spend, string $idempotencyKey): LoyaltyEvent
     {
-        $card = $this->scan($actor, $code);
+        $card = $this->scan($actor, $code, allowNumber: true);
         $program = $card->program;
 
         if ($program->type === LoyaltyProgramType::Stamps) {

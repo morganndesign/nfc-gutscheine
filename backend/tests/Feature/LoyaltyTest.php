@@ -17,6 +17,7 @@ use App\Services\Loyalty\LoyaltyQr;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -200,6 +201,29 @@ final class LoyaltyTest extends TestCase
         // A voucher's QR is never a loyalty card.
         $voucherQr = $this->sell($restaurant)->printable?->payload;
         $this->postJson('/api/v1/loyalty/scan', ['code' => (string) $voucherQr])->assertUnprocessable()->assertJsonPath('code', 'LOYALTY_CARD_NOT_RECOGNIZED');
+    }
+
+    public function test_staff_can_type_the_card_number_for_stamps_but_rewards_need_the_qr(): void
+    {
+        $restaurant = $this->restaurant();
+        $other = $this->restaurant();
+        $this->enableLoyalty($restaurant);
+        $this->enableLoyalty($other);
+        $this->actingAsStaff($restaurant, RoleSlug::Owner);
+        ['card' => $cardId] = $this->join($this->createProgram()->json('data.join_code'));
+        $number = (string) LoyaltyCard::query()->withoutGlobalScopes()->findOrFail($cardId)->number;
+        $spaced = substr($number, 0, 4).' '.substr($number, 4);
+
+        $this->actingAsStaff($restaurant, RoleSlug::Waiter);
+        $this->postJson('/api/v1/loyalty/scan', ['code' => $spaced])->assertOk()->assertJsonPath('data.id', $cardId);
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/earn', ['code' => $number])->assertOk();
+        $this->assertSame(1, LoyaltyCard::query()->withoutGlobalScopes()->findOrFail($cardId)->balance);
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/redeem', ['code' => $number, 'reward_id' => (string) Str::uuid()])
+            ->assertUnprocessable()->assertJsonPath('code', 'LOYALTY_QR_REQUIRED');
+
+        // Another restaurant's staff cannot use the number.
+        $this->actingAsStaff($other, RoleSlug::Owner);
+        $this->postJson('/api/v1/loyalty/scan', ['code' => $number])->assertUnprocessable()->assertJsonPath('code', 'LOYALTY_CARD_NOT_RECOGNIZED');
     }
 
     public function test_cards_of_another_restaurant_are_not_recognized(): void

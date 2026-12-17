@@ -160,6 +160,7 @@ too. After `LOGIN_LOCKOUT_THRESHOLD` (10) consecutive failures the account is lo
 | 422 | `LOYALTY_VOUCHER_ONLY`, `LOYALTY_RELOAD_ONLY` | Loyalty value only onto a loyalty voucher; a loyalty voucher takes loyalty value only, never money |
 | 409 | `LOYALTY_ALREADY_MEMBER` | Staff enrolment of an e-mail address that already has a card in this program |
 | 422 | `LOYALTY_CARD_NOT_RECOGNIZED` | The scanned text is not a loyalty card of this restaurant (unknown, renewed and foreign look the same; counts towards `PRESENTMENT_THROTTLED`) |
+| 422 | `LOYALTY_QR_REQUIRED` | A reward was asked for with the typed card number; rewards need the scanned QR (the number works for `loyalty/scan` and `loyalty/earn`) |
 | 422 | `LOYALTY_CARD_BLOCKED`, `LOYALTY_BALANCE_INSUFFICIENT`, `LOYALTY_PROGRAM_UNAVAILABLE` | Loyalty card blocked; not enough stamps or points for the reward (or a correction below zero); program archived or reward hidden |
 | 422 | `DEBIT_LIMIT_EXCEEDED` | `context.limit`: `per_transaction` or `per_voucher_per_day`, `context.max`, for the daily limit also `context.remaining` |
 | 422 | `INVITATION_NOT_DELIVERED`, `MAIL_NOT_DELIVERED`, `MAIL_RECIPIENT_REJECTED` | Platform administration (see there) |
@@ -619,7 +620,7 @@ All endpoints answer `403 MODULE_DISABLED` while the module is off.
 | POST | `/loyalty/cards/{id}/adjust` | loyalty.manage | `Idempotency-Key`; `{amount (±, not 0), reason (3–500)}` → `{data: Event, card: Card}`; never below zero |
 | POST | `/loyalty/cards/{id}/block`, `/unblock` | loyalty.manage | `{reason?}` → `{data: Card}` |
 | POST | `/loyalty/cards/{id}/link` | loyalty.manage | E-mails the guest a new card link (the old one stops working) → `202` |
-| POST | `/loyalty/scan` | loyalty.stamp | `{code}` (the scanned QR) → `{data: Card}` |
+| POST | `/loyalty/scan` | loyalty.stamp | `{code}`: the scanned QR, or the 8-digit card number typed by staff → `{data: Card}` |
 | POST | `/loyalty/earn` | loyalty.stamp | `Idempotency-Key`; `{code, count?}` for stamps (1–`LOYALTY_MAX_STAMPS_PER_VISIT`, default 1) or `{code, spend}` for points (bill in minor units, ≤ `LOYALTY_MAX_SPEND`; points = ⌊spend × points_per_unit / 100⌋) → `{data: Event, card: Card}` |
 | POST | `/loyalty/redeem` | loyalty.stamp | `Idempotency-Key`; `{code, reward_id}` → `{data: Event, card: Card}`; `422 LOYALTY_BALANCE_INSUFFICIENT` |
 
