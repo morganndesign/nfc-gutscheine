@@ -8,10 +8,12 @@ import '../app/app_scope.dart';
 import '../components/components.dart';
 import '../components/support/announce.dart';
 import '../components/support/delayed_presence.dart';
+import '../core/loyalty/loyalty_models.dart';
 import '../core/state/loop_controller.dart';
 import '../core/state/loop_state.dart';
 import '../core/theme/theme.dart';
 import '../l10n/app_localizations.dart';
+import 'loyalty/s27_loyalty.dart';
 import 'scan/qr_camera.dart';
 import 'scan/viewfinder.dart';
 
@@ -151,6 +153,15 @@ class _QrScanScreenState extends State<QrScanScreen>
     if (loop.state is! QrScanState || !loop.isOnline) return;
     if (detection.raw == _ignoredPayload) return;
     final AppLocalizations l10n = AppLocalizations.of(context);
+    // A guest's loyalty card shown here instead of a voucher: S27 takes it over (only while Loyalty is on).
+    final String raw = detection.raw.trim();
+    if (loyaltyQrPattern.hasMatch(raw) && (context.services.session.user?.canLoyalty ?? false)) {
+      final NavigatorState navigator = Navigator.of(context);
+      unawaited(_camera.pause());
+      loop.back();
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(openLoyaltyWith(navigator, initialCode: raw)));
+      return;
+    }
     if (loop.qrDetected(detection.raw)) {
       setState(() {
         _notCard = false;

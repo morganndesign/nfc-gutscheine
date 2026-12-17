@@ -2665,6 +2665,222 @@ abstract class AppLocalizations {
   /// **'That did not work. Try again.'**
   String get cardsFailed;
 
+  /// Spec key: ready.loyalty (12 §5.16) · Max: 24 · Notes: Loyalty · S05 SecondaryButton and S27 TopBar; only with the Loyalty module and loyalty.stamp (decision 2026-12-17)
+  ///
+  /// In en, this message translates to:
+  /// **'Loyalty card'**
+  String get readyLoyalty;
+
+  /// Spec key: loyalty.scan (12 §5.16) · Max: 160 · Notes: Loyalty · S27 step 1
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the QR code of the guest\'s loyalty card (Apple Wallet or the card page). If the camera cannot read it, type the card number.'**
+  String get loyaltyScan;
+
+  /// Spec key: loyalty.scanAction (12 §5.16) · Max: 24 · Notes: Loyalty · PrimaryButton, opens the camera
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get loyaltyScanAction;
+
+  /// Spec key: loyalty.scanTitle (12 §5.16) · Max: 28 · Notes: Loyalty · camera TopBar
+  ///
+  /// In en, this message translates to:
+  /// **'Loyalty card QR code'**
+  String get loyaltyScanTitle;
+
+  /// Spec key: loyalty.number.label (12 §5.16) · Max: 24 · Notes: Loyalty · text field
+  ///
+  /// In en, this message translates to:
+  /// **'Card number'**
+  String get loyaltyNumberLabel;
+
+  /// Spec key: loyalty.number.helper (12 §5.16) · Max: 40 · Notes: Loyalty · text field helper
+  ///
+  /// In en, this message translates to:
+  /// **'8 digits under the QR code'**
+  String get loyaltyNumberHelper;
+
+  /// Spec key: loyalty.find (12 §5.16) · Max: 24 · Notes: Loyalty · SecondaryButton after the number
+  ///
+  /// In en, this message translates to:
+  /// **'Find card'**
+  String get loyaltyFind;
+
+  /// Spec key: loyalty.cardNumber (12 §5.16) · Max: 24 · Notes: Loyalty · {number} = 8 digits as printed (1234 5678)
+  ///
+  /// In en, this message translates to:
+  /// **'Card {number}'**
+  String loyaltyCardNumber(String number);
+
+  /// Spec key: loyalty.stamps.progress (12 §5.16) · Max: 32 · Notes: Loyalty · stamp card balance
+  ///
+  /// In en, this message translates to:
+  /// **'Stamps: {count} of {total}'**
+  String loyaltyStampsProgress(int count, String total);
+
+  /// Spec key: loyalty.stamps.count (12 §5.16) · Max: 16 · Notes: Loyalty · reward cost, booking
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {{count} stamp} other {{count} stamps}}'**
+  String loyaltyStampsCount(int count);
+
+  /// Spec key: loyalty.points.count (12 §5.16) · Max: 16 · Notes: Loyalty · points balance, reward cost, booking
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {{count} point} other {{count} points}}'**
+  String loyaltyPointsCount(int count);
+
+  /// Spec key: loyalty.stamps.give (12 §5.16) · Max: 24 · Notes: Loyalty · PrimaryButton, stamp card
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {Give {count} stamp} other {Give {count} stamps}}'**
+  String loyaltyStampsGive(int count);
+
+  /// Spec key: loyalty.stamps.fewer (12 §5.16) · Max: — · Notes: Loyalty · (a11y) the − button
+  ///
+  /// In en, this message translates to:
+  /// **'One stamp fewer'**
+  String get loyaltyStampsFewer;
+
+  /// Spec key: loyalty.stamps.more (12 §5.16) · Max: — · Notes: Loyalty · (a11y) the + button
+  ///
+  /// In en, this message translates to:
+  /// **'One stamp more'**
+  String get loyaltyStampsMore;
+
+  /// Spec key: loyalty.bill.label (12 §5.16) · Max: 24 · Notes: Loyalty · text field, points program
+  ///
+  /// In en, this message translates to:
+  /// **'Bill amount'**
+  String get loyaltyBillLabel;
+
+  /// Spec key: loyalty.bill.helper (12 §5.16) · Max: 32 · Notes: Loyalty · {amount} = one unit of the currency (€ 1,00)
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one {{n} point per {amount}} other {{n} points per {amount}}}'**
+  String loyaltyBillHelper(int n, String amount);
+
+  /// Spec key: loyalty.points.give (12 §5.16) · Max: 24 · Notes: Loyalty · PrimaryButton, points program
+  ///
+  /// In en, this message translates to:
+  /// **'Give points'**
+  String get loyaltyPointsGive;
+
+  /// Spec key: loyalty.rewards (12 §5.16) · Max: 24 · Notes: Loyalty · section title
+  ///
+  /// In en, this message translates to:
+  /// **'Rewards'**
+  String get loyaltyRewards;
+
+  /// Spec key: loyalty.redeem (12 §5.16) · Max: 16 · Notes: Loyalty · reward row button
+  ///
+  /// In en, this message translates to:
+  /// **'Redeem'**
+  String get loyaltyRedeem;
+
+  /// Spec key: loyalty.redeem.notYet (12 §5.16) · Max: 40 · Notes: Loyalty · disabled reason of the reward button
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough on the card yet'**
+  String get loyaltyRedeemNotYet;
+
+  /// Spec key: loyalty.redeem.confirmTitle (12 §5.16) · Max: 48 · Notes: Loyalty · dialog title; {reward} = reward name
+  ///
+  /// In en, this message translates to:
+  /// **'Redeem {reward}?'**
+  String loyaltyRedeemConfirmTitle(String reward);
+
+  /// Spec key: loyalty.redeem.confirmBody (12 §5.16) · Max: 100 · Notes: Loyalty · dialog body; {cost} = loyalty.stamps.count or loyalty.points.count
+  ///
+  /// In en, this message translates to:
+  /// **'{cost} are taken off the card. Then give the guest the reward.'**
+  String loyaltyRedeemConfirmBody(String cost);
+
+  /// Spec key: loyalty.done.earned (12 §5.16) · Max: 48 · Notes: Loyalty · success banner; {gain}, {total} = counts with their noun
+  ///
+  /// In en, this message translates to:
+  /// **'Added {gain} · now {total}'**
+  String loyaltyDoneEarned(String gain, String total);
+
+  /// Spec key: loyalty.done.redeemed (12 §5.16) · Max: 64 · Notes: Loyalty · success banner
+  ///
+  /// In en, this message translates to:
+  /// **'{reward} redeemed · now {total}'**
+  String loyaltyDoneRedeemed(String reward, String total);
+
+  /// Spec key: loyalty.next (12 §5.16) · Max: 24 · Notes: Loyalty · TertiaryButton, forgets the card
+  ///
+  /// In en, this message translates to:
+  /// **'Next guest'**
+  String get loyaltyNext;
+
+  /// Spec key: loyalty.programEnded (12 §5.16) · Max: 90 · Notes: Loyalty · archived program
+  ///
+  /// In en, this message translates to:
+  /// **'This loyalty program has ended: no more stamps or rewards.'**
+  String get loyaltyProgramEnded;
+
+  /// Spec key: loyalty.error.notACard (12 §5.16) · Max: 100 · Notes: Loyalty · checked on the phone, nothing sent
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a loyalty card. Scan its QR code or type the 8-digit number.'**
+  String get loyaltyErrorNotACard;
+
+  /// Spec key: loyalty.error.notRecognized (12 §5.16) · Max: 60 · Notes: Loyalty · LOYALTY_CARD_NOT_RECOGNIZED
+  ///
+  /// In en, this message translates to:
+  /// **'This card is not known here.'**
+  String get loyaltyErrorNotRecognized;
+
+  /// Spec key: loyalty.error.blocked (12 §5.16) · Max: 80 · Notes: Loyalty · LOYALTY_CARD_BLOCKED
+  ///
+  /// In en, this message translates to:
+  /// **'This card is blocked. Please get a manager.'**
+  String get loyaltyErrorBlocked;
+
+  /// Spec key: loyalty.error.unavailable (12 §5.16) · Max: 80 · Notes: Loyalty · LOYALTY_PROGRAM_UNAVAILABLE
+  ///
+  /// In en, this message translates to:
+  /// **'This program or reward is no longer available.'**
+  String get loyaltyErrorUnavailable;
+
+  /// Spec key: loyalty.error.notEnough (12 §5.16) · Max: 60 · Notes: Loyalty · LOYALTY_BALANCE_INSUFFICIENT
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough on the card for this reward.'**
+  String get loyaltyErrorNotEnough;
+
+  /// Spec key: loyalty.error.qrRequired (12 §5.16) · Max: 80 · Notes: Loyalty · typed number; LOYALTY_QR_REQUIRED (decision 2026-12-17)
+  ///
+  /// In en, this message translates to:
+  /// **'Rewards need the guest\'s QR code: scan it.'**
+  String get loyaltyErrorQrRequired;
+
+  /// Spec key: loyalty.error.amount (12 §5.16) · Max: 60 · Notes: Loyalty · INVALID_AMOUNT, a bill that is not an amount
+  ///
+  /// In en, this message translates to:
+  /// **'Check the amount or the number of stamps.'**
+  String get loyaltyErrorAmount;
+
+  /// Spec key: loyalty.error.throttled (12 §5.16) · Max: 80 · Notes: Loyalty · PRESENTMENT_THROTTLED
+  ///
+  /// In en, this message translates to:
+  /// **'Too many unknown codes. Wait a few minutes.'**
+  String get loyaltyErrorThrottled;
+
+  /// Spec key: loyalty.error.off (12 §5.16) · Max: 100 · Notes: Loyalty · MODULE_DISABLED, 403
+  ///
+  /// In en, this message translates to:
+  /// **'Loyalty cards are switched off for this restaurant or this sign-in.'**
+  String get loyaltyErrorOff;
+
+  /// Spec key: loyalty.error.noAnswer (12 §5.16) · Max: 100 · Notes: Loyalty · offline, timeout, server error (the retry reuses the Idempotency-Key)
+  ///
+  /// In en, this message translates to:
+  /// **'No answer from the server. Try again – nothing is booked twice.'**
+  String get loyaltyErrorNoAnswer;
+
   /// Spec key: session.expired (12 §5.17) · Max: 28 · Notes: B · A01
   ///
   /// In en, this message translates to:

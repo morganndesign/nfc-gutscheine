@@ -2109,6 +2109,212 @@
   "@cardsFailed": {
     "description": "Spec key: cards.failed (12 §5.16) · Max: 60 · Notes: Cards"
   },
+  "readyLoyalty": "Loyalty card",
+  "@readyLoyalty": {
+    "description": "Spec key: ready.loyalty (12 §5.16) · Max: 24 · Notes: Loyalty · S05 SecondaryButton and S27 TopBar; only with the Loyalty module and loyalty.stamp (decision 2026-12-17)"
+  },
+  "loyaltyScan": "Scan the QR code of the guest's loyalty card (Apple Wallet or the card page). If the camera cannot read it, type the card number.",
+  "@loyaltyScan": {
+    "description": "Spec key: loyalty.scan (12 §5.16) · Max: 160 · Notes: Loyalty · S27 step 1"
+  },
+  "loyaltyScanAction": "Scan QR code",
+  "@loyaltyScanAction": {
+    "description": "Spec key: loyalty.scanAction (12 §5.16) · Max: 24 · Notes: Loyalty · PrimaryButton, opens the camera"
+  },
+  "loyaltyScanTitle": "Loyalty card QR code",
+  "@loyaltyScanTitle": {
+    "description": "Spec key: loyalty.scanTitle (12 §5.16) · Max: 28 · Notes: Loyalty · camera TopBar"
+  },
+  "loyaltyNumberLabel": "Card number",
+  "@loyaltyNumberLabel": {
+    "description": "Spec key: loyalty.number.label (12 §5.16) · Max: 24 · Notes: Loyalty · text field"
+  },
+  "loyaltyNumberHelper": "8 digits under the QR code",
+  "@loyaltyNumberHelper": {
+    "description": "Spec key: loyalty.number.helper (12 §5.16) · Max: 40 · Notes: Loyalty · text field helper"
+  },
+  "loyaltyFind": "Find card",
+  "@loyaltyFind": {
+    "description": "Spec key: loyalty.find (12 §5.16) · Max: 24 · Notes: Loyalty · SecondaryButton after the number"
+  },
+  "loyaltyCardNumber": "Card {number}",
+  "@loyaltyCardNumber": {
+    "description": "Spec key: loyalty.cardNumber (12 §5.16) · Max: 24 · Notes: Loyalty · {number} = 8 digits as printed (1234 5678)",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "loyaltyStampsProgress": "Stamps: {count} of {total}",
+  "@loyaltyStampsProgress": {
+    "description": "Spec key: loyalty.stamps.progress (12 §5.16) · Max: 32 · Notes: Loyalty · stamp card balance",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "loyaltyStampsCount": "{count, plural, one {{count} stamp} other {{count} stamps}}",
+  "@loyaltyStampsCount": {
+    "description": "Spec key: loyalty.stamps.count (12 §5.16) · Max: 16 · Notes: Loyalty · reward cost, booking",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "loyaltyPointsCount": "{count, plural, one {{count} point} other {{count} points}}",
+  "@loyaltyPointsCount": {
+    "description": "Spec key: loyalty.points.count (12 §5.16) · Max: 16 · Notes: Loyalty · points balance, reward cost, booking",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "loyaltyStampsGive": "{count, plural, one {Give {count} stamp} other {Give {count} stamps}}",
+  "@loyaltyStampsGive": {
+    "description": "Spec key: loyalty.stamps.give (12 §5.16) · Max: 24 · Notes: Loyalty · PrimaryButton, stamp card",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "loyaltyStampsFewer": "One stamp fewer",
+  "@loyaltyStampsFewer": {
+    "description": "Spec key: loyalty.stamps.fewer (12 §5.16) · Max: — · Notes: Loyalty · (a11y) the − button"
+  },
+  "loyaltyStampsMore": "One stamp more",
+  "@loyaltyStampsMore": {
+    "description": "Spec key: loyalty.stamps.more (12 §5.16) · Max: — · Notes: Loyalty · (a11y) the + button"
+  },
+  "loyaltyBillLabel": "Bill amount",
+  "@loyaltyBillLabel": {
+    "description": "Spec key: loyalty.bill.label (12 §5.16) · Max: 24 · Notes: Loyalty · text field, points program"
+  },
+  "loyaltyBillHelper": "{n, plural, one {{n} point per {amount}} other {{n} points per {amount}}}",
+  "@loyaltyBillHelper": {
+    "description": "Spec key: loyalty.bill.helper (12 §5.16) · Max: 32 · Notes: Loyalty · {amount} = one unit of the currency (€ 1,00)",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "loyaltyPointsGive": "Give points",
+  "@loyaltyPointsGive": {
+    "description": "Spec key: loyalty.points.give (12 §5.16) · Max: 24 · Notes: Loyalty · PrimaryButton, points program"
+  },
+  "loyaltyRewards": "Rewards",
+  "@loyaltyRewards": {
+    "description": "Spec key: loyalty.rewards (12 §5.16) · Max: 24 · Notes: Loyalty · section title"
+  },
+  "loyaltyRedeem": "Redeem",
+  "@loyaltyRedeem": {
+    "description": "Spec key: loyalty.redeem (12 §5.16) · Max: 16 · Notes: Loyalty · reward row button"
+  },
+  "loyaltyRedeemNotYet": "Not enough on the card yet",
+  "@loyaltyRedeemNotYet": {
+    "description": "Spec key: loyalty.redeem.notYet (12 §5.16) · Max: 40 · Notes: Loyalty · disabled reason of the reward button"
+  },
+  "loyaltyRedeemConfirmTitle": "Redeem {reward}?",
+  "@loyaltyRedeemConfirmTitle": {
+    "description": "Spec key: loyalty.redeem.confirmTitle (12 §5.16) · Max: 48 · Notes: Loyalty · dialog title; {reward} = reward name",
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "loyaltyRedeemConfirmBody": "{cost} are taken off the card. Then give the guest the reward.",
+  "@loyaltyRedeemConfirmBody": {
+    "description": "Spec key: loyalty.redeem.confirmBody (12 §5.16) · Max: 100 · Notes: Loyalty · dialog body; {cost} = loyalty.stamps.count or loyalty.points.count",
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "loyaltyDoneEarned": "Added {gain} · now {total}",
+  "@loyaltyDoneEarned": {
+    "description": "Spec key: loyalty.done.earned (12 §5.16) · Max: 48 · Notes: Loyalty · success banner; {gain}, {total} = counts with their noun",
+    "placeholders": {
+      "gain": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "loyaltyDoneRedeemed": "{reward} redeemed · now {total}",
+  "@loyaltyDoneRedeemed": {
+    "description": "Spec key: loyalty.done.redeemed (12 §5.16) · Max: 64 · Notes: Loyalty · success banner",
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "loyaltyNext": "Next guest",
+  "@loyaltyNext": {
+    "description": "Spec key: loyalty.next (12 §5.16) · Max: 24 · Notes: Loyalty · TertiaryButton, forgets the card"
+  },
+  "loyaltyProgramEnded": "This loyalty program has ended: no more stamps or rewards.",
+  "@loyaltyProgramEnded": {
+    "description": "Spec key: loyalty.programEnded (12 §5.16) · Max: 90 · Notes: Loyalty · archived program"
+  },
+  "loyaltyErrorNotACard": "That is not a loyalty card. Scan its QR code or type the 8-digit number.",
+  "@loyaltyErrorNotACard": {
+    "description": "Spec key: loyalty.error.notACard (12 §5.16) · Max: 100 · Notes: Loyalty · checked on the phone, nothing sent"
+  },
+  "loyaltyErrorNotRecognized": "This card is not known here.",
+  "@loyaltyErrorNotRecognized": {
+    "description": "Spec key: loyalty.error.notRecognized (12 §5.16) · Max: 60 · Notes: Loyalty · LOYALTY_CARD_NOT_RECOGNIZED"
+  },
+  "loyaltyErrorBlocked": "This card is blocked. Please get a manager.",
+  "@loyaltyErrorBlocked": {
+    "description": "Spec key: loyalty.error.blocked (12 §5.16) · Max: 80 · Notes: Loyalty · LOYALTY_CARD_BLOCKED"
+  },
+  "loyaltyErrorUnavailable": "This program or reward is no longer available.",
+  "@loyaltyErrorUnavailable": {
+    "description": "Spec key: loyalty.error.unavailable (12 §5.16) · Max: 80 · Notes: Loyalty · LOYALTY_PROGRAM_UNAVAILABLE"
+  },
+  "loyaltyErrorNotEnough": "Not enough on the card for this reward.",
+  "@loyaltyErrorNotEnough": {
+    "description": "Spec key: loyalty.error.notEnough (12 §5.16) · Max: 60 · Notes: Loyalty · LOYALTY_BALANCE_INSUFFICIENT"
+  },
+  "loyaltyErrorQrRequired": "Rewards need the guest's QR code: scan it.",
+  "@loyaltyErrorQrRequired": {
+    "description": "Spec key: loyalty.error.qrRequired (12 §5.16) · Max: 80 · Notes: Loyalty · typed number; LOYALTY_QR_REQUIRED (decision 2026-12-17)"
+  },
+  "loyaltyErrorAmount": "Check the amount or the number of stamps.",
+  "@loyaltyErrorAmount": {
+    "description": "Spec key: loyalty.error.amount (12 §5.16) · Max: 60 · Notes: Loyalty · INVALID_AMOUNT, a bill that is not an amount"
+  },
+  "loyaltyErrorThrottled": "Too many unknown codes. Wait a few minutes.",
+  "@loyaltyErrorThrottled": {
+    "description": "Spec key: loyalty.error.throttled (12 §5.16) · Max: 80 · Notes: Loyalty · PRESENTMENT_THROTTLED"
+  },
+  "loyaltyErrorOff": "Loyalty cards are switched off for this restaurant or this sign-in.",
+  "@loyaltyErrorOff": {
+    "description": "Spec key: loyalty.error.off (12 §5.16) · Max: 100 · Notes: Loyalty · MODULE_DISABLED, 403"
+  },
+  "loyaltyErrorNoAnswer": "No answer from the server. Try again – nothing is booked twice.",
+  "@loyaltyErrorNoAnswer": {
+    "description": "Spec key: loyalty.error.noAnswer (12 §5.16) · Max: 100 · Notes: Loyalty · offline, timeout, server error (the retry reuses the Idempotency-Key)"
+  },
   "sessionExpired": "Session expired",
   "@sessionExpired": {
     "description": "Spec key: session.expired (12 §5.17) · Max: 28 · Notes: B · A01"

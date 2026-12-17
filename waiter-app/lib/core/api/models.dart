@@ -186,6 +186,14 @@ abstract final class Permissions {
   static const String cardsBind = 'cards.bind';
   static const String cardsManage = 'cards.manage';
   static const String cardsReplaceLost = 'cards.replace_lost';
+
+  /// Loyalty at the till: give stamps or points and redeem rewards on a guest's member card.
+  static const String loyaltyStamp = 'loyalty.stamp';
+}
+
+/// Product modules a restaurant can have switched on (`modules` in `/auth/me`).
+abstract final class Modules {
+  static const String loyalty = 'loyalty';
 }
 
 /// `/auth/me` and the `user` part of `POST /auth/token`.
@@ -199,12 +207,14 @@ class SessionUser {
     required this.restaurant,
     this.roleSlug,
     this.locale,
+    this.modules = const <String>[],
   });
 
   factory SessionUser.fromJson(Map<String, Object?> json) {
     final Object? restaurant = json['restaurant'];
     final Object? permissions = json['permissions'];
     final Object? role = json['role'];
+    final Object? modules = json['modules'];
     return SessionUser(
       id: _string(json, 'id'),
       name: _string(json, 'name'),
@@ -213,6 +223,7 @@ class SessionUser {
       restaurant: restaurant == null ? null : Restaurant.fromJson(_map(restaurant, 'restaurant')),
       roleSlug: role is Map ? _stringOrNull(role.cast<String, Object?>(), 'slug') : null,
       locale: _stringOrNull(json, 'locale'),
+      modules: modules is List ? modules.whereType<String>().toList() : const <String>[],
     );
   }
 
@@ -228,6 +239,9 @@ class SessionUser {
   /// The account's language (`de`, `en`, `bs`), shared with the dashboard; null = follow the phone.
   final String? locale;
 
+  /// Product modules switched on for the restaurant (platform and restaurant both on); the app hides the rest.
+  final List<String> modules;
+
   /// Cached so S05 can render before `/auth/me` answers (offline start).
   Map<String, Object?> toJson() => <String, Object?>{
     'id': id,
@@ -237,6 +251,7 @@ class SessionUser {
     'restaurant': restaurant?.toJson(),
     if (roleSlug != null) 'role': <String, Object?>{'slug': roleSlug},
     if (locale != null) 'locale': locale,
+    'modules': modules,
   };
 
   /// Waiter initials for the `Avatar` (max. two letters).
@@ -275,6 +290,10 @@ class SessionUser {
 
   /// Replace a card that is not at hand (lost, stolen): owners.
   bool get canReplaceLostCards => permissions.contains(Permissions.cardsReplaceLost);
+
+  /// Loyalty cards (S27): the restaurant has the module on and this sign-in may stamp.
+  bool get canLoyalty =>
+      restaurant != null && modules.contains(Modules.loyalty) && permissions.contains(Permissions.loyaltyStamp);
 }
 
 /// The answer to the password step of an app sign-in.

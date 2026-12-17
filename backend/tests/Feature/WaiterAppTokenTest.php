@@ -57,7 +57,7 @@ final class WaiterAppTokenTest extends TestCase
         $response = $this->signIn('Anna@Example.com')
             ->assertCreated()
             ->assertJsonPath('data.user.id', $user->id)
-            ->assertJsonPath('data.user.permissions', ['vouchers.redeem'])
+            ->assertJsonPath('data.user.permissions', ['vouchers.redeem', 'loyalty.stamp'])
             ->assertJsonPath('data.user.restaurant.id', $restaurant->id);
 
         $this->assertNotEmpty($response->json('data.token'));
@@ -71,7 +71,7 @@ final class WaiterAppTokenTest extends TestCase
         $token = PersonalAccessToken::query()->sole();
         $this->assertSame($device->id, $token->device_id);
         $this->assertSame($restaurant->id, $token->restaurant_id);
-        $this->assertSame(['vouchers.redeem'], $token->abilities);
+        $this->assertSame(['vouchers.redeem', 'loyalty.stamp'], $token->abilities);
         $this->assertDatabaseHas('audit_logs', ['action' => 'auth.device_token_issued', 'user_id' => $user->id, 'device_id' => $device->id]);
     }
 
@@ -83,7 +83,7 @@ final class WaiterAppTokenTest extends TestCase
 
         $this->bearer($token)->getJson('/api/v1/auth/me')
             ->assertOk()
-            ->assertJsonPath('data.permissions', ['vouchers.redeem'])
+            ->assertJsonPath('data.permissions', ['vouchers.redeem', 'loyalty.stamp'])
             ->assertJsonPath('data.restaurant.settings.max_debit_per_transaction', 25000);
 
         $presentment = $this->bearer($token)->postJson('/api/v1/presentments', ['purpose' => 'spend', 'method' => 'printable_qr', 'credential' => $sale->printable->payload])

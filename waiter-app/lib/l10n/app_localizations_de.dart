@@ -1555,6 +1555,167 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cardsFailed => 'Das hat nicht geklappt. Erneut versuchen.';
 
   @override
+  String get readyLoyalty => 'Treuekarte';
+
+  @override
+  String get loyaltyScan =>
+      'Den QR-Code der Treuekarte des Gastes scannen (Apple Wallet oder Kartenseite). Liest die Kamera ihn nicht, die Kartennummer eingeben.';
+
+  @override
+  String get loyaltyScanAction => 'QR-Code scannen';
+
+  @override
+  String get loyaltyScanTitle => 'QR-Code der Treuekarte';
+
+  @override
+  String get loyaltyNumberLabel => 'Kartennummer';
+
+  @override
+  String get loyaltyNumberHelper => '8 Ziffern unter dem QR-Code';
+
+  @override
+  String get loyaltyFind => 'Karte suchen';
+
+  @override
+  String loyaltyCardNumber(String number) {
+    return 'Karte $number';
+  }
+
+  @override
+  String loyaltyStampsProgress(int count, String total) {
+    return 'Stempel: $count von $total';
+  }
+
+  @override
+  String loyaltyStampsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Stempel',
+      one: '$count Stempel',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String loyaltyPointsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Punkte',
+      one: '$count Punkt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String loyaltyStampsGive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Stempel geben',
+      one: '$count Stempel geben',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get loyaltyStampsFewer => 'Ein Stempel weniger';
+
+  @override
+  String get loyaltyStampsMore => 'Ein Stempel mehr';
+
+  @override
+  String get loyaltyBillLabel => 'Rechnungsbetrag';
+
+  @override
+  String loyaltyBillHelper(int n, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n Punkte pro $amount',
+      one: '$n Punkt pro $amount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get loyaltyPointsGive => 'Punkte geben';
+
+  @override
+  String get loyaltyRewards => 'Prämien';
+
+  @override
+  String get loyaltyRedeem => 'Einlösen';
+
+  @override
+  String get loyaltyRedeemNotYet => 'Noch nicht genug auf der Karte';
+
+  @override
+  String loyaltyRedeemConfirmTitle(String reward) {
+    return '$reward einlösen?';
+  }
+
+  @override
+  String loyaltyRedeemConfirmBody(String cost) {
+    return 'Von der Karte werden $cost abgezogen. Danach die Prämie dem Gast geben.';
+  }
+
+  @override
+  String loyaltyDoneEarned(String gain, String total) {
+    return '$gain gutgeschrieben · jetzt $total';
+  }
+
+  @override
+  String loyaltyDoneRedeemed(String reward, String total) {
+    return '$reward eingelöst · jetzt $total';
+  }
+
+  @override
+  String get loyaltyNext => 'Nächster Gast';
+
+  @override
+  String get loyaltyProgramEnded =>
+      'Dieses Treueprogramm ist beendet: keine Stempel und Prämien mehr.';
+
+  @override
+  String get loyaltyErrorNotACard =>
+      'Das ist keine Treuekarte. Den QR-Code scannen oder die 8-stellige Nummer eingeben.';
+
+  @override
+  String get loyaltyErrorNotRecognized => 'Diese Karte ist hier nicht bekannt.';
+
+  @override
+  String get loyaltyErrorBlocked =>
+      'Diese Karte ist gesperrt. Bitte einen Manager holen.';
+
+  @override
+  String get loyaltyErrorUnavailable =>
+      'Dieses Programm oder diese Prämie gibt es nicht mehr.';
+
+  @override
+  String get loyaltyErrorNotEnough => 'Für diese Prämie reicht es noch nicht.';
+
+  @override
+  String get loyaltyErrorQrRequired =>
+      'Prämien nur mit dem QR-Code des Gastes: QR-Code scannen.';
+
+  @override
+  String get loyaltyErrorAmount => 'Betrag oder Anzahl prüfen.';
+
+  @override
+  String get loyaltyErrorThrottled =>
+      'Zu viele unbekannte Codes. Ein paar Minuten warten.';
+
+  @override
+  String get loyaltyErrorOff =>
+      'Treuekarten sind für dieses Restaurant oder diese Anmeldung ausgeschaltet.';
+
+  @override
+  String get loyaltyErrorNoAnswer =>
+      'Keine Antwort vom Server. Erneut versuchen – es wird nichts doppelt gebucht.';
+
+  @override
   String get sessionExpired => 'Sitzung abgelaufen';
 
   @override

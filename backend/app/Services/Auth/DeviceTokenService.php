@@ -48,6 +48,14 @@ final class DeviceTokenService
     /** Physical cards in the app: confirm a delivery, link a card to a voucher (when the role has it). */
     public const CARD_ABILITIES = [Permission::CardsReceive->value, Permission::CardsBind->value, Permission::CardsView->value, Permission::CardsManage->value, Permission::CardsReplaceLost->value];
 
+    /**
+     * Loyalty at the till (decision 2026-12-17): stamps, points and rewards on a guest's member card, when the role has
+     * it. The module switch is checked on every request, so turning Loyalty on or off needs no new sign-in.
+     *
+     * @var list<string>
+     */
+    public const LOYALTY_ABILITIES = [Permission::LoyaltyStamp->value];
+
     /** Platform staff sign into the app only as the personalisation station (internal, never vouchers). */
     public const STATION_ABILITIES = [Permission::PlatformCardsPersonalize->value];
 
@@ -63,7 +71,12 @@ final class DeviceTokenService
         $grantable = $user->mayBeGrantedLoyalty() ? [Permission::VouchersSellComplimentary->value] : [];
         $issuing = in_array(Permission::VouchersSell->value, $granted, true) ? array_intersect(self::ISSUING_ABILITIES, [...$granted, ...$grantable]) : [];
 
-        return [...self::ABILITIES, ...array_values($issuing), ...array_values(array_intersect(self::CARD_ABILITIES, $granted))];
+        return [
+            ...self::ABILITIES,
+            ...array_values($issuing),
+            ...array_values(array_intersect(self::CARD_ABILITIES, $granted)),
+            ...array_values(array_intersect(self::LOYALTY_ABILITIES, $granted)),
+        ];
     }
 
     public function __construct(

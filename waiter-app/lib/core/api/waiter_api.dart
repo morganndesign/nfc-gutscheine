@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import '../cards/ntag424_session.dart';
+import '../loyalty/loyalty_models.dart';
 import 'api_client.dart';
 import 'api_failure.dart';
 import 'models.dart';
@@ -333,6 +334,44 @@ class WaiterApi {
     );
     return _parse(r, ReloadResult.fromJson);
   }
+
+  /// Loyalty: the guest's member card behind a scanned QR or a typed card number.
+  Future<LoyaltyCardInfo> loyaltyScan(String code) async => _parse(
+    await _client.send('POST', '/loyalty/scan', body: <String, Object?>{'code': code}, timeout: ApiTimeouts.lookup),
+    LoyaltyCardInfo.fromScan,
+  );
+
+  /// Loyalty: [count] stamps (stamp cards) or points for a bill of [spend] minor units (points programs). The same
+  /// [idempotencyKey] on a retry answers the first booking instead of stamping twice.
+  Future<LoyaltyBooking> loyaltyEarn({
+    required String code,
+    int? count,
+    int? spend,
+    required String idempotencyKey,
+  }) async => _parse(
+    await _client.send(
+      'POST',
+      '/loyalty/earn',
+      body: <String, Object?>{'code': code, 'count': ?count, 'spend': ?spend},
+      headers: <String, String>{'Idempotency-Key': idempotencyKey},
+    ),
+    LoyaltyBooking.fromJson,
+  );
+
+  /// Loyalty: redeems [rewardId] on the card of the scanned QR [code] (a typed number is refused for rewards).
+  Future<LoyaltyBooking> loyaltyRedeem({
+    required String code,
+    required String rewardId,
+    required String idempotencyKey,
+  }) async => _parse(
+    await _client.send(
+      'POST',
+      '/loyalty/redeem',
+      body: <String, Object?>{'code': code, 'reward_id': rewardId},
+      headers: <String, String>{'Idempotency-Key': idempotencyKey},
+    ),
+    LoyaltyBooking.fromJson,
+  );
 
   /// A 2xx body that does not parse is a server fault (never half a voucher).
   T _parse<T>(ApiResponse r, T Function(Map<String, Object?> json) parse) {

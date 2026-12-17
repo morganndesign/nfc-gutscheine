@@ -923,6 +923,42 @@ Card desk (managers and owners): confirming a delivery, looking up, suspending a
 | `pickup.error.scanAgain` | Zu lange gewartet. Bitte den QR-Code noch einmal scannen. | Too much time passed. Please scan the QR code again. | Prošlo je previše vremena. Ponovo skenirajte QR kod. | 80 | Pickup · the scan expired before the card |
 | `pickup.error.notUsable` | Dieser Gutschein ist gesperrt oder abgelaufen. Bitte einen Manager holen. | This voucher is blocked or expired. Please get a manager. | Ovaj vaučer je blokiran ili istekao. Molimo pozovite menadžera. | 90 | Pickup · VOUCHER_BLOCKED, VOUCHER_EXPIRED |
 | `cards.failed` | Das hat nicht geklappt. Erneut versuchen. | That did not work. Try again. | To nije uspjelo. Pokušajte ponovo. | 60 | Cards |
+| `ready.loyalty` | Treuekarte | Loyalty card | Kartica vjernosti | 24 | Loyalty · S05 SecondaryButton and S27 TopBar; only with the Loyalty module and `loyalty.stamp` (decision 2026-12-17) |
+| `loyalty.scan` | Den QR-Code der Treuekarte des Gastes scannen (Apple Wallet oder Kartenseite). Liest die Kamera ihn nicht, die Kartennummer eingeben. | Scan the QR code of the guest's loyalty card (Apple Wallet or the card page). If the camera cannot read it, type the card number. | Skenirajte QR kod gostove kartice vjernosti (Apple Wallet ili stranica kartice). Ako ga kamera ne čita, upišite broj kartice. | 160 | Loyalty · S27 step 1 |
+| `loyalty.scanAction` | QR-Code scannen | Scan QR code | Skeniraj QR kod | 24 | Loyalty · PrimaryButton, opens the camera |
+| `loyalty.scanTitle` | QR-Code der Treuekarte | Loyalty card QR code | QR kod kartice vjernosti | 28 | Loyalty · camera TopBar |
+| `loyalty.number.label` | Kartennummer | Card number | Broj kartice | 24 | Loyalty · text field |
+| `loyalty.number.helper` | 8 Ziffern unter dem QR-Code | 8 digits under the QR code | 8 cifara ispod QR koda | 40 | Loyalty · text field helper |
+| `loyalty.find` | Karte suchen | Find card | Pronađi karticu | 24 | Loyalty · SecondaryButton after the number |
+| `loyalty.cardNumber` | Karte {number} | Card {number} | Kartica {number} | 24 | Loyalty · `{number}` = 8 digits as printed (1234 5678) |
+| `loyalty.stamps.progress` | Stempel: {count} von {total} | Stamps: {count} of {total} | Pečati: {count} od {total} | 32 | Loyalty · stamp card balance |
+| `loyalty.stamps.count` | {count, plural, one {# Stempel} other {# Stempel}} | {count, plural, one {# stamp} other {# stamps}} | {count, plural, one {# pečat} few {# pečata} other {# pečata}} | 16 | Loyalty · reward cost, booking |
+| `loyalty.points.count` | {count, plural, one {# Punkt} other {# Punkte}} | {count, plural, one {# point} other {# points}} | {count, plural, one {# bod} few {# boda} other {# bodova}} | 16 | Loyalty · points balance, reward cost, booking |
+| `loyalty.stamps.give` | {count, plural, one {# Stempel geben} other {# Stempel geben}} | {count, plural, one {Give # stamp} other {Give # stamps}} | {count, plural, one {Dodaj # pečat} few {Dodaj # pečata} other {Dodaj # pečata}} | 24 | Loyalty · PrimaryButton, stamp card |
+| `loyalty.stamps.fewer` | Ein Stempel weniger | One stamp fewer | Jedan pečat manje | — | Loyalty · (a11y) the − button |
+| `loyalty.stamps.more` | Ein Stempel mehr | One stamp more | Jedan pečat više | — | Loyalty · (a11y) the + button |
+| `loyalty.bill.label` | Rechnungsbetrag | Bill amount | Iznos računa | 24 | Loyalty · text field, points program |
+| `loyalty.bill.helper` | {n, plural, one {# Punkt pro {amount}} other {# Punkte pro {amount}}} | {n, plural, one {# point per {amount}} other {# points per {amount}}} | {n, plural, one {# bod po {amount}} few {# boda po {amount}} other {# bodova po {amount}}} | 32 | Loyalty · `{amount}` = one unit of the currency (€ 1,00) |
+| `loyalty.points.give` | Punkte geben | Give points | Dodaj bodove | 24 | Loyalty · PrimaryButton, points program |
+| `loyalty.rewards` | Prämien | Rewards | Nagrade | 24 | Loyalty · section title |
+| `loyalty.redeem` | Einlösen | Redeem | Iskoristi | 16 | Loyalty · reward row button |
+| `loyalty.redeem.notYet` | Noch nicht genug auf der Karte | Not enough on the card yet | Na kartici još nema dovoljno | 40 | Loyalty · disabled reason of the reward button |
+| `loyalty.redeem.confirmTitle` | {reward} einlösen? | Redeem {reward}? | Iskoristiti {reward}? | 48 | Loyalty · dialog title; `{reward}` = reward name |
+| `loyalty.redeem.confirmBody` | Von der Karte werden {cost} abgezogen. Danach die Prämie dem Gast geben. | {cost} are taken off the card. Then give the guest the reward. | Sa kartice se skida {cost}. Zatim predajte nagradu gostu. | 100 | Loyalty · dialog body; `{cost}` = `loyalty.stamps.count` or `loyalty.points.count` |
+| `loyalty.done.earned` | {gain} gutgeschrieben · jetzt {total} | Added {gain} · now {total} | Dodano {gain} · sada {total} | 48 | Loyalty · success banner; `{gain}`, `{total}` = counts with their noun |
+| `loyalty.done.redeemed` | {reward} eingelöst · jetzt {total} | {reward} redeemed · now {total} | {reward} iskorišteno · sada {total} | 64 | Loyalty · success banner |
+| `loyalty.next` | Nächster Gast | Next guest | Sljedeći gost | 24 | Loyalty · TertiaryButton, forgets the card |
+| `loyalty.programEnded` | Dieses Treueprogramm ist beendet: keine Stempel und Prämien mehr. | This loyalty program has ended: no more stamps or rewards. | Ovaj program vjernosti je završen: nema više pečata ni nagrada. | 90 | Loyalty · archived program |
+| `loyalty.error.notACard` | Das ist keine Treuekarte. Den QR-Code scannen oder die 8-stellige Nummer eingeben. | That is not a loyalty card. Scan its QR code or type the 8-digit number. | To nije kartica vjernosti. Skenirajte njen QR kod ili upišite broj od 8 cifara. | 100 | Loyalty · checked on the phone, nothing sent |
+| `loyalty.error.notRecognized` | Diese Karte ist hier nicht bekannt. | This card is not known here. | Ova kartica ovdje nije poznata. | 60 | Loyalty · LOYALTY_CARD_NOT_RECOGNIZED |
+| `loyalty.error.blocked` | Diese Karte ist gesperrt. Bitte einen Manager holen. | This card is blocked. Please get a manager. | Ova kartica je blokirana. Molimo pozovite menadžera. | 80 | Loyalty · LOYALTY_CARD_BLOCKED |
+| `loyalty.error.unavailable` | Dieses Programm oder diese Prämie gibt es nicht mehr. | This program or reward is no longer available. | Ovaj program ili nagrada više ne postoji. | 80 | Loyalty · LOYALTY_PROGRAM_UNAVAILABLE |
+| `loyalty.error.notEnough` | Für diese Prämie reicht es noch nicht. | Not enough on the card for this reward. | Za ovu nagradu još nema dovoljno. | 60 | Loyalty · LOYALTY_BALANCE_INSUFFICIENT |
+| `loyalty.error.qrRequired` | Prämien nur mit dem QR-Code des Gastes: QR-Code scannen. | Rewards need the guest's QR code: scan it. | Nagrade samo uz QR kod gosta: skenirajte ga. | 80 | Loyalty · typed number; LOYALTY_QR_REQUIRED (decision 2026-12-17) |
+| `loyalty.error.amount` | Betrag oder Anzahl prüfen. | Check the amount or the number of stamps. | Provjerite iznos ili broj pečata. | 60 | Loyalty · INVALID_AMOUNT, a bill that is not an amount |
+| `loyalty.error.throttled` | Zu viele unbekannte Codes. Ein paar Minuten warten. | Too many unknown codes. Wait a few minutes. | Previše nepoznatih kodova. Sačekajte nekoliko minuta. | 80 | Loyalty · PRESENTMENT_THROTTLED |
+| `loyalty.error.off` | Treuekarten sind für dieses Restaurant oder diese Anmeldung ausgeschaltet. | Loyalty cards are switched off for this restaurant or this sign-in. | Kartice vjernosti su isključene za ovaj restoran ili ovu prijavu. | 100 | Loyalty · MODULE_DISABLED, 403 |
+| `loyalty.error.noAnswer` | Keine Antwort vom Server. Erneut versuchen – es wird nichts doppelt gebucht. | No answer from the server. Try again – nothing is booked twice. | Nema odgovora servera. Pokušajte ponovo – ništa se ne knjiži dvaput. | 100 | Loyalty · offline, timeout, server error (the retry reuses the Idempotency-Key) |
 
 ### 5.17 S15 Session and account states
 
@@ -1016,7 +1052,7 @@ Delivered through the platforms' own localisation files (iOS `InfoPlist.strings`
 
 ### 5.22 Key count and alias register
 
-The table holds **482 keys** (§5.1–5.21) — the single list to implement. Aliases below exist in screen documents and resolve to the master key; they are not separate strings.
+The table holds **518 keys** (§5.1–5.21) — the single list to implement. Aliases below exist in screen documents and resolve to the master key; they are not separate strings.
 
 | Alias (document) | Master key |
 |---|---|
