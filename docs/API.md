@@ -67,9 +67,11 @@ another version gets `401 APP_UPDATED` and the token is revoked, so every app up
 
 Send the token as `Authorization: Bearer …` together with the same `X-Device-Id`. The token:
 
-- has the ability `vouchers.redeem`; for roles with `vouchers.sell` (managers, owners) also `vouchers.sell`. The
-  role is checked on every request as well, and once a day, when the token is renewed, its abilities follow the
-  role;
+- has the ability `vouchers.redeem`; for roles with `vouchers.sell` (managers, owners) also `vouchers.sell`; for
+  roles with `loyalty.stamp` (waiters, managers, owners) also `loyalty.stamp` (decision 2026-12-17). The role is
+  checked on every request as well, and once a day, when the token is renewed, its abilities follow the role. The
+  Loyalty module is checked on every request (`403 MODULE_DISABLED`), and `modules` in the profile tells the app
+  what to show;
 - reaches only these method and path pairs (`EnforceDeviceToken`); anything else answers `403 FORBIDDEN`:
 
   | Method | Path |
@@ -84,6 +86,7 @@ Send the token as `Authorization: Bearer …` together with the same `X-Device-I
   | GET | `/vouchers/{voucher}/redemptions/{idempotencyKey}` |
   | POST | `/vouchers` (sale; needs `vouchers.sell`) |
   | POST | `/presentments/cards`, `/presentments/cards/{authentication}` |
+  | POST | `/loyalty/scan`, `/loyalty/earn`, `/loyalty/redeem` (loyalty cards at the till; needs `loyalty.stamp`) |
   | GET | `/admin/station/batches` (station) |
   | POST | `/admin/card-batches/{batch}/personalizations`, `/admin/personalizations/{id}` (station) |
 

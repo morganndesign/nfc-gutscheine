@@ -1544,6 +1544,167 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardsFailed => 'That did not work. Try again.';
 
   @override
+  String get readyLoyalty => 'Loyalty card';
+
+  @override
+  String get loyaltyScan =>
+      'Scan the QR code of the guest\'s loyalty card (Apple Wallet or the card page). If the camera cannot read it, type the card number.';
+
+  @override
+  String get loyaltyScanAction => 'Scan QR code';
+
+  @override
+  String get loyaltyScanTitle => 'Loyalty card QR code';
+
+  @override
+  String get loyaltyNumberLabel => 'Card number';
+
+  @override
+  String get loyaltyNumberHelper => '8 digits under the QR code';
+
+  @override
+  String get loyaltyFind => 'Find card';
+
+  @override
+  String loyaltyCardNumber(String number) {
+    return 'Card $number';
+  }
+
+  @override
+  String loyaltyStampsProgress(int count, String total) {
+    return 'Stamps: $count of $total';
+  }
+
+  @override
+  String loyaltyStampsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stamps',
+      one: '$count stamp',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String loyaltyPointsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count points',
+      one: '$count point',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String loyaltyStampsGive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Give $count stamps',
+      one: 'Give $count stamp',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get loyaltyStampsFewer => 'One stamp fewer';
+
+  @override
+  String get loyaltyStampsMore => 'One stamp more';
+
+  @override
+  String get loyaltyBillLabel => 'Bill amount';
+
+  @override
+  String loyaltyBillHelper(int n, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n points per $amount',
+      one: '$n point per $amount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get loyaltyPointsGive => 'Give points';
+
+  @override
+  String get loyaltyRewards => 'Rewards';
+
+  @override
+  String get loyaltyRedeem => 'Redeem';
+
+  @override
+  String get loyaltyRedeemNotYet => 'Not enough on the card yet';
+
+  @override
+  String loyaltyRedeemConfirmTitle(String reward) {
+    return 'Redeem $reward?';
+  }
+
+  @override
+  String loyaltyRedeemConfirmBody(String cost) {
+    return '$cost are taken off the card. Then give the guest the reward.';
+  }
+
+  @override
+  String loyaltyDoneEarned(String gain, String total) {
+    return 'Added $gain · now $total';
+  }
+
+  @override
+  String loyaltyDoneRedeemed(String reward, String total) {
+    return '$reward redeemed · now $total';
+  }
+
+  @override
+  String get loyaltyNext => 'Next guest';
+
+  @override
+  String get loyaltyProgramEnded =>
+      'This loyalty program has ended: no more stamps or rewards.';
+
+  @override
+  String get loyaltyErrorNotACard =>
+      'That is not a loyalty card. Scan its QR code or type the 8-digit number.';
+
+  @override
+  String get loyaltyErrorNotRecognized => 'This card is not known here.';
+
+  @override
+  String get loyaltyErrorBlocked =>
+      'This card is blocked. Please get a manager.';
+
+  @override
+  String get loyaltyErrorUnavailable =>
+      'This program or reward is no longer available.';
+
+  @override
+  String get loyaltyErrorNotEnough => 'Not enough on the card for this reward.';
+
+  @override
+  String get loyaltyErrorQrRequired =>
+      'Rewards need the guest\'s QR code: scan it.';
+
+  @override
+  String get loyaltyErrorAmount => 'Check the amount or the number of stamps.';
+
+  @override
+  String get loyaltyErrorThrottled =>
+      'Too many unknown codes. Wait a few minutes.';
+
+  @override
+  String get loyaltyErrorOff =>
+      'Loyalty cards are switched off for this restaurant or this sign-in.';
+
+  @override
+  String get loyaltyErrorNoAnswer =>
+      'No answer from the server. Try again – nothing is booked twice.';
+
+  @override
   String get sessionExpired => 'Session expired';
 
   @override

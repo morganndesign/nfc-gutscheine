@@ -62,6 +62,10 @@ final class EnforceDeviceToken
         ['POST', 'api/v1/cards/*/suspend'],
         ['POST', 'api/v1/cards/*/resume'],
         ['POST', 'api/v1/cards/*/replacement'],
+        // Loyalty (decision 2026-12-17): look up a guest's member card, give stamps or points, redeem a reward.
+        ['POST', 'api/v1/loyalty/scan'],
+        ['POST', 'api/v1/loyalty/earn'],
+        ['POST', 'api/v1/loyalty/redeem'],
         // Platform staff: the personalisation station.
         ['GET', 'api/v1/admin/station/batches'],
         ['POST', 'api/v1/admin/card-batches/*/personalizations'],

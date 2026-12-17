@@ -11,7 +11,7 @@ where they differ.
 | Framework | Flutter 3.47 (Dart 3.13) |
 | Platforms | Android 9+ (API 28), iOS 16+, tablets and iPad |
 | Package / bundle id | `eu.tapredeem.waiter` (neutral id, spec 13 Q10) |
-| API | `POST /auth/token` (device-bound token), `GET /app/config`, `GET /auth/me`, `POST /presentments`, `POST /presentments/cards` (+ `/{authentication}`), `POST /vouchers/{id}/redemptions`, `GET /vouchers/{id}/redemptions/{key}`, `POST /vouchers` (sell), `GET /devices/current`, `POST /auth/logout` — see [docs/API.md](../docs/API.md) |
+| API | `POST /auth/token` (device-bound token), `GET /app/config`, `GET /auth/me`, `POST /presentments`, `POST /presentments/cards` (+ `/{authentication}`), `POST /vouchers/{id}/redemptions`, `GET /vouchers/{id}/redemptions/{key}`, `POST /vouchers` (sell), `POST /loyalty/scan`, `/loyalty/earn`, `/loyalty/redeem` (loyalty cards), `GET /devices/current`, `POST /auth/logout` — see [docs/API.md](../docs/API.md) |
 | Languages | German, English, Bosnian/Croatian/Serbian (from the master string table in spec 12) |
 
 ## How redeeming works
@@ -66,6 +66,15 @@ Hardware test with real cards (Android phone, a pack of blank NTAG 424 DNA cards
    card* (Android and iPhone) must reach S07 with the card's voucher; the same URL on another chip is refused.
 5. Interrupt a personalisation (pull the card away mid-run) and hold it again: it must finish; a card from another
    system is reported as unknown (set aside).
+
+## Loyalty cards (S27)
+
+Only while the restaurant has the Loyalty module on (`modules` in `/auth/me`) and the sign-in has `loyalty.stamp`:
+*Loyalty card* on S05. Scan the QR of the guest's member card (Apple Wallet or the card page, `GCPL1.` + 43
+characters) or type its 8-digit number → program, guest, stamps or points → *Give stamps* (1–10 at a time) or the
+bill for points → rewards, each after a confirmation. Rewards need the QR; the typed number gives stamps and points
+only (decision 2026-12-17). A loyalty QR scanned in the voucher scanner (S12) opens S27 directly. A booking without an
+answer is retried with the same Idempotency-Key, so it is never booked twice.
 
 ## Selling (S20)
 

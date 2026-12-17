@@ -29,6 +29,14 @@ enum TextFieldKind {
   /// Short free text (S20 payment reference or reason): text keyboard,
   /// sentence case, spaces kept, Return = done, max 500.
   text,
+
+  /// A printed number (S27 loyalty card number): number keyboard, digits
+  /// only, Return = done, max [WaiterTextField.maxLength] (default 12).
+  number,
+
+  /// An amount of money typed as text (S27 bill for points): decimal
+  /// keyboard, digits with one `,` or `.`, Return = done, max 9.
+  decimal,
 }
 
 /// E-mail, password and short text entry (05 §2.4). Named `WaiterTextField` because
@@ -124,6 +132,8 @@ class _WaiterTextFieldState extends State<WaiterTextField> {
   static const int _maxUrl = 512;
   static const int _maxPassword = 128;
   static const int _maxText = 500;
+  static const int _maxNumber = 12;
+  static const int _maxDecimal = 9;
 
   @override
   void initState() {
@@ -188,7 +198,8 @@ class _WaiterTextFieldState extends State<WaiterTextField> {
             TextFieldKind.password => TextInputType.visiblePassword,
             TextFieldKind.email => TextInputType.emailAddress,
             TextFieldKind.url => TextInputType.url,
-            TextFieldKind.code => TextInputType.number,
+            TextFieldKind.code || TextFieldKind.number => TextInputType.number,
+            TextFieldKind.decimal => const TextInputType.numberWithOptions(decimal: true),
             TextFieldKind.text => TextInputType.text,
           },
           textInputAction:
@@ -204,12 +215,14 @@ class _WaiterTextFieldState extends State<WaiterTextField> {
             TextFieldKind.email => const <String>[AutofillHints.username, AutofillHints.email],
             TextFieldKind.url => const <String>[AutofillHints.url],
             TextFieldKind.code => const <String>[AutofillHints.oneTimeCode],
-            TextFieldKind.text => null,
+            TextFieldKind.text || TextFieldKind.number || TextFieldKind.decimal => null,
           },
           inputFormatters: <TextInputFormatter>[
             if (!password && widget.kind != TextFieldKind.text)
               FilteringTextInputFormatter.deny(RegExp(r'\s')),
-            if (widget.kind == TextFieldKind.code) FilteringTextInputFormatter.digitsOnly,
+            if (widget.kind == TextFieldKind.code || widget.kind == TextFieldKind.number)
+              FilteringTextInputFormatter.digitsOnly,
+            if (widget.kind == TextFieldKind.decimal) FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
             LengthLimitingTextInputFormatter(
               switch (widget.kind) {
                 TextFieldKind.password => _maxPassword,
@@ -217,6 +230,8 @@ class _WaiterTextFieldState extends State<WaiterTextField> {
                 TextFieldKind.url => _maxUrl,
                 TextFieldKind.code => 6,
                 TextFieldKind.text => widget.maxLength ?? _maxText,
+                TextFieldKind.number => widget.maxLength ?? _maxNumber,
+                TextFieldKind.decimal => _maxDecimal,
               },
             ),
           ],

@@ -20,6 +20,7 @@ import '../l10n/app_localizations.dart';
 import 'card_texts.dart';
 import 'cards/s22_receive_delivery.dart';
 import 'cards/s24_reload.dart';
+import 'loyalty/s27_loyalty.dart';
 import 's13_recent.dart';
 import 's14_menu.dart';
 import 's20_sell_voucher.dart';
@@ -42,8 +43,9 @@ const double _qrGlyph = 72;
 /// Smallest decorative size at large text.
 const double _plateMin = 120;
 
-/// S05 · Ready (Home): scan a voucher's QR, sell a voucher (managers and
-/// owners), and the state of earlier unconfirmed redemptions. Identical on
+/// S05 · Ready (Home): scan a voucher's QR, loyalty cards (when the module is
+/// on), sell a voucher (managers and owners), and the state of earlier
+/// unconfirmed redemptions. Identical on
 /// Android and iPhone.
 ///
 /// Renders from [LoopController] and the session; only presentation timers
@@ -268,6 +270,14 @@ class _ReadyScreenState extends State<ReadyScreen> {
             label: l10n.readyTapCard,
             icon: WaiterIcon.nfcArcs,
             onPressed: _offline ? null : _tapCard,
+            disabledReason: offlineReason,
+          ),
+        // S27: stamps, points and rewards on the guest's loyalty card; only while the restaurant has Loyalty on.
+        if (user?.canLoyalty ?? false)
+          SecondaryButton(
+            label: l10n.readyLoyalty,
+            icon: WaiterIcon.wallet,
+            onPressed: _offline ? null : () => unawaited(openLoyalty(context)),
             disabledReason: offlineReason,
           ),
         // S20: shown to managers and owners; the server checks every sale.

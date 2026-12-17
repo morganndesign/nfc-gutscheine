@@ -1497,6 +1497,141 @@ class PseudoAppLocalizations extends AppLocalizations {
   String get cardsFailed => pseudoLocalize(base.cardsFailed);
 
   @override
+  String get readyLoyalty => pseudoLocalize(base.readyLoyalty);
+
+  @override
+  String get loyaltyScan => pseudoLocalize(base.loyaltyScan);
+
+  @override
+  String get loyaltyScanAction => pseudoLocalize(base.loyaltyScanAction);
+
+  @override
+  String get loyaltyScanTitle => pseudoLocalize(base.loyaltyScanTitle);
+
+  @override
+  String get loyaltyNumberLabel => pseudoLocalize(base.loyaltyNumberLabel);
+
+  @override
+  String get loyaltyNumberHelper => pseudoLocalize(base.loyaltyNumberHelper);
+
+  @override
+  String get loyaltyFind => pseudoLocalize(base.loyaltyFind);
+
+  @override
+  String loyaltyCardNumber(String number) =>
+      pseudoLocalize(base.loyaltyCardNumber(pseudoMarker(0)), <String>[number]);
+
+  @override
+  String loyaltyStampsProgress(int count, String total) => pseudoLocalize(
+    base.loyaltyStampsProgress(count, pseudoMarker(0)),
+    <String>[total],
+  );
+
+  @override
+  String loyaltyStampsCount(int count) =>
+      pseudoLocalize(base.loyaltyStampsCount(count), <String>[]);
+
+  @override
+  String loyaltyPointsCount(int count) =>
+      pseudoLocalize(base.loyaltyPointsCount(count), <String>[]);
+
+  @override
+  String loyaltyStampsGive(int count) =>
+      pseudoLocalize(base.loyaltyStampsGive(count), <String>[]);
+
+  @override
+  String get loyaltyStampsFewer => pseudoLocalize(base.loyaltyStampsFewer);
+
+  @override
+  String get loyaltyStampsMore => pseudoLocalize(base.loyaltyStampsMore);
+
+  @override
+  String get loyaltyBillLabel => pseudoLocalize(base.loyaltyBillLabel);
+
+  @override
+  String loyaltyBillHelper(int n, String amount) => pseudoLocalize(
+    base.loyaltyBillHelper(n, pseudoMarker(0)),
+    <String>[amount],
+  );
+
+  @override
+  String get loyaltyPointsGive => pseudoLocalize(base.loyaltyPointsGive);
+
+  @override
+  String get loyaltyRewards => pseudoLocalize(base.loyaltyRewards);
+
+  @override
+  String get loyaltyRedeem => pseudoLocalize(base.loyaltyRedeem);
+
+  @override
+  String get loyaltyRedeemNotYet => pseudoLocalize(base.loyaltyRedeemNotYet);
+
+  @override
+  String loyaltyRedeemConfirmTitle(String reward) => pseudoLocalize(
+    base.loyaltyRedeemConfirmTitle(pseudoMarker(0)),
+    <String>[reward],
+  );
+
+  @override
+  String loyaltyRedeemConfirmBody(String cost) => pseudoLocalize(
+    base.loyaltyRedeemConfirmBody(pseudoMarker(0)),
+    <String>[cost],
+  );
+
+  @override
+  String loyaltyDoneEarned(String gain, String total) => pseudoLocalize(
+    base.loyaltyDoneEarned(pseudoMarker(0), pseudoMarker(1)),
+    <String>[gain, total],
+  );
+
+  @override
+  String loyaltyDoneRedeemed(String reward, String total) => pseudoLocalize(
+    base.loyaltyDoneRedeemed(pseudoMarker(0), pseudoMarker(1)),
+    <String>[reward, total],
+  );
+
+  @override
+  String get loyaltyNext => pseudoLocalize(base.loyaltyNext);
+
+  @override
+  String get loyaltyProgramEnded => pseudoLocalize(base.loyaltyProgramEnded);
+
+  @override
+  String get loyaltyErrorNotACard => pseudoLocalize(base.loyaltyErrorNotACard);
+
+  @override
+  String get loyaltyErrorNotRecognized =>
+      pseudoLocalize(base.loyaltyErrorNotRecognized);
+
+  @override
+  String get loyaltyErrorBlocked => pseudoLocalize(base.loyaltyErrorBlocked);
+
+  @override
+  String get loyaltyErrorUnavailable =>
+      pseudoLocalize(base.loyaltyErrorUnavailable);
+
+  @override
+  String get loyaltyErrorNotEnough =>
+      pseudoLocalize(base.loyaltyErrorNotEnough);
+
+  @override
+  String get loyaltyErrorQrRequired =>
+      pseudoLocalize(base.loyaltyErrorQrRequired);
+
+  @override
+  String get loyaltyErrorAmount => pseudoLocalize(base.loyaltyErrorAmount);
+
+  @override
+  String get loyaltyErrorThrottled =>
+      pseudoLocalize(base.loyaltyErrorThrottled);
+
+  @override
+  String get loyaltyErrorOff => pseudoLocalize(base.loyaltyErrorOff);
+
+  @override
+  String get loyaltyErrorNoAnswer => pseudoLocalize(base.loyaltyErrorNoAnswer);
+
+  @override
   String get sessionExpired => pseudoLocalize(base.sessionExpired);
 
   @override

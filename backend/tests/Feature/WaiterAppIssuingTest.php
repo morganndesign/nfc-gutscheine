@@ -62,8 +62,8 @@ final class WaiterAppIssuingTest extends TestCase
         $this->staff($restaurant, RoleSlug::Waiter, ['email' => 'anna@example.com']);
 
         $expected = [
-            'mia@example.com' => ['manager', ['vouchers.redeem', 'vouchers.sell', 'vouchers.reload', 'cards.receive', 'cards.bind', 'cards.view', 'cards.manage']],
-            'otto@example.com' => ['owner', ['vouchers.redeem', 'vouchers.sell', 'vouchers.sell_complimentary', 'vouchers.reload', 'cards.receive', 'cards.bind', 'cards.view', 'cards.manage', 'cards.replace_lost']],
+            'mia@example.com' => ['manager', ['vouchers.redeem', 'vouchers.sell', 'vouchers.reload', 'cards.receive', 'cards.bind', 'cards.view', 'cards.manage', 'loyalty.stamp']],
+            'otto@example.com' => ['owner', ['vouchers.redeem', 'vouchers.sell', 'vouchers.sell_complimentary', 'vouchers.reload', 'cards.receive', 'cards.bind', 'cards.view', 'cards.manage', 'cards.replace_lost', 'loyalty.stamp']],
         ];
         foreach ($expected as $email => [$role, $abilities]) {
             $permissions = $this->signIn($email)->assertCreated()
@@ -74,7 +74,7 @@ final class WaiterAppIssuingTest extends TestCase
 
         $this->signIn('anna@example.com')->assertCreated()
             ->assertJsonPath('data.user.role.slug', 'waiter')
-            ->assertJsonPath('data.user.permissions', ['vouchers.redeem']);
+            ->assertJsonPath('data.user.permissions', ['vouchers.redeem', 'loyalty.stamp']);
     }
 
     public function test_manager_sells_a_printable_voucher_in_the_app(): void
@@ -165,7 +165,7 @@ final class WaiterAppIssuingTest extends TestCase
         $user = $this->staff($restaurant, RoleSlug::Waiter, ['email' => 'anna@example.com']);
         $token = (string) $this->signIn('anna@example.com')->assertCreated()->json('data.token');
         $model = PersonalAccessToken::query()->sole();
-        $this->assertSame(['vouchers.redeem'], $model->abilities);
+        $this->assertSame(['vouchers.redeem', 'loyalty.stamp'], $model->abilities);
 
         // Promoted to manager; the next renewal (at most once a day) adds the selling ability.
         $user->forceFill(['role_id' => Role::query()->where('slug', RoleSlug::Manager->value)->value('id')])->save();
@@ -173,9 +173,9 @@ final class WaiterAppIssuingTest extends TestCase
         $this->bearer($token)->getJson('/api/v1/auth/me')->assertOk();
 
         // Loyalty rides along in a manager's token for the owner's switch; the person's own permission decides.
-        $this->assertSame(['vouchers.redeem', 'vouchers.sell', 'vouchers.sell_complimentary', 'vouchers.reload', 'cards.receive', 'cards.bind', 'cards.view', 'cards.manage'], $model->refresh()->abilities);
+        $this->assertSame(['vouchers.redeem', 'vouchers.sell', 'vouchers.sell_complimentary', 'vouchers.reload', 'cards.receive', 'cards.bind', 'cards.view', 'cards.manage', 'loyalty.stamp'], $model->refresh()->abilities);
         $this->assertEqualsCanonicalizing(
-            ['vouchers.redeem', 'vouchers.sell', 'vouchers.reload', 'cards.receive', 'cards.bind', 'cards.view', 'cards.manage'],
+            ['vouchers.redeem', 'vouchers.sell', 'vouchers.reload', 'cards.receive', 'cards.bind', 'cards.view', 'cards.manage', 'loyalty.stamp'],
             $this->bearer($token)->getJson('/api/v1/auth/me')->assertOk()->json('data.permissions'),
         );
     }

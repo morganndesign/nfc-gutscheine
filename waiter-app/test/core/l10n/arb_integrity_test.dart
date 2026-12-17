@@ -41,8 +41,8 @@ void main() {
     }
   });
 
-  test('key count: 482 table keys (12 §5.22) = 479 ARB + 3 OS strings', () {
-    expect(messageKeys(template).length, 479);
+  test('key count: 518 table keys (12 §5.22) = 515 ARB + 3 OS strings', () {
+    expect(messageKeys(template).length, 515);
     final Set<String> plistKeys = <String>{};
     final String strings = File(
       'ios/Runner/en.lproj/InfoPlist.strings',

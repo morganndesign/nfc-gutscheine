@@ -1547,6 +1547,171 @@ class AppLocalizationsBs extends AppLocalizations {
   String get cardsFailed => 'To nije uspjelo. Pokušajte ponovo.';
 
   @override
+  String get readyLoyalty => 'Kartica vjernosti';
+
+  @override
+  String get loyaltyScan =>
+      'Skenirajte QR kod gostove kartice vjernosti (Apple Wallet ili stranica kartice). Ako ga kamera ne čita, upišite broj kartice.';
+
+  @override
+  String get loyaltyScanAction => 'Skeniraj QR kod';
+
+  @override
+  String get loyaltyScanTitle => 'QR kod kartice vjernosti';
+
+  @override
+  String get loyaltyNumberLabel => 'Broj kartice';
+
+  @override
+  String get loyaltyNumberHelper => '8 cifara ispod QR koda';
+
+  @override
+  String get loyaltyFind => 'Pronađi karticu';
+
+  @override
+  String loyaltyCardNumber(String number) {
+    return 'Kartica $number';
+  }
+
+  @override
+  String loyaltyStampsProgress(int count, String total) {
+    return 'Pečati: $count od $total';
+  }
+
+  @override
+  String loyaltyStampsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pečata',
+      few: '$count pečata',
+      one: '$count pečat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String loyaltyPointsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bodova',
+      few: '$count boda',
+      one: '$count bod',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String loyaltyStampsGive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Dodaj $count pečata',
+      few: 'Dodaj $count pečata',
+      one: 'Dodaj $count pečat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get loyaltyStampsFewer => 'Jedan pečat manje';
+
+  @override
+  String get loyaltyStampsMore => 'Jedan pečat više';
+
+  @override
+  String get loyaltyBillLabel => 'Iznos računa';
+
+  @override
+  String loyaltyBillHelper(int n, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n bodova po $amount',
+      few: '$n boda po $amount',
+      one: '$n bod po $amount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get loyaltyPointsGive => 'Dodaj bodove';
+
+  @override
+  String get loyaltyRewards => 'Nagrade';
+
+  @override
+  String get loyaltyRedeem => 'Iskoristi';
+
+  @override
+  String get loyaltyRedeemNotYet => 'Na kartici još nema dovoljno';
+
+  @override
+  String loyaltyRedeemConfirmTitle(String reward) {
+    return 'Iskoristiti $reward?';
+  }
+
+  @override
+  String loyaltyRedeemConfirmBody(String cost) {
+    return 'Sa kartice se skida $cost. Zatim predajte nagradu gostu.';
+  }
+
+  @override
+  String loyaltyDoneEarned(String gain, String total) {
+    return 'Dodano $gain · sada $total';
+  }
+
+  @override
+  String loyaltyDoneRedeemed(String reward, String total) {
+    return '$reward iskorišteno · sada $total';
+  }
+
+  @override
+  String get loyaltyNext => 'Sljedeći gost';
+
+  @override
+  String get loyaltyProgramEnded =>
+      'Ovaj program vjernosti je završen: nema više pečata ni nagrada.';
+
+  @override
+  String get loyaltyErrorNotACard =>
+      'To nije kartica vjernosti. Skenirajte njen QR kod ili upišite broj od 8 cifara.';
+
+  @override
+  String get loyaltyErrorNotRecognized => 'Ova kartica ovdje nije poznata.';
+
+  @override
+  String get loyaltyErrorBlocked =>
+      'Ova kartica je blokirana. Molimo pozovite menadžera.';
+
+  @override
+  String get loyaltyErrorUnavailable =>
+      'Ovaj program ili nagrada više ne postoji.';
+
+  @override
+  String get loyaltyErrorNotEnough => 'Za ovu nagradu još nema dovoljno.';
+
+  @override
+  String get loyaltyErrorQrRequired =>
+      'Nagrade samo uz QR kod gosta: skenirajte ga.';
+
+  @override
+  String get loyaltyErrorAmount => 'Provjerite iznos ili broj pečata.';
+
+  @override
+  String get loyaltyErrorThrottled =>
+      'Previše nepoznatih kodova. Sačekajte nekoliko minuta.';
+
+  @override
+  String get loyaltyErrorOff =>
+      'Kartice vjernosti su isključene za ovaj restoran ili ovu prijavu.';
+
+  @override
+  String get loyaltyErrorNoAnswer =>
+      'Nema odgovora servera. Pokušajte ponovo – ništa se ne knjiži dvaput.';
+
+  @override
   String get sessionExpired => 'Sesija je istekla';
 
   @override
