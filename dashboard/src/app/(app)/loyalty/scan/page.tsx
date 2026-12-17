@@ -70,6 +70,8 @@ function ScanContent() {
   const spend = parseMoneyInput(bill)
   const points = spend !== null && card?.program?.points_per_unit ? pointsFor(spend, card.program.points_per_unit) : 0
   const busy = earn.isPending || redeem.isPending
+  // A typed card number gives stamps or points; rewards need the scanned QR (decision 2026-12-17).
+  const byNumber = /^\d{8}$/.test(code.replace(/\s+/g, ""))
 
   const book = async (count?: number) => {
     if (!card) return
@@ -205,6 +207,9 @@ function ScanContent() {
               <Card>
                 <CardContent className="space-y-2 pt-6">
                   <p className="text-sm font-medium">{t("loyalty.card.rewards")}</p>
+                  {byNumber && card.available_rewards?.length ? (
+                    <p className="text-muted-foreground text-sm">{t("loyalty.scan.rewardsNeedQr")}</p>
+                  ) : null}
                   {card.available_rewards?.length ? (
                     <ul className="divide-y rounded-xl border">
                       {card.available_rewards.map((r) => (
@@ -216,7 +221,7 @@ function ScanContent() {
                           </div>
                           <Button
                             size="sm"
-                            disabled={!r.affordable || busy}
+                            disabled={!r.affordable || busy || byNumber}
                             onClick={async () => {
                               const ok = await confirm({
                                 title: t("loyalty.scan.redeemTitle", { name: r.name }),

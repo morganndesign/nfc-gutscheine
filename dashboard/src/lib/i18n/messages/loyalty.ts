@@ -132,7 +132,7 @@ export const loyalty = defineMessages({
 
     "loyalty.scan.description": "Scan the QR on the guest's phone, then add stamps or points, or redeem a reward.",
     "loyalty.scan.codeLabel": "Card code",
-    "loyalty.scan.codePlaceholder": "Scan or paste the card code",
+    "loyalty.scan.codePlaceholder": "Scan the QR or type the card number",
     "loyalty.scan.camera": "Scan with camera",
     "loyalty.scan.find": "Find card",
     "loyalty.scan.addStamps": "Add stamps",
@@ -146,6 +146,7 @@ export const loyalty = defineMessages({
     "loyalty.scan.redeemedToast": "{name} redeemed. Hand it to the guest.",
     "loyalty.scan.next": "Next guest",
     "loyalty.scan.noRewards": "This program has no rewards yet.",
+    "loyalty.scan.rewardsNeedQr": "Found by card number: stamps and points work. To redeem a reward, scan the QR on the guest's card.",
 
     "loyalty.join.closedTitle": "Sign-up is not open",
     "loyalty.join.closedBody": "This loyalty program does not take new members at the moment.",
@@ -312,7 +313,7 @@ export const loyalty = defineMessages({
 
     "loyalty.scan.description": "Scannen Sie den QR auf dem Handy des Gastes, dann Stempel oder Punkte gutschreiben oder eine Prämie einlösen.",
     "loyalty.scan.codeLabel": "Kartencode",
-    "loyalty.scan.codePlaceholder": "Kartencode scannen oder einfügen",
+    "loyalty.scan.codePlaceholder": "QR scannen oder Kartennummer eingeben",
     "loyalty.scan.camera": "Mit Kamera scannen",
     "loyalty.scan.find": "Karte suchen",
     "loyalty.scan.addStamps": "Stempel geben",
@@ -326,6 +327,7 @@ export const loyalty = defineMessages({
     "loyalty.scan.redeemedToast": "{name} eingelöst. Bitte dem Gast geben.",
     "loyalty.scan.next": "Nächster Gast",
     "loyalty.scan.noRewards": "Dieses Programm hat noch keine Prämien.",
+    "loyalty.scan.rewardsNeedQr": "Über die Kartennummer gefunden: Stempel und Punkte gehen. Für eine Prämie den QR auf der Karte des Gastes scannen.",
 
     "loyalty.join.closedTitle": "Anmeldung nicht offen",
     "loyalty.join.closedBody": "Dieses Treueprogramm nimmt gerade keine neuen Mitglieder auf.",
@@ -492,7 +494,7 @@ export const loyalty = defineMessages({
 
     "loyalty.scan.description": "Skenirajte QR na telefonu gosta, pa dodajte pečate ili bodove, ili iskoristite nagradu.",
     "loyalty.scan.codeLabel": "Kod kartice",
-    "loyalty.scan.codePlaceholder": "Skenirajte ili zalijepite kod kartice",
+    "loyalty.scan.codePlaceholder": "Skenirajte QR ili ukucajte broj kartice",
     "loyalty.scan.camera": "Skeniraj kamerom",
     "loyalty.scan.find": "Pronađi karticu",
     "loyalty.scan.addStamps": "Dodaj pečate",
@@ -506,6 +508,7 @@ export const loyalty = defineMessages({
     "loyalty.scan.redeemedToast": "{name} iskorišteno. Dajte gostu.",
     "loyalty.scan.next": "Sljedeći gost",
     "loyalty.scan.noRewards": "Ovaj program još nema nagrada.",
+    "loyalty.scan.rewardsNeedQr": "Pronađeno po broju kartice: pečati i bodovi rade. Za nagradu skenirajte QR kod sa kartice gosta.",
 
     "loyalty.join.closedTitle": "Prijava nije otvorena",
     "loyalty.join.closedBody": "Ovaj loyalty program trenutno ne prima nove članove.",

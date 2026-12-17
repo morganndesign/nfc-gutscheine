@@ -28,7 +28,7 @@ final class LoyaltyScanController extends Controller
     public function scan(Request $request): JsonResponse
     {
         $request->validate(['code' => ['required', 'string', 'max:100']]);
-        $card = $this->ledger->scan(Actor::fromRequest($request), $request->string('code')->toString());
+        $card = $this->ledger->scan(Actor::fromRequest($request), $request->string('code')->toString(), allowNumber: true);
 
         return response()->json(['data' => LoyaltyCardResource::make($card)->resolve()]);
     }
