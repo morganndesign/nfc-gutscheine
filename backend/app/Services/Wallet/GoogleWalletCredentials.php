@@ -34,7 +34,11 @@ final class GoogleWalletCredentials
         return $this->account()['client_email'];
     }
 
-    /** A JWT signed with the service account's key. @param  array<string, mixed>  $claims */
+    /**
+     * A JWT signed with the service account's key.
+     *
+     * @param  array<string, mixed>  $claims
+     */
     public function jwt(array $claims): string
     {
         $segments = [
