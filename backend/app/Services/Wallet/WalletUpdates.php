@@ -27,6 +27,32 @@ final class WalletUpdates
         }
     }
 
+    /**
+     * Cards that got a new message from the restaurant (a bulk update: their updated_at is already new). Apple shows
+     * it through the pass field's changeMessage, Google through a message with a notification.
+     *
+     * @param  list<string>  $cardIds
+     */
+    public static function messageSent(array $cardIds): void
+    {
+        if ($cardIds === []) {
+            return;
+        }
+        if (app(AppleWalletCredentials::class)->configured()) {
+            foreach (array_chunk($cardIds, 200) as $chunk) {
+                PushAppleWalletUpdate::dispatch($chunk)->afterCommit();
+            }
+        }
+        if (app(GoogleWalletCredentials::class)->configured()) {
+            /** @var list<string> $google */
+            $google = LoyaltyCard::query()->withoutGlobalScopes()->whereIn('id', $cardIds)->whereNotNull('google_wallet_at')
+                ->pluck('id')->map(static fn (mixed $id): string => (string) $id)->values()->all();
+            foreach (array_chunk($google, 200) as $chunk) {
+                UpdateGoogleWalletObjects::dispatch($chunk, null, true)->afterCommit();
+            }
+        }
+    }
+
     public static function programChanged(string $programId): void
     {
         if (app(AppleWalletCredentials::class)->configured()) {

@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/common/page-header"
 import { QueryError } from "@/components/common/query-error"
 import { RequirePermission } from "@/components/layout/auth-guard"
 import { ProgramForm } from "@/components/loyalty/program-form"
+import { ProgramAutomation, ProgramMessages } from "@/components/loyalty/program-messages"
 import { loyaltyAmount } from "@/components/loyalty/units"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -240,7 +241,9 @@ function ProgramContent({ id }: { id: string }) {
       ) : (
         <JoinCard program={program} />
       )}
+      {manage && program.status === "active" ? <ProgramMessages program={program} /> : null}
       <Rewards program={program} manage={manage} />
+      {manage && program.status === "active" ? <ProgramAutomation key={`auto-${program.id}`} program={program} /> : null}
       {manage && program.status === "active" ? <ProgramForm key={program.id} program={program} /> : null}
     </div>
   )

@@ -170,4 +170,24 @@ final class GoogleWalletTest extends TestCase
             && str_contains($r->url(), '/loyaltyClass/'.rawurlencode(self::ISSUER.'.program-'.$card->program_id))
             && $r['programName'] === 'Coffee club');
     }
+
+    public function test_a_message_from_the_restaurant_reaches_google_wallet_with_a_notification(): void
+    {
+        $this->configureGoogle();
+        Http::fake([
+            'oauth2.googleapis.com/*' => Http::response(['access_token' => 'ya29.test', 'expires_in' => 3600]),
+            'walletobjects.googleapis.com/*' => Http::response(['id' => 'x']),
+        ]);
+        ['token' => $token, 'card' => $card] = $this->memberCard();
+        $this->postJson('/api/v1/loyalty-card/google-wallet', ['token' => $token])->assertOk();
+
+        $this->postJson("/api/v1/loyalty/programs/{$card->program_id}/messages", ['body' => 'Heute: Kuchen zum Kaffee gratis!', 'audience' => 'all'])->assertCreated();
+
+        $object = 'https://walletobjects.googleapis.com/walletobjects/v1/loyaltyObject/'.rawurlencode(self::ISSUER.'.card-'.$card->id);
+        Http::assertSent(static fn (HttpRequest $r): bool => $r->method() === 'PUT' && $r->url() === $object
+            && $r['textModulesData'][0] === ['id' => 'message', 'header' => 'Neuigkeiten', 'body' => 'Heute: Kuchen zum Kaffee gratis!']);
+        Http::assertSent(static fn (HttpRequest $r): bool => $r->method() === 'POST' && $r->url() === $object.'/addMessage'
+            && $r['message']['body'] === 'Heute: Kuchen zum Kaffee gratis!'
+            && $r['message']['messageType'] === 'TEXT_AND_NOTIFY');
+    }
 }

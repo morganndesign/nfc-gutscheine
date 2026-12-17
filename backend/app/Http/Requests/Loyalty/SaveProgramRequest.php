@@ -36,6 +36,11 @@ final class SaveProgramRequest extends ApiRequest
             'ask_phone' => ['sometimes', 'boolean'],
             'ask_birthday' => ['sometimes', 'boolean'],
             'terms' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'birthday_message' => ['sometimes', 'nullable', 'string', 'max:300'],
+            // The restaurant on the pass: the iPhone offers the card on the lock screen nearby. Both or neither.
+            'location_lat' => ['required_with:location_lng', 'nullable', 'numeric', 'between:-90,90'],
+            'location_lng' => ['required_with:location_lat', 'nullable', 'numeric', 'between:-180,180'],
+            'location_text' => ['sometimes', 'nullable', 'string', 'max:120'],
             'rewards' => $creating ? ['sometimes', 'array', 'max:20'] : ['prohibited'],
             'rewards.*.name' => ['required', 'string', 'max:120'],
             'rewards.*.description' => ['sometimes', 'nullable', 'string', 'max:500'],

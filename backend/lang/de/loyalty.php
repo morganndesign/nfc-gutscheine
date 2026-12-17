@@ -25,5 +25,8 @@ return [
         'how' => 'Zeigen Sie den QR-Code beim Bezahlen. Stempel, Punkte und Prämien erscheinen hier von selbst.',
         'terms' => 'Teilnahmebedingungen',
         'number' => 'Kartennummer',
+        'news' => 'Neuigkeiten',
+        'no_news' => 'Hier erscheinen unsere Nachrichten und Angebote.',
+        'nearby' => 'Sie sind in der Nähe von :name. Zeigen Sie Ihre Karte an der Kasse.',
     ],
 ];

@@ -25,5 +25,8 @@ return [
         'how' => 'Pokažite QR kod kad plaćate. Pečati, bodovi i nagrade se ovdje pojave sami.',
         'terms' => 'Uslovi',
         'number' => 'Broj kartice',
+        'news' => 'Novosti',
+        'no_news' => 'Ovdje ćete vidjeti naše poruke i ponude.',
+        'nearby' => 'Blizu ste: :name. Pokažite karticu na kasi.',
     ],
 ];

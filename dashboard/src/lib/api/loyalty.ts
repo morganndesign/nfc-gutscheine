@@ -3,7 +3,17 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/api/client"
 import { keys } from "@/lib/api/query-keys"
-import type { LoyaltyCard, LoyaltyEvent, LoyaltyProgram, LoyaltyProgramType, LoyaltyReward, Paginated } from "@/lib/api/types"
+import type {
+  LoyaltyCard,
+  LoyaltyEvent,
+  LoyaltyMessage,
+  LoyaltyMessageAudience,
+  LoyaltyMessages,
+  LoyaltyProgram,
+  LoyaltyProgramType,
+  LoyaltyReward,
+  Paginated,
+} from "@/lib/api/types"
 
 /** Loyalty (decision 2026-12-16): programs, member cards and the till. */
 
@@ -19,6 +29,10 @@ export interface ProgramInput {
   ask_phone?: boolean
   ask_birthday?: boolean
   terms?: string | null
+  birthday_message?: string | null
+  location_lat?: number | null
+  location_lng?: number | null
+  location_text?: string | null
   rewards?: { name: string; description?: string | null; cost: number }[]
 }
 
@@ -155,5 +169,23 @@ export function useRedeemReward() {
     mutationFn: ({ code, rewardId, idempotencyKey }: { code: string; rewardId: string; idempotencyKey: string }) =>
       api<LoyaltyResult>("/loyalty/redeem", { method: "POST", body: { code, reward_id: rewardId }, idempotencyKey }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: keys.loyaltyCards }),
+  })
+}
+
+/** Messages to the members of a program (on their Wallet pass), with how many each audience reaches. */
+export function useLoyaltyMessages(programId: string) {
+  return useQuery({
+    queryKey: [...keys.loyaltyPrograms, programId, "messages"],
+    queryFn: () => api<LoyaltyMessages>(`/loyalty/programs/${programId}/messages`),
+    enabled: programId !== "",
+  })
+}
+
+export function useSendLoyaltyMessage() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ programId, body, audience }: { programId: string; body: string; audience: LoyaltyMessageAudience }) =>
+      api<{ data: LoyaltyMessage }>(`/loyalty/programs/${programId}/messages`, { method: "POST", body: { body, audience } }),
+    onSuccess: (_r, v) => void qc.invalidateQueries({ queryKey: [...keys.loyaltyPrograms, v.programId, "messages"] }),
   })
 }

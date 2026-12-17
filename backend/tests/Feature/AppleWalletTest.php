@@ -221,4 +221,128 @@ final class AppleWalletTest extends TestCase
         $json = json_decode($this->unzip((string) $pass->getContent())['pass.json'], true, 512, JSON_THROW_ON_ERROR);
         $this->assertTrue($json['voided']);
     }
+
+    /** @return array<string, mixed> */
+    private function passJson(LoyaltyCard $card): array
+    {
+        $pass = $this->get('/api/v1/wallet/v1/passes/'.self::PASS_TYPE."/{$card->id}", $this->wallet($card))->assertOk();
+
+        return json_decode($this->unzip((string) $pass->getContent())['pass.json'], true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    public function test_the_pass_always_has_a_message_field_so_the_first_message_notifies(): void
+    {
+        $this->configureApple();
+        ['card' => $card] = $this->memberCard();
+
+        $field = $this->passJson($card)['storeCard']['backFields'][0];
+        $this->assertSame('message', $field['key']);
+        $this->assertSame('%@', $field['changeMessage']);
+        $this->assertNotSame('', $field['value']);
+    }
+
+    public function test_the_owner_sends_a_message_that_lands_on_the_pass_with_a_push(): void
+    {
+        $this->configureApple();
+        Http::fake(['api.push.apple.com/*' => Http::response('', 200)]);
+        ['token' => $token, 'card' => $card] = $this->memberCard();
+        $this->postJson('/api/v1/wallet/v1/devices/dev1/registrations/'.self::PASS_TYPE."/{$card->id}", ['pushToken' => 'abc123'], $this->wallet($card))->assertCreated();
+        $list = '/api/v1/wallet/v1/devices/dev1/registrations/'.self::PASS_TYPE;
+        $tag = (string) $this->getJson($list)->json('lastUpdated');
+
+        $messages = "/api/v1/loyalty/programs/{$card->program_id}/messages";
+        $this->getJson($messages)->assertOk()
+            ->assertJsonPath('data', [])
+            ->assertJsonPath('reach.all.members', 1)
+            ->assertJsonPath('reach.all.wallet', 1)
+            ->assertJsonPath('reach.reward_ready.members', 0);
+
+        $this->travel(2)->seconds();
+        $this->postJson($messages, ['body' => 'Dieses Wochenende: zweiter Kaffee gratis!', 'audience' => 'all'])->assertCreated()
+            ->assertJsonPath('data.recipients', 1)
+            ->assertJsonPath('data.wallet_devices', 1);
+
+        Http::assertSent(static fn (HttpRequest $request): bool => $request->url() === 'https://api.push.apple.com/3/device/abc123');
+        $this->getJson($list.'?passesUpdatedSince='.$tag)->assertOk()->assertJsonPath('serialNumbers', [$card->id]);
+        $this->assertSame('Dieses Wochenende: zweiter Kaffee gratis!', $this->passJson($card)['storeCard']['backFields'][0]['value']);
+        $this->postJson('/api/v1/loyalty-card', ['token' => $token])->assertOk()->assertJsonPath('data.card.message', 'Dieses Wochenende: zweiter Kaffee gratis!');
+        $this->getJson($messages)->assertOk()->assertJsonPath('data.0.body', 'Dieses Wochenende: zweiter Kaffee gratis!');
+    }
+
+    public function test_messages_are_checked_limited_and_only_for_managers(): void
+    {
+        ['restaurant' => $restaurant, 'card' => $card] = $this->memberCard();
+        $messages = "/api/v1/loyalty/programs/{$card->program_id}/messages";
+
+        $this->postJson($messages, ['body' => 'Hallo', 'audience' => 'everyone'])->assertUnprocessable();
+        $this->postJson($messages, ['body' => '', 'audience' => 'all'])->assertUnprocessable();
+        for ($i = 0; $i < 10; $i++) {
+            $this->postJson($messages, ['body' => "Nachricht {$i}", 'audience' => 'all'])->assertCreated();
+        }
+        $this->postJson($messages, ['body' => 'Eine zu viel', 'audience' => 'all'])->assertStatus(429);
+
+        $this->actingAsStaff($restaurant, RoleSlug::Waiter);
+        $this->getJson($messages)->assertForbidden();
+        $this->postJson($messages, ['body' => 'Hallo', 'audience' => 'all'])->assertForbidden();
+    }
+
+    public function test_audiences_pick_inactive_members_and_members_with_a_reward_ready(): void
+    {
+        ['restaurant' => $restaurant, 'qr' => $qr, 'card' => $card] = $this->memberCard();
+        $messages = "/api/v1/loyalty/programs/{$card->program_id}/messages";
+        $this->getJson($messages)->assertJsonPath('reach.inactive.members', 0)->assertJsonPath('reach.reward_ready.members', 0);
+
+        $this->actingAsStaff($restaurant, RoleSlug::Waiter);
+        $this->withHeaders(['Idempotency-Key' => (string) Str::uuid()])->postJson('/api/v1/loyalty/earn', ['code' => $qr, 'count' => 5])->assertOk();
+        $this->actingAsStaff($restaurant, RoleSlug::Owner);
+        $this->getJson($messages)->assertJsonPath('reach.reward_ready.members', 1)->assertJsonPath('reach.inactive.members', 0);
+
+        $this->travel(31)->days();
+        $this->getJson($messages)->assertJsonPath('reach.inactive.members', 1);
+        $this->postJson($messages, ['body' => 'Wir vermissen Sie!', 'audience' => 'inactive'])->assertCreated()->assertJsonPath('data.recipients', 1);
+        $this->assertSame('Wir vermissen Sie!', $card->refresh()->message);
+    }
+
+    public function test_birthday_greeting_goes_out_once_on_the_birthday(): void
+    {
+        $restaurant = $this->restaurant();
+        SystemSetting::query()->where('key', 'modules.loyalty')->firstOrFail()->forceFill(['value' => true])->save();
+        $restaurant->settings()->firstOrFail()->forceFill(['module_loyalty' => true])->save();
+        $this->actingAsStaff($restaurant, RoleSlug::Owner);
+        $program = $this->postJson('/api/v1/loyalty/programs', ['type' => 'stamps', 'name' => 'Kaffeekarte', 'stamps_required' => 5, 'ask_birthday' => true])->assertCreated();
+        $this->patchJson('/api/v1/loyalty/programs/'.$program->json('data.id'), ['birthday_message' => 'Alles Gute {name}! Der Kaffee geht heute auf uns.'])
+            ->assertOk()->assertJsonPath('data.birthday_message', 'Alles Gute {name}! Der Kaffee geht heute auf uns.');
+        $code = (string) $program->json('data.join_code');
+        $this->postJson("/api/v1/loyalty-join/{$code}", ['first_name' => 'Ana', 'email' => 'ana@example.com', 'birthday' => '1990-06-15', 'accept_terms' => true])->assertCreated();
+        $this->postJson("/api/v1/loyalty-join/{$code}", ['first_name' => 'Ben', 'email' => 'ben@example.com', 'birthday' => '1991-03-02', 'accept_terms' => true])->assertCreated();
+
+        $this->travelTo(now()->setDate((int) now()->format('Y') + 1, 6, 15)->setTime(10, 5));
+        $this->artisan('loyalty:birthday-greetings')->assertSuccessful();
+        $cards = LoyaltyCard::query()->withoutGlobalScopes()->get()->keyBy(static fn (LoyaltyCard $c): string => $c->birthday?->format('m-d') ?? '');
+        $this->assertSame('Alles Gute Ana! Der Kaffee geht heute auf uns.', $cards['06-15']->message);
+        $this->assertNull($cards['03-02']->message);
+
+        // Once a year: a second run the same day changes nothing.
+        $this->artisan('loyalty:birthday-greetings')->expectsOutputToContain('Sent 0')->assertSuccessful();
+        $this->getJson('/api/v1/loyalty/programs/'.$program->json('data.id').'/messages')->assertOk()
+            ->assertJsonPath('data.0.kind', 'birthday')->assertJsonPath('data.0.recipients', 1)->assertJsonCount(1, 'data');
+    }
+
+    public function test_the_restaurant_location_is_on_the_pass(): void
+    {
+        $this->configureApple();
+        ['card' => $card] = $this->memberCard();
+        $this->assertArrayNotHasKey('locations', $this->passJson($card));
+
+        $this->patchJson("/api/v1/loyalty/programs/{$card->program_id}", ['location_lat' => 48.2082])->assertUnprocessable();
+        $this->patchJson("/api/v1/loyalty/programs/{$card->program_id}", ['location_lat' => 48.20821234, 'location_lng' => 16.3738, 'location_text' => 'Lust auf Kaffee?'])
+            ->assertOk()->assertJsonPath('data.location_lat', 48.208212);
+        $location = $this->passJson($card)['locations'][0];
+        $this->assertSame(48.208212, $location['latitude']);
+        $this->assertSame(16.3738, $location['longitude']);
+        $this->assertSame('Lust auf Kaffee?', $location['relevantText']);
+
+        $this->patchJson("/api/v1/loyalty/programs/{$card->program_id}", ['location_lat' => null, 'location_lng' => null])->assertOk()->assertJsonPath('data.location_text', null);
+        $this->assertArrayNotHasKey('locations', $this->passJson($card));
+    }
 }

@@ -118,6 +118,8 @@ final class LoyaltyJoinController extends Controller
                 'qr' => $card->qr_secret,
                 'qr_svg' => app(QrCodeService::class)->svg($card->qr_secret, 280),
                 'first_name' => $card->customer()->withoutGlobalScopes()->value('first_name'),
+                'message' => $card->message,
+                'message_at' => $card->message_at?->toIso8601String(),
             ],
             'wallet' => ['apple' => app(AppleWalletCredentials::class)->configured(), 'google' => app(GoogleWalletCredentials::class)->configured()],
         ]])->header('Cache-Control', 'no-store');

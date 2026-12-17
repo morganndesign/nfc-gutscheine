@@ -31,7 +31,12 @@ final class UpdateGoogleWalletObjects implements ShouldQueue
     public int $backoff = 30;
 
     /** @param  list<string>  $cardIds */
-    public function __construct(public readonly array $cardIds, public readonly ?string $programId = null) {}
+    public function __construct(
+        public readonly array $cardIds,
+        public readonly ?string $programId = null,
+        // A new message from the restaurant: also shown as a notification on the phone (Google allows a few a day).
+        public readonly bool $notify = false,
+    ) {}
 
     public function handle(GoogleWalletCredentials $credentials, GoogleWalletPassBuilder $builder): void
     {
@@ -53,20 +58,41 @@ final class UpdateGoogleWalletObjects implements ShouldQueue
         $cards = LoyaltyCard::query()->withoutGlobalScopes()->whereIn('id', $this->cardIds)->whereNotNull('google_wallet_at')->get();
         foreach ($cards as $card) {
             $object = $builder->loyaltyObject($card);
-            $this->put($token, "{$api}/loyaltyObject/".rawurlencode((string) $object['id']), $object);
+            $url = "{$api}/loyaltyObject/".rawurlencode((string) $object['id']);
+            if ($this->put($token, $url, $object) && $this->notify && $card->message !== null && $card->message !== '') {
+                $this->notify($token, $url, $builder->message($card));
+            }
         }
     }
 
-    /** @param  array<string, mixed>  $body */
-    private function put(string $token, string $url, array $body): void
+    /** @param  array<string, mixed>  $message */
+    private function notify(string $token, string $objectUrl, array $message): void
+    {
+        $response = Http::withToken($token)->acceptJson()->timeout(15)->post("{$objectUrl}/addMessage", ['message' => $message]);
+        if (! $response->successful()) {
+            // Over Google's notification limit the message still shows on the card (object update above).
+            Log::warning('Google Wallet message failed', ['status' => $response->status(), 'reason' => substr($response->body(), 0, 300)]);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $body
+     * @return bool Whether Google has the object now (false: unknown to Google or failed)
+     */
+    private function put(string $token, string $url, array $body): bool
     {
         $response = Http::withToken($token)->acceptJson()->timeout(15)->put($url, $body);
-        if ($response->status() === 404 || $response->successful()) {
-            return;
+        if ($response->successful()) {
+            return true;
+        }
+        if ($response->status() === 404) {
+            return false;
         }
         Log::warning('Google Wallet update failed', ['status' => $response->status(), 'reason' => substr($response->body(), 0, 300)]);
         if ($response->serverError() || $response->status() === 429) {
             $response->throw();
         }
+
+        return false;
     }
 }

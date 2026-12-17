@@ -111,6 +111,9 @@ final class GoogleWalletPassBuilder
                 'contentDescription' => self::description($card->balance.' / '.$required.' '.$unit),
             ];
         }
+        if ($card->message !== null && $card->message !== '') {
+            $object['textModulesData'][] = ['id' => 'message', 'header' => $t('news'), 'body' => self::limit($card->message, 1000)];
+        }
         if ($rewards->isNotEmpty()) {
             $object['textModulesData'][] = [
                 'id' => 'rewards',
@@ -127,6 +130,23 @@ final class GoogleWalletPassBuilder
         }
 
         return $object;
+    }
+
+    /**
+     * The card's latest message as a Google Wallet message with a phone notification (addMessage).
+     *
+     * @return array<string, mixed>
+     */
+    public function message(LoyaltyCard $card): array
+    {
+        [, $restaurant] = $this->context($card);
+
+        return [
+            'id' => 'msg-'.($card->message_at?->getTimestamp() ?? time()),
+            'header' => self::limit($restaurant->name, 100),
+            'body' => self::limit((string) $card->message, 500),
+            'messageType' => 'TEXT_AND_NOTIFY',
+        ];
     }
 
     /** @return array{0: LoyaltyProgram, 1: Restaurant} */

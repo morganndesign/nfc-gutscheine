@@ -25,5 +25,8 @@ return [
         'how' => 'Show the QR code when you pay. Stamps, points and rewards appear here by themselves.',
         'terms' => 'Terms',
         'number' => 'Card number',
+        'news' => 'News',
+        'no_news' => 'Our messages and offers appear here.',
+        'nearby' => 'You are near :name. Show your card at the till.',
     ],
 ];
