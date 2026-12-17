@@ -72,6 +72,16 @@ return [
             'wwdr_url' => 'https://www.apple.com/certificateauthority/AppleWWDRCAG4.cer',
             'apns_host' => env('APPLE_APNS_HOST', 'https://api.push.apple.com'),
         ],
+        // Google Wallet for loyalty cards. Both empty = no "Add to Google Wallet" button. The issuer id is shown in
+        // the Google Pay & Wallet Console; the service account is the JSON key of a Google Cloud service account
+        // that the console lists as a user (Developer), raw or base64-encoded. Server environment only, never Git.
+        'google' => [
+            'issuer_id' => env('GOOGLE_WALLET_ISSUER_ID', ''),
+            'service_account' => env('GOOGLE_WALLET_SERVICE_ACCOUNT', ''),
+            'api' => env('GOOGLE_WALLET_API', 'https://walletobjects.googleapis.com/walletobjects/v1'),
+            'token_url' => 'https://oauth2.googleapis.com/token',
+            'save_url' => 'https://pay.google.com/gp/v/save/',
+        ],
     ],
 
     'security' => [

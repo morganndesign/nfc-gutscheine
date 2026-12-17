@@ -119,6 +119,27 @@ final class WalletImages
         return self::png($canvas);
     }
 
+    /**
+     * A square program logo for Google Wallet (shown in a circle): the restaurant's logo on white, or the stamp icon
+     * in the card colour when there is none.
+     */
+    public static function squareLogo(string $color, ?string $png, int $size): string
+    {
+        $source = $png === null ? false : @imagecreatefromstring($png);
+        if (! $source instanceof GdImage) {
+            return self::icon($color, $size);
+        }
+        $canvas = self::canvas($size, $size, '#FFFFFF');
+        [$sw, $sh] = [imagesx($source), imagesy($source)];
+        // The circle crop keeps about the middle 70 %.
+        $scale = min($size * 0.66 / $sw, $size * 0.66 / $sh);
+        $w = max(1, (int) round($sw * $scale));
+        $h = max(1, (int) round($sh * $scale));
+        imagecopyresampled($canvas, $source, intdiv($size - $w, 2), intdiv($size - $h, 2), 0, 0, $w, $h, $sw, $sh);
+
+        return self::png($canvas);
+    }
+
     private static function canvas(int $w, int $h, string $color): GdImage
     {
         $image = self::blank($w, $h);

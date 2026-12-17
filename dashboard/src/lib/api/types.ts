@@ -786,5 +786,5 @@ export interface PublicLoyaltyCard {
     message_at: string | null
   }
   /** Which Wallet passes the server can issue (none until its Apple certificate is set). */
-  wallet: { apple: boolean }
+  wallet: { apple: boolean; google: boolean }
 }

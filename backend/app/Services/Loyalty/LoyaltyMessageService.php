@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Messages to loyalty members (Faza 3). A message is written onto each member's card; the Wallet pass shows the
  * latest one on its back with a lock-screen notification (Apple's changeMessage), and the guest's card page shows
- * it too. Sending pushes the passes like any other change. Google Wallet can read the same card fields.
+ * it too. Google Wallet gets the same text as a message with a notification.
  */
 final class LoyaltyMessageService
 {
@@ -49,7 +49,7 @@ final class LoyaltyMessageService
 
         return [
             'members' => (clone $cards)->count(),
-            'wallet' => WalletRegistration::query()->whereIn('card_id', (clone $cards)->select('id'))->distinct()->count('card_id'),
+            'wallet' => $this->inWallet(clone $cards),
         ];
     }
 
@@ -76,7 +76,7 @@ final class LoyaltyMessageService
                 LoyaltyCard::query()->withoutGlobalScopes()->whereIn('id', $chunk)
                     ->update(['message' => $body, 'message_at' => $now, 'updated_at' => $now]);
             }
-            $devices = $ids === [] ? 0 : WalletRegistration::query()->whereIn('card_id', $ids)->distinct()->count('card_id');
+            $devices = $this->inWallet(LoyaltyCard::query()->withoutGlobalScopes()->whereIn('id', $ids));
 
             $message = new LoyaltyMessage;
             $message->forceFill([
@@ -91,7 +91,7 @@ final class LoyaltyMessageService
             ])->save();
 
             $this->audit->log('loyalty.message_sent', $actor, $message, null, $message->only(['program_id', 'audience', 'recipients']));
-            WalletUpdates::cardsChanged($ids);
+            WalletUpdates::messageSent($ids);
 
             return $message;
         });
@@ -158,14 +158,27 @@ final class LoyaltyMessageService
                     'audience' => 'birthday',
                     'body' => (string) $program->birthday_message,
                     'recipients' => count($ids),
-                    'wallet_devices' => WalletRegistration::query()->whereIn('card_id', $ids)->distinct()->count('card_id'),
+                    'wallet_devices' => $this->inWallet(LoyaltyCard::query()->withoutGlobalScopes()->whereIn('id', $ids)),
                 ])->save();
-                WalletUpdates::cardsChanged($ids);
+                WalletUpdates::messageSent($ids);
             });
             $greeted += count($ids);
         }
 
         return $greeted;
+    }
+
+    /**
+     * How many of these cards are in Apple Wallet (a registered iPhone) or Google Wallet.
+     *
+     * @param  Builder<LoyaltyCard>  $cards
+     */
+    private function inWallet(Builder $cards): int
+    {
+        return $cards->where(static fn (Builder $q) => $q
+            ->whereNotNull('google_wallet_at')
+            ->orWhereIn('id', WalletRegistration::query()->select('card_id')))
+            ->count();
     }
 
     /** @return Builder<LoyaltyCard> */
