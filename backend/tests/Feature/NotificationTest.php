@@ -46,8 +46,10 @@ final class NotificationTest extends TestCase
             $this->assertStringContainsString('Datum: '.Carbon::now('Europe/Vienna')->format('d.m.Y'), $mail->textBody);
             $this->assertStringContainsString('Zahlungsart: Bar', $mail->textBody);
             // Nothing that proves or spends the voucher: no voucher number, link, QR payload or token.
+            // Without the receipt's date: a random number ending in e.g. "2026" would match the year (seen in CI).
+            $content = str_replace(Carbon::now('Europe/Vienna')->format('d.m.Y'), '', $mail->htmlBody.$mail->textBody.$mail->subjectLine);
             foreach ([$voucher->voucher_number, substr($voucher->voucher_number, -4), 'http', 'GCPV1', substr($qr, 6, 12)] as $forbidden) {
-                $this->assertStringNotContainsString($forbidden, $mail->htmlBody.$mail->textBody.$mail->subjectLine);
+                $this->assertStringNotContainsString($forbidden, $content);
             }
 
             // The voucher itself travels only as the PDF attachment (decision 2026-10-04), never in the text.
