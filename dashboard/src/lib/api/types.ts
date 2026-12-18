@@ -670,6 +670,8 @@ export interface LoyaltyReward {
   /** Stamps or points the reward takes off the card. */
   cost: number
   active: boolean
+  /** False for the program's first reward, which always stays (only on a program's rewards list). */
+  removable?: boolean
 }
 
 export interface LoyaltyProgram {

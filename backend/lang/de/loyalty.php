@@ -38,4 +38,5 @@ return [
         'privacy' => 'Datenschutz',
         'privacy_link' => 'Datenschutzerklärung',
     ],
+    'first_reward_stays' => 'Die erste Prämie eines Programms bleibt bestehen: Sie können sie ändern, aber nicht löschen.',
 ];

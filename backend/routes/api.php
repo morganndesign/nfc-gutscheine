@@ -237,6 +237,7 @@ Route::prefix('v1')->group(function (): void {
                 Route::get('programs/{program}/messages', [LoyaltyMessageController::class, 'index'])->whereUuid('program')->middleware('can:loyalty.manage');
                 Route::post('programs/{program}/messages', [LoyaltyMessageController::class, 'store'])->whereUuid('program')->middleware(['can:loyalty.manage', 'throttle:voucher-operation']);
                 Route::patch('rewards/{reward}', [LoyaltyProgramController::class, 'updateReward'])->whereUuid('reward')->middleware('can:loyalty.manage');
+                Route::delete('rewards/{reward}', [LoyaltyProgramController::class, 'destroyReward'])->whereUuid('reward')->middleware('can:loyalty.manage');
 
                 Route::get('cards', [LoyaltyCardController::class, 'index'])->middleware('can:loyalty.view');
                 Route::post('cards', [LoyaltyCardController::class, 'store'])->middleware(['can:loyalty.manage', 'throttle:voucher-operation']);

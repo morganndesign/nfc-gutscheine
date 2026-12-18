@@ -48,8 +48,10 @@ class LoyaltyReward extends Model
     protected static function booted(): void
     {
         // The rewards are on the back of every pass of the program.
-        static::saved(static function (LoyaltyReward $reward): void {
+        $changed = static function (LoyaltyReward $reward): void {
             WalletUpdates::programChanged((string) $reward->program_id);
-        });
+        };
+        static::saved($changed);
+        static::deleted($changed);
     }
 }

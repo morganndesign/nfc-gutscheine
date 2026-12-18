@@ -12,6 +12,7 @@ use App\Services\Audit\AuditLogger;
 use App\Support\Actor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * A restaurant's loyalty programs and their rewards. The type of a program never changes once it exists (stamps
@@ -118,6 +119,31 @@ final class LoyaltyProgramService
         }
 
         return $reward;
+    }
+
+    /**
+     * Removes a reward the owner added by mistake or no longer offers. The program's first reward stays, so a program
+     * always has one (person's decision 2026-12-18: "the first stays valid, the others can be deleted"). Past
+     * redemptions keep the reward's name on their event, so the history reads the same after a delete.
+     */
+    public function deleteReward(Actor $actor, LoyaltyReward $reward): void
+    {
+        if ($reward->getKey() === self::firstRewardId((string) $reward->program_id)) {
+            throw ValidationException::withMessages(['reward' => __('loyalty.first_reward_stays')]);
+        }
+
+        $old = $reward->only(['program_id', 'name', 'cost', 'active']);
+        $reward->delete();
+        $this->audit->log('loyalty.reward_deleted', $actor, $reward, $old, null);
+    }
+
+    /** The reward a program was created with (oldest; UUIDv7 ids break a tie within the same second). */
+    public static function firstRewardId(string $programId): ?string
+    {
+        $id = LoyaltyReward::query()->withoutGlobalScopes()->where('program_id', $programId)
+            ->orderBy('created_at')->orderBy('id')->value('id');
+
+        return $id === null ? null : (string) $id;
     }
 
     /** The fields of the other type stay empty, so a program is never half stamps, half points. */
