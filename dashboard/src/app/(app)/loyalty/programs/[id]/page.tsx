@@ -2,7 +2,7 @@
 
 import { use, useEffect, useState } from "react"
 import Link from "next/link"
-import { Archive, ArrowLeft, Download, ExternalLink, Loader2, Pencil, Plus } from "lucide-react"
+import { Archive, ArrowLeft, Download, ExternalLink, Loader2, Pencil, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { useConfirm } from "@/components/common/confirm"
 import { CopyButton } from "@/components/common/copy-button"
@@ -22,7 +22,7 @@ import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { errorMessage } from "@/lib/api/client"
-import { useArchiveProgram, useLoyaltyProgram, useSaveReward } from "@/lib/api/loyalty"
+import { useArchiveProgram, useDeleteReward, useLoyaltyProgram, useSaveReward } from "@/lib/api/loyalty"
 import type { LoyaltyProgram, LoyaltyReward } from "@/lib/api/types"
 import { useAuth } from "@/lib/auth"
 import { useT } from "@/lib/i18n"
@@ -115,7 +115,25 @@ function Rewards({ program, manage }: { program: LoyaltyProgram; manage: boolean
   const t = useT()
   const [editing, setEditing] = useState<LoyaltyReward | null>(null)
   const [open, setOpen] = useState(false)
+  const confirm = useConfirm()
+  const remove = useDeleteReward()
   const editable = manage && program.status === "active"
+
+  async function onDelete(reward: LoyaltyReward) {
+    const ok = await confirm({
+      title: t("loyalty.program.deleteRewardTitle", { name: reward.name }),
+      description: t("loyalty.program.deleteRewardBody"),
+      confirmLabel: t("common.delete"),
+      destructive: true,
+    })
+    if (!ok) return
+    try {
+      await remove.mutateAsync(reward.id)
+      toast.success(t("loyalty.program.rewardDeleted"))
+    } catch (err) {
+      toast.error(errorMessage(err))
+    }
+  }
 
   return (
     <Card>
@@ -136,6 +154,17 @@ function Rewards({ program, manage }: { program: LoyaltyProgram; manage: boolean
                 {editable ? (
                   <Button variant="ghost" size="icon" aria-label={t("loyalty.program.editReward")} onClick={() => (setEditing(r), setOpen(true))}>
                     <Pencil />
+                  </Button>
+                ) : null}
+                {editable && r.removable ? (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t("loyalty.program.deleteReward")}
+                    disabled={remove.isPending}
+                    onClick={() => void onDelete(r)}
+                  >
+                    <Trash2 />
                   </Button>
                 ) : null}
               </li>

@@ -11,6 +11,7 @@ use App\Models\Customer;
 use App\Models\Device;
 use App\Models\LoyaltyCard;
 use App\Models\LoyaltyProgram;
+use App\Models\LoyaltyReward;
 use App\Models\PartnerConnection;
 use App\Models\PartnerLinkCode;
 use App\Models\Restaurant;
@@ -313,6 +314,7 @@ final class SecuritySweepTest extends TestCase
             'code' => PartnerLinkCode::query()->withoutGlobalScopes()->findOrFail($records['code'])->expires_at->toIso8601String(),
             'program' => LoyaltyProgram::query()->withoutGlobalScopes()->findOrFail($records['program'])->only(['name', 'status', 'logo_version']),
             'loyaltyCard' => LoyaltyCard::query()->withoutGlobalScopes()->findOrFail($records['loyaltyCard'])->only(['balance', 'status']),
+            'reward' => LoyaltyReward::query()->withoutGlobalScopes()->whereKey($records['reward'])->exists(),
         ];
     }
 

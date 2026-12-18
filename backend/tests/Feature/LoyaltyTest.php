@@ -93,6 +93,43 @@ final class LoyaltyTest extends TestCase
             ->assertOk()->assertJsonPath('data.name', 'Kaffeekarte')->assertJsonPath('data.stamps_required', 8);
     }
 
+    public function test_extra_rewards_can_be_deleted_but_the_first_stays(): void
+    {
+        $restaurant = $this->restaurant();
+        $this->enableLoyalty($restaurant);
+        $this->actingAsStaff($restaurant, RoleSlug::Owner);
+        // The first reward is the one the program was created with, not the cheapest.
+        $program = $this->createProgram(['stamps_required' => 3, 'rewards' => [['name' => 'Free coffee', 'cost' => 3]]])->json('data');
+        $extra = $this->postJson("/api/v1/loyalty/programs/{$program['id']}/rewards", ['name' => 'Cookie', 'cost' => 2])
+            ->assertCreated()->json('data.id');
+        $first = $program['rewards'][0]['id'];
+
+        $rewards = collect($this->getJson("/api/v1/loyalty/programs/{$program['id']}")->assertOk()->json('data.rewards'))->keyBy('id');
+        $this->assertFalse($rewards[$first]['removable']);
+        $this->assertTrue($rewards[$extra]['removable']);
+
+        // A guest redeems the extra reward before it goes; the card's history keeps its name.
+        ['card' => $cardId, 'qr' => $qr] = $this->join($program['join_code']);
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/earn', ['code' => $qr, 'count' => 2])->assertOk();
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/redeem', ['code' => $qr, 'reward_id' => $extra])->assertOk();
+
+        $this->actingAsStaff($restaurant, RoleSlug::Manager);
+        $this->deleteJson("/api/v1/loyalty/rewards/{$extra}")->assertForbidden();
+
+        $this->actingAsStaff($restaurant, RoleSlug::Owner);
+        $this->deleteJson("/api/v1/loyalty/rewards/{$first}")->assertUnprocessable();
+        $this->deleteJson("/api/v1/loyalty/rewards/{$extra}")->assertNoContent();
+        $this->deleteJson("/api/v1/loyalty/rewards/{$extra}")->assertNotFound();
+
+        $this->getJson("/api/v1/loyalty/programs/{$program['id']}")->assertOk()
+            ->assertJsonCount(1, 'data.rewards')->assertJsonPath('data.rewards.0.id', $first);
+        $this->assertSame('Cookie', LoyaltyEvent::query()->withoutGlobalScopes()->where('card_id', $cardId)->where('type', 'redeem')->value('reward_name'));
+        $this->assertTrue(AuditLog::query()->where('action', 'loyalty.reward_deleted')->exists());
+
+        // A deleted reward cannot be redeemed any more.
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/redeem', ['code' => $qr, 'reward_id' => $extra])->assertUnprocessable();
+    }
+
     public function test_managers_and_waiters_cannot_change_programs(): void
     {
         $restaurant = $this->restaurant();

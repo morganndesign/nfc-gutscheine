@@ -62,7 +62,12 @@ final class LoyaltyProgramResource extends JsonResource
             'location_lng' => $p->location_lng,
             'location_text' => $p->location_text,
             'status' => $p->status,
-            'rewards' => $this->whenLoaded('rewards', static fn () => $p->rewards->sortBy('cost')->values()->map(static fn (LoyaltyReward $r): array => self::reward($r))->all()),
+            'rewards' => $this->whenLoaded('rewards', static function () use ($p): array {
+                // The first reward cannot be deleted (LoyaltyProgramService::deleteReward).
+                $first = $p->rewards->sortBy([['created_at', 'asc'], ['id', 'asc']])->first()?->id;
+
+                return $p->rewards->sortBy('cost')->values()->map(static fn (LoyaltyReward $r): array => self::reward($r) + ['removable' => $r->id !== $first])->all();
+            }),
             'cards_count' => $this->whenCounted('cards'),
             'created_at' => $p->created_at->toIso8601String(),
         ];

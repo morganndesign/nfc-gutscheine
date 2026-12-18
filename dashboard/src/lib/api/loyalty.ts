@@ -121,6 +121,14 @@ export function useSaveReward() {
   })
 }
 
+export function useDeleteReward() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/loyalty/rewards/${id}`, { method: "DELETE" }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.loyaltyPrograms }),
+  })
+}
+
 export function useLoyaltyCards(filters: { search?: string; programId?: string; status?: string }, page: number) {
   return useQuery({
     queryKey: [...keys.loyaltyCards, filters, page],

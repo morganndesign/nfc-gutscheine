@@ -15,6 +15,7 @@ use App\Support\Actor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 
 /** The restaurant's loyalty programs and rewards (decision 2026-12-16). */
 final class LoyaltyProgramController extends Controller
@@ -72,5 +73,12 @@ final class LoyaltyProgramController extends Controller
         $reward = $this->programs->updateReward(Actor::fromRequest($request), $reward, $request->validated());
 
         return response()->json(['data' => LoyaltyProgramResource::reward($reward)]);
+    }
+
+    public function destroyReward(Request $request, LoyaltyReward $reward): Response
+    {
+        $this->programs->deleteReward(Actor::fromRequest($request), $reward);
+
+        return response()->noContent();
     }
 }

@@ -38,4 +38,5 @@ return [
         'privacy' => 'Privatnost',
         'privacy_link' => 'Politika privatnosti',
     ],
+    'first_reward_stays' => 'Prva nagrada programa ostaje: možete je promijeniti, ali ne i obrisati.',
 ];

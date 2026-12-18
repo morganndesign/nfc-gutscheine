@@ -38,4 +38,5 @@ return [
         'privacy' => 'Privacy',
         'privacy_link' => 'Privacy policy',
     ],
+    'first_reward_stays' => 'The first reward of a program stays; you can change it, but not delete it.',
 ];
