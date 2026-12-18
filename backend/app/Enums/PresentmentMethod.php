@@ -16,10 +16,12 @@ enum PresentmentMethod: string
     case LiveAuth = 'live_auth';
     /** Static printable QR (A1, bearer). */
     case PrintableQr = 'printable_qr';
+    /** The QR of the guest's loyalty card carrying the voucher (one card for everything; A1, bearer like a printed QR). */
+    case WalletQr = 'wallet_qr';
 
     public function isQr(): bool
     {
-        return $this === self::PrintableQr;
+        return $this === self::PrintableQr || $this === self::WalletQr;
     }
 
     /** Assurance level: A1 bearer, A2 fresh value from a confirmed device, A3 live card authentication. */
@@ -27,7 +29,7 @@ enum PresentmentMethod: string
     {
         return match ($this) {
             self::LiveAuth => 'A3',
-            self::PrintableQr => 'A1',
+            self::PrintableQr, self::WalletQr => 'A1',
         };
     }
 

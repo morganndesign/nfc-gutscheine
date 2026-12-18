@@ -90,6 +90,34 @@ final class AppleWalletPassBuilder
                 : ['key' => 'reward', 'label' => $t('next_reward', count: $next->cost - $card->balance, unit: $unit), 'value' => $next->name];
         }
 
+        // One card for everything: the money in the header, the guest's other programs below (the first two on the
+        // front, all of them on the back). Off, the pass stays exactly as it was.
+        $auxiliary = [['key' => 'number', 'label' => $t('number'), 'value' => $card->number]];
+        $everything = OneCardPass::for($card, $restaurant, $locale);
+        if ($everything !== null) {
+            if ($everything->money !== null) {
+                // The program's own count moves from the header to the first line (points already show big).
+                $reward = $next !== null ? end($secondary) : false;
+                $secondary = array_values(array_filter([
+                    $stamps ? ['key' => 'balance', 'label' => $unit, 'value' => $header[0]['value'], 'changeMessage' => $header[0]['changeMessage']] : null,
+                    $reward !== false ? $reward : null,
+                ]));
+                $header = [[
+                    'key' => 'money',
+                    'label' => $t('money'),
+                    'value' => $everything->money,
+                    'changeMessage' => $t('money_changed').' %@',
+                    'textAlignment' => 'PKTextAlignmentRight',
+                ]];
+            }
+            if ($everything->programs !== []) {
+                $auxiliary = [];
+                foreach (array_slice($everything->programs, 0, 4 - count($secondary)) as $i => $other) {
+                    $auxiliary[] = ['key' => 'program'.$i, 'label' => $other['name'], 'value' => $other['progress'], 'changeMessage' => $other['name'].': %@'];
+                }
+            }
+        }
+
         // The restaurant's latest message. Always on the pass (Wallet only notifies about a field it already
         // knows), so the first message after the download also arrives on the lock screen.
         $back = [[
@@ -105,7 +133,11 @@ final class AppleWalletPassBuilder
                 'value' => $rewards->map(static fn (LoyaltyReward $r): string => $r->name.' – '.$r->cost.' '.$unit)->implode("\n"),
             ];
         }
-        $back[] = ['key' => 'how', 'label' => $t('how_label'), 'value' => $t('how')];
+        if ($everything !== null && $everything->programs !== []) {
+            $back[] = ['key' => 'programs', 'label' => $t('programs'), 'value' => implode("\n", array_map(static fn (array $o): string => $o['name'].': '.$o['progress'], $everything->programs))];
+            $back[] = ['key' => 'number', 'label' => $t('number'), 'value' => $card->number];
+        }
+        $back[] = ['key' => 'how', 'label' => $t('how_label'), 'value' => $everything !== null ? $t('one_card_how') : $t('how')];
         if ($program->terms !== null && $program->terms !== '') {
             $back[] = ['key' => 'terms', 'label' => $t('terms'), 'value' => $program->terms];
         }
@@ -137,7 +169,7 @@ final class AppleWalletPassBuilder
                 'headerFields' => $header,
                 'primaryFields' => $stamps ? [] : [['key' => 'points', 'label' => $unit, 'value' => $card->balance]],
                 'secondaryFields' => $secondary,
-                'auxiliaryFields' => [['key' => 'number', 'label' => $t('number'), 'value' => $card->number]],
+                'auxiliaryFields' => $auxiliary,
                 'backFields' => $back,
             ],
             'sharingProhibited' => true,

@@ -13,6 +13,10 @@ return [
     ],
     // Apple Wallet pass (labels are short: Wallet shows them in small caps).
     'wallet' => [
+        'money' => 'Guthaben',
+        'money_changed' => 'Neues Guthaben:',
+        'programs' => 'Alle Programme',
+        'one_card_how' => 'Eine Karte für alles: Zeigen Sie den QR-Code beim Bezahlen. Wir sammeln Stempel in jedem Programm und können mit dem Guthaben abrechnen.',
         'stamps' => 'Stempel',
         'points' => 'Punkte',
         'changed' => ':unit:',

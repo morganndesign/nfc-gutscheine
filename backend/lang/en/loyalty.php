@@ -13,6 +13,10 @@ return [
     ],
     // Apple Wallet pass (labels are short: Wallet shows them in small caps).
     'wallet' => [
+        'money' => 'Balance',
+        'money_changed' => 'New balance:',
+        'programs' => 'All programs',
+        'one_card_how' => 'One card for everything: show the QR code when you pay. Staff can add stamps to any program and take payment from your balance.',
         'stamps' => 'Stamps',
         'points' => 'Points',
         'changed' => ':unit:',

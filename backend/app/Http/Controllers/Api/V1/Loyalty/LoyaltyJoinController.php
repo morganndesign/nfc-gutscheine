@@ -17,6 +17,7 @@ use App\Models\LoyaltyReward;
 use App\Models\Restaurant;
 use App\Models\RestaurantLogo;
 use App\Services\Loyalty\LoyaltyCardService;
+use App\Services\Loyalty\OneCard;
 use App\Services\Modules\ModuleService;
 use App\Services\Vouchers\QrCodeService;
 use App\Services\Wallet\AppleWalletCredentials;
@@ -78,6 +79,20 @@ final class LoyaltyJoinController extends Controller
         $actor = Actor::fromRequest($request);
 
         return $this->tenant()->runAs($program->restaurant, function () use ($actor, $program, $guest): JsonResponse {
+            // One card for everything: a guest who already has the restaurant's card keeps that one card (it carries
+            // every program); they get its link again instead of a second card.
+            if (OneCard::enabled($program->restaurant)) {
+                /** @var LoyaltyCard|null $home */
+                $home = LoyaltyCard::query()
+                    ->whereHas('customer', static fn ($q) => $q->whereNull('anonymized_at')->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($guest['email']))]))
+                    ->orderBy('created_at')->orderBy('id')->first();
+                if ($home !== null) {
+                    $this->cards->joinAllPrograms($actor, $home, 'join_page');
+                    $this->cards->sendLink($actor, $home);
+
+                    return response()->json(['data' => ['status' => 'link_sent']], 202)->header('Cache-Control', 'no-store');
+                }
+            }
             try {
                 ['card' => $card, 'view_token' => $token] = $this->cards->enroll($actor, $program, $guest, 'join_page');
             } catch (LoyaltyAlreadyMemberException) {
@@ -91,6 +106,7 @@ final class LoyaltyJoinController extends Controller
 
                 return response()->json(['data' => ['status' => 'link_sent']], 202)->header('Cache-Control', 'no-store');
             }
+            $this->cards->joinAllPrograms($actor, $card, 'join_page');
             $this->cards->sendLink($actor, $card, $token);
 
             return response()->json(['data' => ['status' => 'created', 'token' => $token]], 201)->header('Cache-Control', 'no-store');
@@ -125,7 +141,46 @@ final class LoyaltyJoinController extends Controller
                 'message_at' => $card->message_at?->toIso8601String(),
             ],
             'wallet' => ['apple' => app(AppleWalletCredentials::class)->configured(), 'google' => app(GoogleWalletCredentials::class)->configured()],
+            'one_card' => $this->tenant()->runAs($restaurant, fn (): ?array => $this->oneCardView($card, $restaurant)),
         ]])->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * One card for everything, for the guest: their other programs and the money on the card. Null when off.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function oneCardView(LoyaltyCard $card, Restaurant $restaurant): ?array
+    {
+        if (! OneCard::enabled($restaurant)) {
+            return null;
+        }
+        $others = OneCard::siblings($card, true)
+            ->reject(static fn (LoyaltyCard $c): bool => $c->getKey() === $card->getKey())
+            ->map(static function (LoyaltyCard $c): ?array {
+                /** @var LoyaltyProgram|null $p */
+                $p = LoyaltyProgram::query()->withoutGlobalScopes()->with('rewards')->find($c->program_id);
+                if ($p === null || ! $p->isActive()) {
+                    return null;
+                }
+
+                return [
+                    'name' => $p->name,
+                    'type' => $p->type->value,
+                    'color' => $p->color,
+                    'stamps_required' => $p->stamps_required,
+                    'balance' => $c->balance,
+                    'status' => $c->status->value,
+                    'rewards' => $p->rewards->where('active', true)->sortBy('cost')->values()
+                        ->map(static fn (LoyaltyReward $r): array => ['name' => $r->name, 'cost' => $r->cost])->all(),
+                ];
+            })->filter()->values()->all();
+        $money = $this->modules->enabled(Module::Vouchers, $restaurant);
+
+        return [
+            'programs' => $others,
+            'money' => $money ? ['balance' => OneCard::balance($card, true), 'currency' => $restaurant->currency] : null,
+        ];
     }
 
     private function open(string $code): LoyaltyProgram

@@ -87,6 +87,8 @@ export interface RestaurantSettings {
   logo_url: string | null
   /** The restaurant's own switches; what is usable also needs the platform (see `SessionUser.modules`). */
   modules: Record<ModuleKey, boolean>
+  /** Money and all loyalty programs on one Wallet card (trial switch, decision 2026-12-18). */
+  one_card?: boolean
   platform_limits: {
     max_voucher_balance: number
     max_debit_per_transaction: number
@@ -739,6 +741,17 @@ export interface LoyaltyCard {
   available_rewards: (LoyaltyReward & { affordable: boolean })[] | null
 }
 
+/** One card for everything, as staff see it after a scan: every program of the guest and the money on the card. */
+export interface OneCardView {
+  cards: LoyaltyCard[]
+  /** Null when the restaurant has no vouchers module. */
+  money: {
+    balance: number
+    currency: string
+    vouchers: { id: string; voucher_number: string; balance: number; is_loyalty: boolean; expires_at: string | null }[]
+  } | null
+}
+
 export type LoyaltyMessageAudience = "all" | "inactive" | "reward_ready"
 
 export interface LoyaltyMessage {
@@ -809,4 +822,17 @@ export interface PublicLoyaltyCard {
   }
   /** Which Wallet passes the server can issue (none until its Apple certificate is set). */
   wallet: { apple: boolean; google: boolean }
+  /** One card for everything: the guest's other programs and the money on the card; null when off. */
+  one_card?: {
+    programs: {
+      name: string
+      type: LoyaltyProgramType
+      color: string
+      stamps_required: number | null
+      balance: number
+      status: "active" | "blocked"
+      rewards: { name: string; cost: number }[]
+    }[]
+    money: { balance: number; currency: string } | null
+  } | null
 }

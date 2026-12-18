@@ -23,6 +23,8 @@ final readonly class IssueVoucherData
         public ?string $notes = null,
         public ?array $newCustomer = null,
         public ?string $cardPresentmentId = null,
+        /** One card for everything: the guest's loyalty card that carries the voucher instead of a printed QR. */
+        public ?string $walletCardId = null,
     ) {}
 
     public function isCard(): bool

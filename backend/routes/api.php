@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\V1\Loyalty\LoyaltyMessageController;
 use App\Http\Controllers\Api\V1\Loyalty\LoyaltyProgramController;
 use App\Http\Controllers\Api\V1\Loyalty\LoyaltyProgramImageController;
 use App\Http\Controllers\Api\V1\Loyalty\LoyaltyScanController;
+use App\Http\Controllers\Api\V1\Loyalty\OneCardController;
 use App\Http\Controllers\Api\V1\NotificationTemplateController;
 use App\Http\Controllers\Api\V1\OnlineShopController;
 use App\Http\Controllers\Api\V1\PartnerConnectionController;
@@ -250,6 +251,14 @@ Route::prefix('v1')->group(function (): void {
                 Route::post('scan', [LoyaltyScanController::class, 'scan'])->middleware(['can:loyalty.stamp', 'throttle:presentment']);
                 Route::post('earn', [LoyaltyScanController::class, 'earn'])->middleware(['can:loyalty.stamp', 'throttle:presentment', 'idempotent']);
                 Route::post('redeem', [LoyaltyScanController::class, 'redeem'])->middleware(['can:loyalty.stamp', 'throttle:presentment', 'idempotent']);
+
+                // One card for everything (decision 2026-12-18, a trial): the owner's switch, and money on the guest's card.
+                Route::put('one-card', [OneCardController::class, 'setting'])->middleware('can:settings.manage');
+                Route::prefix('one-card')->middleware('module:vouchers')->group(function (): void {
+                    Route::post('top-up', [OneCardController::class, 'topUp'])->middleware(['can:vouchers.reload', 'throttle:presentment', 'idempotent']);
+                    Route::post('pay', [OneCardController::class, 'pay'])->middleware(['can:vouchers.redeem', 'throttle:presentment', 'idempotent']);
+                    Route::post('add-voucher', [OneCardController::class, 'addVoucher'])->middleware(['can:vouchers.redeem', 'throttle:presentment']);
+                });
             });
 
             Route::get('customers', [CustomerController::class, 'index'])->middleware('can:customers.view');

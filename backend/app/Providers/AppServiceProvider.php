@@ -14,6 +14,7 @@ use App\Services\Online\StripeProvider;
 use App\Services\Presentments\PresentmentService;
 use App\Services\Presentments\PresentmentVerifier;
 use App\Services\Presentments\PrintableQrVerifier;
+use App\Services\Presentments\WalletQrVerifier;
 use App\Support\EnvironmentGuard;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -36,7 +37,7 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->scoped(TenantContext::class);
 
         // One verifier per presentment method (architecture §10.1). live_auth joins with the crypto service.
-        $this->app->tag([PrintableQrVerifier::class], PresentmentVerifier::class);
+        $this->app->tag([PrintableQrVerifier::class, WalletQrVerifier::class], PresentmentVerifier::class);
         $this->app->when(PresentmentService::class)
             ->needs('$verifiers')
             ->giveTagged(PresentmentVerifier::class);

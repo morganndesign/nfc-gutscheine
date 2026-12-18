@@ -12,6 +12,7 @@ import type {
   LoyaltyProgram,
   LoyaltyProgramType,
   LoyaltyReward,
+  OneCardView,
   Paginated,
 } from "@/lib/api/types"
 
@@ -57,6 +58,8 @@ export interface RewardInput {
 export interface LoyaltyResult {
   data: LoyaltyEvent
   card: LoyaltyCard
+  /** One card for everything: all the guest's programs and the money, as they are now; null when off. */
+  one_card?: OneCardView | null
 }
 
 export function useLoyaltyPrograms(enabled = true) {
@@ -184,15 +187,26 @@ export function useSendCardLink() {
 /** The till: look a scanned card up. */
 export function useScanCard() {
   return useMutation({
-    mutationFn: (code: string) => api<{ data: LoyaltyCard }>("/loyalty/scan", { method: "POST", body: { code } }),
+    mutationFn: (code: string) => api<{ data: LoyaltyCard; one_card?: OneCardView | null }>("/loyalty/scan", { method: "POST", body: { code } }),
   })
 }
 
 export function useEarn() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ code, count, spend, idempotencyKey }: { code: string; count?: number; spend?: number; idempotencyKey: string }) =>
-      api<LoyaltyResult>("/loyalty/earn", { method: "POST", body: { code, count, spend }, idempotencyKey }),
+    mutationFn: ({
+      code,
+      count,
+      spend,
+      programId,
+      idempotencyKey,
+    }: {
+      code: string
+      count?: number
+      spend?: number
+      programId?: string
+      idempotencyKey: string
+    }) => api<LoyaltyResult>("/loyalty/earn", { method: "POST", body: { code, count, spend, program_id: programId }, idempotencyKey }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: keys.loyaltyCards }),
   })
 }
@@ -200,8 +214,8 @@ export function useEarn() {
 export function useRedeemReward() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ code, rewardId, idempotencyKey }: { code: string; rewardId: string; idempotencyKey: string }) =>
-      api<LoyaltyResult>("/loyalty/redeem", { method: "POST", body: { code, reward_id: rewardId }, idempotencyKey }),
+    mutationFn: ({ code, rewardId, programId, idempotencyKey }: { code: string; rewardId: string; programId?: string; idempotencyKey: string }) =>
+      api<LoyaltyResult>("/loyalty/redeem", { method: "POST", body: { code, reward_id: rewardId, program_id: programId }, idempotencyKey }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: keys.loyaltyCards }),
   })
 }
@@ -221,5 +235,62 @@ export function useSendLoyaltyMessage() {
     mutationFn: ({ programId, body, audience }: { programId: string; body: string; audience: LoyaltyMessageAudience }) =>
       api<{ data: LoyaltyMessage }>(`/loyalty/programs/${programId}/messages`, { method: "POST", body: { body, audience } }),
     onSuccess: (_r, v) => void qc.invalidateQueries({ queryKey: [...keys.loyaltyPrograms, v.programId, "messages"] }),
+  })
+}
+
+// ---------------------------------------------------------------- one card for everything (trial, decision 2026-12-18)
+
+export interface OneCardAnswer<T> {
+  data: T
+  one_card: OneCardView | null
+}
+
+/** The owner's switch: money and all programs on one Wallet card. Off, cards work exactly as before. */
+export function useOneCardSetting() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (enabled: boolean) => api<{ data: unknown }>("/loyalty/one-card", { method: "PUT", body: { enabled } }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: keys.session })
+      void qc.invalidateQueries({ queryKey: keys.settings })
+    },
+  })
+}
+
+export function useOneCardTopUp() {
+  return useMutation({
+    mutationFn: ({
+      code,
+      amount,
+      payment,
+      idempotencyKey,
+    }: {
+      code: string
+      amount: number
+      payment: { method: string; reference?: string | null; reason?: string | null }
+      idempotencyKey: string
+    }) =>
+      api<OneCardAnswer<{ amount: number; replayed: boolean }>>("/loyalty/one-card/top-up", {
+        method: "POST",
+        body: { code, amount, payment },
+        idempotencyKey,
+      }),
+  })
+}
+
+export function useOneCardPay() {
+  return useMutation({
+    mutationFn: ({ code, amount, idempotencyKey }: { code: string; amount: number; idempotencyKey: string }) =>
+      api<OneCardAnswer<{ paid: number; bookings: number }>>("/loyalty/one-card/pay", { method: "POST", body: { code, amount }, idempotencyKey }),
+  })
+}
+
+export function useOneCardAddVoucher() {
+  return useMutation({
+    mutationFn: ({ code, voucherCode }: { code: string; voucherCode: string }) =>
+      api<OneCardAnswer<{ voucher_number: string; balance: number }>>("/loyalty/one-card/add-voucher", {
+        method: "POST",
+        body: { code, voucher_code: voucherCode },
+      }),
   })
 }

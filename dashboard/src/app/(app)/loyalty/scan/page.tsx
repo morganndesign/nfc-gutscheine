@@ -7,6 +7,7 @@ import { useConfirm } from "@/components/common/confirm"
 import { MoneyInput } from "@/components/common/money-input"
 import { PageHeader } from "@/components/common/page-header"
 import { RequirePermission } from "@/components/layout/auth-guard"
+import { OneCardTill } from "@/components/loyalty/one-card-till"
 import { loyaltyAmount, pointsFor } from "@/components/loyalty/units"
 import { QrScanner } from "@/components/waiter/qr-scanner"
 import { Button } from "@/components/ui/button"
@@ -15,7 +16,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { errorMessage, newIdempotencyKey } from "@/lib/api/client"
 import { useEarn, useRedeemReward, useScanCard } from "@/lib/api/loyalty"
-import type { LoyaltyCard } from "@/lib/api/types"
+import type { LoyaltyCard, OneCardView } from "@/lib/api/types"
 import { useT } from "@/lib/i18n"
 import { parseMoneyInput } from "@/lib/money"
 
@@ -32,6 +33,8 @@ function ScanContent() {
   const [code, setCode] = useState("")
   const [camera, setCamera] = useState(false)
   const [card, setCard] = useState<LoyaltyCard | null>(null)
+  // One card for everything (trial): all the guest's programs and the money; null when the restaurant has it off.
+  const [oneCard, setOneCard] = useState<OneCardView | null>(null)
   const [bill, setBill] = useState("")
   const [done, setDone] = useState<string | null>(null)
   const pendingKey = useRef<{ action: string; key: string } | null>(null)
@@ -50,10 +53,12 @@ function ScanContent() {
       const r = await scan.mutateAsync(trimmed)
       setCode(trimmed)
       setCard(r.data)
+      setOneCard(r.one_card ?? null)
       setBill("")
       pendingKey.current = null
     } catch (err) {
       setCard(null)
+      setOneCard(null)
       toast.error(errorMessage(err))
     }
   }
@@ -61,6 +66,7 @@ function ScanContent() {
   const reset = () => {
     setCode("")
     setCard(null)
+    setOneCard(null)
     setBill("")
     setDone(null)
     pendingKey.current = null
@@ -139,6 +145,13 @@ function ScanContent() {
             </form>
           </CardContent>
         </Card>
+      ) : oneCard ? (
+        <div className="space-y-4">
+          <OneCardTill code={code} view={oneCard} onView={setOneCard} />
+          <Button variant="outline" size="lg" className="h-12 w-full rounded-2xl" onClick={reset}>
+            {t("loyalty.scan.next")}
+          </Button>
+        </div>
       ) : (
         <div className="space-y-4">
           <Card className="overflow-hidden">
@@ -207,9 +220,7 @@ function ScanContent() {
               <Card>
                 <CardContent className="space-y-2 pt-6">
                   <p className="text-sm font-medium">{t("loyalty.card.rewards")}</p>
-                  {byNumber && card.available_rewards?.length ? (
-                    <p className="text-muted-foreground text-sm">{t("loyalty.scan.rewardsNeedQr")}</p>
-                  ) : null}
+                  {byNumber && card.available_rewards?.length ? <p className="text-muted-foreground text-sm">{t("loyalty.scan.rewardsNeedQr")}</p> : null}
                   {card.available_rewards?.length ? (
                     <ul className="divide-y rounded-xl border">
                       {card.available_rewards.map((r) => (

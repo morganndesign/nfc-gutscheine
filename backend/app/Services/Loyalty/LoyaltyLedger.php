@@ -82,6 +82,30 @@ final class LoyaltyLedger
         return $card->load(['program.rewards', 'customer']);
     }
 
+    /**
+     * One card for everything: the guest's card of another program, reached through the card that was scanned
+     * (decision 2026-12-18). A blocked scanned card reaches nothing. Without `$programId`, or off, the scanned card.
+     */
+    public function target(LoyaltyCard $scanned, ?string $programId): LoyaltyCard
+    {
+        if ($programId === null || $programId === $scanned->program_id) {
+            return $scanned;
+        }
+        if (! OneCard::enabled($scanned->restaurant_id)) {
+            throw new LoyaltyProgramUnavailableException('This card has no such program.', ['program_id' => $programId]);
+        }
+        if ($scanned->status === LoyaltyCardStatus::Blocked) {
+            throw new LoyaltyCardBlockedException;
+        }
+        /** @var LoyaltyCard|null $card */
+        $card = LoyaltyCard::query()->where('customer_id', $scanned->customer_id)->where('program_id', $programId)->first();
+        if ($card === null) {
+            throw new LoyaltyProgramUnavailableException('This card has no such program.', ['program_id' => $programId]);
+        }
+
+        return $card->load(['program.rewards', 'customer']);
+    }
+
     /** The printed card number (8 digits, spaces allowed), or null when the text is something else. */
     public static function cardNumber(#[SensitiveParameter] string $code): ?string
     {
@@ -93,9 +117,9 @@ final class LoyaltyLedger
     /**
      * Stamps (`count`, stamp programs) or points for a bill (`spend` in minor units, points programs).
      */
-    public function earn(Actor $actor, #[SensitiveParameter] string $code, ?int $count, ?int $spend, string $idempotencyKey): LoyaltyEvent
+    public function earn(Actor $actor, #[SensitiveParameter] string $code, ?int $count, ?int $spend, string $idempotencyKey, ?string $programId = null): LoyaltyEvent
     {
-        $card = $this->scan($actor, $code, allowNumber: true);
+        $card = $this->target($this->scan($actor, $code, allowNumber: true), $programId);
         $program = $card->program;
 
         if ($program->type === LoyaltyProgramType::Stamps) {
@@ -127,9 +151,9 @@ final class LoyaltyLedger
         });
     }
 
-    public function redeem(Actor $actor, #[SensitiveParameter] string $code, string $rewardId, string $idempotencyKey): LoyaltyEvent
+    public function redeem(Actor $actor, #[SensitiveParameter] string $code, string $rewardId, string $idempotencyKey, ?string $programId = null): LoyaltyEvent
     {
-        $card = $this->scan($actor, $code);
+        $card = $this->target($this->scan($actor, $code), $programId);
         /** @var LoyaltyReward|null $reward */
         $reward = $card->program->rewards->firstWhere('id', $rewardId);
         if ($reward === null || ! $reward->active) {
