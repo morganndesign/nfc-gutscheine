@@ -94,6 +94,8 @@ final class WalletDesignTest extends TestCase
     public function test_the_owner_sets_colours_and_the_info_on_the_back(): void
     {
         ['program' => $id] = $this->program();
+        // A logo replaces the name unless the restaurant wants both.
+        $this->getJson("/api/v1/loyalty/programs/{$id}")->assertOk()->assertJsonPath('data.show_name', false);
 
         $this->patchJson("/api/v1/loyalty/programs/{$id}", [
             'text_color' => '#fde68a',
@@ -155,7 +157,6 @@ final class WalletDesignTest extends TestCase
         ['program' => $id, 'card' => $card] = $this->program();
         $this->patchJson("/api/v1/loyalty/programs/{$id}", [
             'text_color' => '#FDE68A',
-            'show_name' => false,
             'info_reservation_url' => 'https://example.at/reservieren?a=1&b=2',
             'info_phone' => '+43 1 234 56-78',
             'info_hours' => 'Mo–Fr 8–18',
@@ -171,7 +172,12 @@ final class WalletDesignTest extends TestCase
         $this->assertSame([1125, 369], array_slice((array) getimagesizefromstring($files['strip@3x.png']), 0, 2));
         $pass = json_decode($files['pass.json'], true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame('rgb(253, 230, 138)', $pass['foregroundColor']);
+        // With a logo the name is left out; without one it shows.
         $this->assertArrayNotHasKey('logoText', $pass);
+        $this->deleteJson("/api/v1/loyalty/programs/{$id}/images/logo")->assertOk();
+        $files = $this->unzip(app(AppleWalletPassBuilder::class)->build($card->refresh()));
+        $this->assertArrayNotHasKey('logo.png', $files);
+        $this->assertSame($card->restaurant()->withoutGlobalScopes()->value('name'), json_decode($files['pass.json'], true, 512, JSON_THROW_ON_ERROR)['logoText']);
         $back = collect($pass['storeCard']['backFields'])->keyBy('key');
         $this->assertSame('<a href="https://example.at/reservieren?a=1&amp;b=2">Jetzt online reservieren</a>', $back['reservation']['attributedValue']);
         $this->assertSame('<a href="tel:+4312345678">+43 1 234 56-78</a>', $back['phone']['attributedValue']);

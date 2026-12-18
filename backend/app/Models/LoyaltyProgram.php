@@ -26,7 +26,7 @@ use Illuminate\Support\Carbon;
  * @property string $color
  * @property string|null $text_color Wallet pass text; null = white or black, whichever reads on the colour
  * @property string|null $stamp_color Wallet stamps; null = the text colour
- * @property bool $show_name the restaurant's name next to the logo on the pass
+ * @property bool $show_name the restaurant's name next to the logo on the pass too (without a logo it always shows)
  * @property string|null $logo_version
  * @property string|null $strip_version
  * @property string|null $stamp_version
@@ -68,7 +68,7 @@ class LoyaltyProgram extends Model
     protected $attributes = [
         'welcome_bonus' => 0,
         'color' => '#1F2937',
-        'show_name' => true,
+        'show_name' => false,
         'join_enabled' => true,
         'ask_phone' => false,
         'ask_birthday' => false,

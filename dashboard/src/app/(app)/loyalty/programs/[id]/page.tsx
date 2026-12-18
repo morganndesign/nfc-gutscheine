@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { errorMessage } from "@/lib/api/client"
 import { useArchiveProgram, useDeleteReward, useLoyaltyProgram, useSaveReward } from "@/lib/api/loyalty"
 import type { LoyaltyProgram, LoyaltyReward } from "@/lib/api/types"
@@ -219,6 +220,70 @@ function JoinCard({ program }: { program: LoyaltyProgram }) {
   )
 }
 
+const TABS = ["messages", "rewards", "auto", "design", "settings"] as const
+type Tab = (typeof TABS)[number]
+
+/** The program's sections, one tab each; the open tab stays in the address (?tab=…) so a reload keeps it. */
+function ProgramTabs({ program, manage }: { program: LoyaltyProgram; manage: boolean }) {
+  const t = useT()
+  const tabs: Tab[] = manage ? [...TABS] : ["rewards"]
+  const [tab, setTab] = useState<Tab>(() => {
+    const asked = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") : null
+    return tabs.find((x) => x === asked) ?? tabs[0]
+  })
+  const label: Record<Tab, string> = {
+    messages: t("loyalty.messages.title"),
+    rewards: t("loyalty.program.rewards"),
+    auto: t("loyalty.auto.title"),
+    design: t("wallet.design.tab"),
+    settings: t("wallet.tab.settings"),
+  }
+
+  return (
+    <Tabs
+      value={tab}
+      onValueChange={(value) => {
+        setTab(value as Tab)
+        const url = new URL(window.location.href)
+        url.searchParams.set("tab", value)
+        window.history.replaceState(null, "", url)
+      }}
+      className="space-y-4"
+    >
+      {tabs.length > 1 ? (
+        <TabsList className="max-w-full justify-start overflow-x-auto">
+          {tabs.map((x) => (
+            <TabsTrigger key={x} value={x}>
+              {label[x]}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      ) : null}
+      {manage ? (
+        <TabsContent value="messages">
+          <ProgramMessages program={program} />
+        </TabsContent>
+      ) : null}
+      <TabsContent value="rewards">
+        <Rewards program={program} manage={manage} />
+      </TabsContent>
+      {manage ? (
+        <>
+          <TabsContent value="auto">
+            <ProgramAutomation key={`auto-${program.id}`} program={program} />
+          </TabsContent>
+          <TabsContent value="design">
+            <WalletDesign key={`design-${program.id}`} program={program} />
+          </TabsContent>
+          <TabsContent value="settings">
+            <ProgramForm key={program.id} program={program} />
+          </TabsContent>
+        </>
+      ) : null}
+    </Tabs>
+  )
+}
+
 function ProgramContent({ id }: { id: string }) {
   const t = useT()
   const { can } = useAuth()
@@ -271,11 +336,7 @@ function ProgramContent({ id }: { id: string }) {
       ) : (
         <JoinCard program={program} />
       )}
-      {manage && program.status === "active" ? <ProgramMessages program={program} /> : null}
-      <Rewards program={program} manage={manage} />
-      {manage && program.status === "active" ? <ProgramAutomation key={`auto-${program.id}`} program={program} /> : null}
-      {manage && program.status === "active" ? <WalletDesign key={`design-${program.id}`} program={program} /> : null}
-      {manage && program.status === "active" ? <ProgramForm key={program.id} program={program} /> : null}
+      <ProgramTabs program={program} manage={manage && program.status === "active"} />
     </div>
   )
 }
