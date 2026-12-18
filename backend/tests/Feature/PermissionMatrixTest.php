@@ -256,6 +256,7 @@ final class PermissionMatrixTest extends TestCase
                 'authentication', 'personalization', 'alert' => '0000000000000000000000000A',
                 'idempotencyKey' => 'matrixtestkey123456',
                 'key' => 'voucher_issued',
+                'kind' => 'logo',
                 default => '01a00000-0000-7000-8000-000000000001',
             };
         }, $route->uri());
