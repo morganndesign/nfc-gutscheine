@@ -3,6 +3,8 @@ import { defineMessages } from "@/lib/i18n/define"
 /** The look of a loyalty program's Wallet pass and the restaurant's info on its back. */
 export const wallet = defineMessages({
   en: {
+    "wallet.design.tab": "Card design",
+    "wallet.tab.settings": "Settings",
     "wallet.design.title": "Wallet card design",
     "wallet.design.text": "How the card looks in Apple Wallet and Google Wallet. Changes reach the guests' phones by themselves.",
     "wallet.design.background": "Card color",
@@ -52,6 +54,8 @@ export const wallet = defineMessages({
     "wallet.saved": "Saved. The cards on the guests' phones update in a moment.",
   },
   de: {
+    "wallet.design.tab": "Karten-Design",
+    "wallet.tab.settings": "Einstellungen",
     "wallet.design.title": "Design der Wallet-Karte",
     "wallet.design.text": "So sieht die Karte in Apple Wallet und Google Wallet aus. Änderungen erreichen die Handys der Gäste von selbst.",
     "wallet.design.background": "Kartenfarbe",
@@ -101,6 +105,8 @@ export const wallet = defineMessages({
     "wallet.saved": "Gespeichert. Die Karten auf den Handys der Gäste aktualisieren sich gleich.",
   },
   bs: {
+    "wallet.design.tab": "Dizajn kartice",
+    "wallet.tab.settings": "Postavke",
     "wallet.design.title": "Dizajn Wallet kartice",
     "wallet.design.text": "Ovako kartica izgleda u Apple Walletu i Google Walletu. Promjene same stižu na telefone gostiju.",
     "wallet.design.background": "Boja kartice",
