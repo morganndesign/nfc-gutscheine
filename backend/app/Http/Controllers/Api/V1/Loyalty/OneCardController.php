@@ -12,9 +12,11 @@ use App\Http\Requests\Loyalty\OneCardPayRequest;
 use App\Http\Requests\Loyalty\OneCardTopUpRequest;
 use App\Http\Resources\OneCardResource;
 use App\Http\Resources\RestaurantSettingsResource;
+use App\Models\LoyaltyCard;
 use App\Services\Audit\AuditLogger;
 use App\Services\Loyalty\LoyaltyLedger;
 use App\Services\Loyalty\OneCardService;
+use App\Services\Wallet\WalletUpdates;
 use App\Support\Actor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -40,6 +42,10 @@ final class OneCardController extends Controller
         $settings->save();
         if ($old !== $settings->one_card) {
             $audit->log('settings.one_card', Actor::fromRequest($request), $settings, ['one_card' => $old], ['one_card' => $settings->one_card]);
+            // Every pass in the guests' phones changes look (combined, or back to one program each).
+            LoyaltyCard::query()->select('id')->chunkById(200, static function ($cards): void {
+                WalletUpdates::cardsChanged(array_values($cards->map(static fn (LoyaltyCard $c): string => (string) $c->getKey())->all()));
+            });
         }
 
         return RestaurantSettingsResource::make($settings);

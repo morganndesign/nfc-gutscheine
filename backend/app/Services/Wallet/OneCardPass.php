@@ -20,10 +20,13 @@ final readonly class OneCardPass
     /**
      * @param  string|null  $money  The balance, formatted ("35,00 €"); null when the restaurant has no vouchers
      * @param  list<array{name: string, progress: string}>  $programs  The guest's other open programs, oldest first
+     * @param  string|null  $mainNumber  The number of the guest's main (first) card when this pass is another one: it
+     *                                   shows the same and can be deleted
      */
     private function __construct(
         public ?string $money,
         public array $programs,
+        public ?string $mainNumber = null,
     ) {}
 
     public static function for(LoyaltyCard $card, Restaurant $restaurant, string $locale): ?self
@@ -32,7 +35,9 @@ final readonly class OneCardPass
             return null;
         }
         $programs = [];
-        foreach (OneCard::siblings($card, true) as $other) {
+        $siblings = OneCard::siblings($card, true);
+        $main = $siblings->first();
+        foreach ($siblings as $other) {
             if ($other->getKey() === $card->getKey()) {
                 continue;
             }
@@ -52,7 +57,7 @@ final readonly class OneCardPass
             ? Money::format(OneCard::balance($card, true), $restaurant->currency, self::moneyLocale($restaurant, $locale))
             : null;
 
-        return new self($money, $programs);
+        return new self($money, $programs, $main !== null && $main->getKey() !== $card->getKey() ? $main->number : null);
     }
 
     private static function moneyLocale(Restaurant $restaurant, string $language): string

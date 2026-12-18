@@ -13,6 +13,8 @@ return [
     ],
     // Apple Wallet pass (labels are short: Wallet shows them in small caps).
     'wallet' => [
+        'duplicate_label' => 'Eine Karte für alles',
+        'duplicate' => 'Alles steht auch auf Ihrer Hauptkarte (Nummer :number): Stempel aller Programme und Guthaben. Diese Karte können Sie aus der Wallet löschen.',
         'money' => 'Guthaben',
         'money_changed' => 'Neues Guthaben:',
         'programs' => 'Alle Programme',
