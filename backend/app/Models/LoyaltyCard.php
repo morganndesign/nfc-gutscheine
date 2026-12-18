@@ -58,6 +58,13 @@ class LoyaltyCard extends Model
         'status' => 'active',
     ];
 
+    /**
+     * One card for everything, in the member list only: the guest's programs, money and visits (never stored).
+     *
+     * @var array<string, mixed>|null
+     */
+    public ?array $oneCardSummary = null;
+
     protected function casts(): array
     {
         return [

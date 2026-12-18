@@ -71,7 +71,7 @@ final class LoyaltyCardController extends Controller
             foreach ($cards->items() as $card) {
                 /** @var LoyaltyCard $card */
                 $siblings = OneCard::siblings($card, true)->each(static fn (LoyaltyCard $c): LoyaltyCard => $c->load('program'));
-                $card->setRelation('oneCardSummary', [
+                $card->oneCardSummary = [
                     'programs' => $siblings->filter(static fn (LoyaltyCard $c): bool => $c->program->isActive())->map(static fn (LoyaltyCard $c): array => [
                         'card_id' => $c->id,
                         'name' => $c->program->name,
@@ -83,7 +83,7 @@ final class LoyaltyCardController extends Controller
                     'money' => $money ? OneCard::balance($card, true) : null,
                     'visits' => (int) $siblings->sum('visits'),
                     'last_visit_at' => self::latest($siblings->map(static fn (LoyaltyCard $c): ?Carbon => $c->last_visit_at)->all()),
-                ]);
+                ];
             }
         }
 
