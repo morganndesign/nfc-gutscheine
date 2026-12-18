@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Models\LoyaltyProgram;
 use App\Models\LoyaltyReward;
+use App\Models\RestaurantSetting;
 use App\Services\Vouchers\QrCodeService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -32,6 +33,22 @@ final class LoyaltyProgramResource extends JsonResource
             'points_per_unit' => $p->points_per_unit,
             'welcome_bonus' => $p->welcome_bonus,
             'color' => $p->color,
+            // The Wallet pass design; picture URLs carry their version, null = no picture of that kind.
+            'text_color' => $p->text_color,
+            'stamp_color' => $p->stamp_color,
+            'show_name' => $p->show_name,
+            'logo_url' => self::image($p, 'logo'),
+            'strip_url' => self::image($p, 'strip'),
+            'stamp_url' => self::image($p, 'stamp'),
+            // Used on the pass when the program has no logo of its own.
+            'restaurant_logo_url' => self::restaurantLogo($p),
+            'info_reservation_url' => $p->info_reservation_url,
+            'info_phone' => $p->info_phone,
+            'info_email' => $p->info_email,
+            'info_website' => $p->info_website,
+            'info_address' => $p->info_address,
+            'info_hours' => $p->info_hours,
+            'info_privacy_url' => $p->info_privacy_url,
             'join_code' => $p->join_code,
             'join_url' => $joinUrl,
             // For the counter poster: guests scan it with the phone camera to join.
@@ -49,6 +66,20 @@ final class LoyaltyProgramResource extends JsonResource
             'cards_count' => $this->whenCounted('cards'),
             'created_at' => $p->created_at->toIso8601String(),
         ];
+    }
+
+    private static function restaurantLogo(LoyaltyProgram $p): ?string
+    {
+        $version = RestaurantSetting::query()->where('restaurant_id', $p->restaurant_id)->value('logo_version');
+
+        return is_string($version) ? '/api/v1/restaurant/logo?v='.substr($version, 0, 16) : null;
+    }
+
+    private static function image(LoyaltyProgram $p, string $kind): ?string
+    {
+        $version = $p->getAttribute("{$kind}_version");
+
+        return is_string($version) ? "/api/v1/loyalty/programs/{$p->id}/images/{$kind}?v=".substr($version, 0, 16) : null;
     }
 
     /** @return array<string, mixed> */

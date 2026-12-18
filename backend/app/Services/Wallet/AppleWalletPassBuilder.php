@@ -10,7 +10,6 @@ use App\Models\LoyaltyCard;
 use App\Models\LoyaltyProgram;
 use App\Models\LoyaltyReward;
 use App\Models\Restaurant;
-use App\Models\RestaurantLogo;
 use RuntimeException;
 use ZipArchive;
 
@@ -31,25 +30,28 @@ final class AppleWalletPassBuilder
         $restaurant = Restaurant::query()->findOrFail($card->restaurant_id);
         $locale = in_array(substr((string) $restaurant->locale, 0, 2), ['de', 'en', 'bs'], true) ? substr((string) $restaurant->locale, 0, 2) : 'de';
 
-        $files = ['pass.json' => (string) json_encode($this->passJson($card, $program, $restaurant, $locale), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)];
-        $files['icon.png'] = WalletImages::icon($program->color, 29);
-        $files['icon@2x.png'] = WalletImages::icon($program->color, 58);
-        $files['icon@3x.png'] = WalletImages::icon($program->color, 87);
-        $logo = RestaurantLogo::query()->whereKey($restaurant->getKey())->first();
-        $logoPng = $logo === null ? false : base64_decode($logo->data, true);
-        if (is_string($logoPng)) {
-            $one = WalletImages::logo($logoPng, 160, 50);
-            $two = WalletImages::logo($logoPng, 320, 100);
-            if ($one !== null && $two !== null) {
+        $design = WalletDesign::for($program, $restaurant);
+        $files = ['pass.json' => (string) json_encode($this->passJson($card, $program, $restaurant, $locale, $design), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)];
+        $files['icon.png'] = WalletImages::icon($design->background, 29, $design->foreground);
+        $files['icon@2x.png'] = WalletImages::icon($design->background, 58, $design->foreground);
+        $files['icon@3x.png'] = WalletImages::icon($design->background, 87, $design->foreground);
+        if ($design->logo !== null) {
+            $one = WalletImages::logo($design->logo, 160, 50);
+            $two = WalletImages::logo($design->logo, 320, 100);
+            $three = WalletImages::logo($design->logo, 480, 150);
+            if ($one !== null && $two !== null && $three !== null) {
                 $files['logo.png'] = $one;
                 $files['logo@2x.png'] = $two;
+                $files['logo@3x.png'] = $three;
             }
         }
-        if ($program->type === LoyaltyProgramType::Stamps) {
-            $required = (int) $program->stamps_required;
-            $collected = min($card->balance, $required);
-            $files['strip.png'] = WalletImages::stamps($program->color, $required, $collected, 375, 123);
-            $files['strip@2x.png'] = WalletImages::stamps($program->color, $required, $collected, 750, 246);
+        $required = $program->type === LoyaltyProgramType::Stamps ? (int) $program->stamps_required : null;
+        $collected = $required === null ? 0 : min($card->balance, $required);
+        foreach (['strip.png' => 1, 'strip@2x.png' => 2, 'strip@3x.png' => 3] as $name => $scale) {
+            $strip = WalletImages::strip($design, $required, $collected, 375 * $scale, 123 * $scale);
+            if ($strip !== null) {
+                $files[$name] = $strip;
+            }
         }
 
         $manifest = (string) json_encode(array_map(static fn (string $bytes): string => sha1($bytes), $files), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
@@ -60,7 +62,7 @@ final class AppleWalletPassBuilder
     }
 
     /** @return array<string, mixed> */
-    private function passJson(LoyaltyCard $card, LoyaltyProgram $program, Restaurant $restaurant, string $locale): array
+    private function passJson(LoyaltyCard $card, LoyaltyProgram $program, Restaurant $restaurant, string $locale, WalletDesign $design): array
     {
         $t = static fn (string $key, int|string ...$replace): string => self::text($locale, $key, $replace);
         $stamps = $program->type === LoyaltyProgramType::Stamps;
@@ -107,11 +109,9 @@ final class AppleWalletPassBuilder
         if ($program->terms !== null && $program->terms !== '') {
             $back[] = ['key' => 'terms', 'label' => $t('terms'), 'value' => $program->terms];
         }
-        if ($restaurant->website !== null && $restaurant->website !== '') {
-            $back[] = ['key' => 'website', 'label' => $restaurant->name, 'value' => $restaurant->website];
-        }
+        array_push($back, ...self::infoFields($program, $restaurant, $t));
 
-        $foreground = WalletImages::foreground($program->color);
+        $foreground = $design->foreground;
         $barcode = [
             'format' => 'PKBarcodeFormatQR',
             'message' => $card->qr_secret,
@@ -128,8 +128,7 @@ final class AppleWalletPassBuilder
             'webServiceURL' => rtrim((string) config('app.url'), '/').'/api/v1/wallet',
             'organizationName' => $restaurant->name,
             'description' => $program->name,
-            'logoText' => $restaurant->name,
-            'backgroundColor' => self::css($program->color),
+            'backgroundColor' => self::css($design->background),
             'foregroundColor' => self::css($foreground),
             'labelColor' => self::css($foreground),
             'barcodes' => [$barcode],
@@ -143,6 +142,10 @@ final class AppleWalletPassBuilder
             ],
             'sharingProhibited' => true,
         ];
+        // The restaurant's name next to the logo, unless the restaurant turned it off (a logo that already says it).
+        if ($design->showName || $design->logo === null) {
+            $pass['logoText'] = $restaurant->name;
+        }
         if ($program->location_lat !== null && $program->location_lng !== null) {
             $pass['locations'] = [[
                 'latitude' => (float) $program->location_lat,
@@ -155,6 +158,57 @@ final class AppleWalletPassBuilder
         }
 
         return $pass;
+    }
+
+    /**
+     * The restaurant's info on the back of the pass, as tappable links where Wallet allows them (attributedValue
+     * takes only <a href>). The website falls back to the restaurant's own.
+     *
+     * @param  callable(string): string  $t
+     * @return list<array<string, string>>
+     */
+    private static function infoFields(LoyaltyProgram $program, Restaurant $restaurant, callable $t): array
+    {
+        $link = static fn (string $href, string $text): string => '<a href="'.htmlspecialchars($href, ENT_QUOTES).'">'.htmlspecialchars($text, ENT_QUOTES).'</a>';
+        $fields = [];
+        if ($program->info_reservation_url !== null) {
+            $fields[] = ['key' => 'reservation', 'label' => $t('reservation'), 'value' => $program->info_reservation_url, 'attributedValue' => $link($program->info_reservation_url, $t('reservation_link'))];
+        }
+        if ($program->info_phone !== null) {
+            $fields[] = ['key' => 'phone', 'label' => $t('phone'), 'value' => $program->info_phone, 'attributedValue' => $link(self::tel($program->info_phone), $program->info_phone)];
+        }
+        if ($program->info_email !== null) {
+            $fields[] = ['key' => 'email', 'label' => $t('email'), 'value' => $program->info_email, 'attributedValue' => $link('mailto:'.$program->info_email, $program->info_email)];
+        }
+        if ($program->info_hours !== null) {
+            $fields[] = ['key' => 'hours', 'label' => $t('hours'), 'value' => $program->info_hours];
+        }
+        if ($program->info_address !== null) {
+            $fields[] = ['key' => 'address', 'label' => $t('address'), 'value' => $program->info_address];
+        }
+        $website = $program->info_website ?? (is_string($restaurant->website) && str_starts_with($restaurant->website, 'http') ? $restaurant->website : null);
+        if ($website !== null) {
+            $fields[] = ['key' => 'website', 'label' => $t('website'), 'value' => $website, 'attributedValue' => $link($website, self::host($website))];
+        }
+        if ($program->info_privacy_url !== null) {
+            $fields[] = ['key' => 'privacy', 'label' => $t('privacy'), 'value' => $program->info_privacy_url, 'attributedValue' => $link($program->info_privacy_url, $t('privacy_link'))];
+        }
+
+        return $fields;
+    }
+
+    /** "+43 1 234 56-7" → "tel:+431234567" without the spaces and punctuation. */
+    public static function tel(string $phone): string
+    {
+        return 'tel:'.(string) preg_replace('/[^0-9+]/', '', $phone);
+    }
+
+    /** "https://www.example.at/path" → "www.example.at". */
+    public static function host(string $url): string
+    {
+        $host = parse_url($url, PHP_URL_HOST);
+
+        return is_string($host) && $host !== '' ? $host : $url;
     }
 
     /** @param  array<int|string, int|string>  $replace */

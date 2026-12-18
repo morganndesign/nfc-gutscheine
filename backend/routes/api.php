@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\Loyalty\LoyaltyCardController;
 use App\Http\Controllers\Api\V1\Loyalty\LoyaltyJoinController;
 use App\Http\Controllers\Api\V1\Loyalty\LoyaltyMessageController;
 use App\Http\Controllers\Api\V1\Loyalty\LoyaltyProgramController;
+use App\Http\Controllers\Api\V1\Loyalty\LoyaltyProgramImageController;
 use App\Http\Controllers\Api\V1\Loyalty\LoyaltyScanController;
 use App\Http\Controllers\Api\V1\NotificationTemplateController;
 use App\Http\Controllers\Api\V1\OnlineShopController;
@@ -43,6 +44,7 @@ use App\Http\Controllers\Api\V1\VoucherController;
 use App\Http\Controllers\Api\V1\Wallet\AppleWalletController;
 use App\Http\Controllers\Api\V1\Wallet\GoogleWalletController;
 use App\Http\Controllers\OperationsHealthController;
+use App\Models\LoyaltyProgramImage;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -226,6 +228,10 @@ Route::prefix('v1')->group(function (): void {
                 Route::get('programs/{program}', [LoyaltyProgramController::class, 'show'])->whereUuid('program')->middleware('can:loyalty.view');
                 Route::patch('programs/{program}', [LoyaltyProgramController::class, 'update'])->whereUuid('program')->middleware('can:loyalty.manage');
                 Route::post('programs/{program}/archive', [LoyaltyProgramController::class, 'archive'])->whereUuid('program')->middleware('can:loyalty.manage');
+                Route::get('programs/{program}/images/{kind}', [LoyaltyProgramImageController::class, 'show'])->whereUuid('program')->whereIn('kind', LoyaltyProgramImage::KINDS)->middleware('can:loyalty.view');
+                // Decoding and re-encoding an image is expensive.
+                Route::post('programs/{program}/images/{kind}', [LoyaltyProgramImageController::class, 'store'])->whereUuid('program')->whereIn('kind', LoyaltyProgramImage::KINDS)->middleware(['can:loyalty.manage', 'throttle:10,1,loyalty-image']);
+                Route::delete('programs/{program}/images/{kind}', [LoyaltyProgramImageController::class, 'destroy'])->whereUuid('program')->whereIn('kind', LoyaltyProgramImage::KINDS)->middleware('can:loyalty.manage');
                 Route::post('programs/{program}/rewards', [LoyaltyProgramController::class, 'storeReward'])->whereUuid('program')->middleware('can:loyalty.manage');
                 Route::get('programs/{program}/messages', [LoyaltyMessageController::class, 'index'])->whereUuid('program')->middleware('can:loyalty.manage');
                 Route::post('programs/{program}/messages', [LoyaltyMessageController::class, 'store'])->whereUuid('program')->middleware(['can:loyalty.manage', 'throttle:voucher-operation']);

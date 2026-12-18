@@ -60,7 +60,8 @@ export function ProgramForm({ program }: { program?: LoyaltyProgram }) {
           name: name.trim(),
           description: description.trim() || null,
           welcome_bonus: int(welcome),
-          color: color.toUpperCase(),
+          // An existing program's colour is set with the Wallet design.
+          ...(program ? {} : { color: color.toUpperCase() }),
           join_enabled: joinEnabled,
           ask_phone: askPhone,
           ask_birthday: askBirthday,
@@ -173,26 +174,28 @@ export function ProgramForm({ program }: { program?: LoyaltyProgram }) {
               />
               {err("welcome_bonus")}
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="program-color">{t("loyalty.program.color")}</Label>
-              <div className="flex gap-2">
-                <input
-                  type="color"
-                  aria-label={t("loyalty.program.color")}
-                  value={HEX.test(color) ? color : "#000000"}
-                  onChange={(e) => setColor(e.target.value.toUpperCase())}
-                  className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border bg-transparent p-1"
-                />
-                <Input
-                  id="program-color"
-                  value={color}
-                  maxLength={7}
-                  onChange={(e) => setColor(e.target.value)}
-                  className="font-mono"
-                  aria-invalid={!HEX.test(color)}
-                />
+            {program ? null : (
+              <div className="space-y-1.5">
+                <Label htmlFor="program-color">{t("loyalty.program.color")}</Label>
+                <div className="flex gap-2">
+                  <input
+                    type="color"
+                    aria-label={t("loyalty.program.color")}
+                    value={HEX.test(color) ? color : "#000000"}
+                    onChange={(e) => setColor(e.target.value.toUpperCase())}
+                    className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border bg-transparent p-1"
+                  />
+                  <Input
+                    id="program-color"
+                    value={color}
+                    maxLength={7}
+                    onChange={(e) => setColor(e.target.value)}
+                    className="font-mono"
+                    aria-invalid={!HEX.test(color)}
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </div>
           <p className="text-muted-foreground -mt-2 text-xs">{t("loyalty.program.welcomeBonusHint")}</p>
 

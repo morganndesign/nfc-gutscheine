@@ -24,6 +24,19 @@ use Illuminate\Support\Carbon;
  * @property int|null $points_per_unit
  * @property int $welcome_bonus
  * @property string $color
+ * @property string|null $text_color Wallet pass text; null = white or black, whichever reads on the colour
+ * @property string|null $stamp_color Wallet stamps; null = the text colour
+ * @property bool $show_name the restaurant's name next to the logo on the pass
+ * @property string|null $logo_version
+ * @property string|null $strip_version
+ * @property string|null $stamp_version
+ * @property string|null $info_reservation_url
+ * @property string|null $info_phone
+ * @property string|null $info_email
+ * @property string|null $info_website
+ * @property string|null $info_address
+ * @property string|null $info_hours
+ * @property string|null $info_privacy_url
  * @property string $join_code
  * @property bool $join_enabled
  * @property bool $ask_phone
@@ -47,11 +60,15 @@ class LoyaltyProgram extends Model
 
     public const STATUS_ARCHIVED = 'archived';
 
-    protected $guarded = ['id', 'restaurant_id', 'join_code', 'status'];
+    /** What guests find on the back of the pass. */
+    public const INFO = ['info_reservation_url', 'info_phone', 'info_email', 'info_website', 'info_address', 'info_hours', 'info_privacy_url'];
+
+    protected $guarded = ['id', 'restaurant_id', 'join_code', 'status', 'logo_version', 'strip_version', 'stamp_version'];
 
     protected $attributes = [
         'welcome_bonus' => 0,
         'color' => '#1F2937',
+        'show_name' => true,
         'join_enabled' => true,
         'ask_phone' => false,
         'ask_birthday' => false,
@@ -68,6 +85,7 @@ class LoyaltyProgram extends Model
             'join_enabled' => 'boolean',
             'ask_phone' => 'boolean',
             'ask_birthday' => 'boolean',
+            'show_name' => 'boolean',
             'location_lat' => 'float',
             'location_lng' => 'float',
         ];
@@ -84,6 +102,12 @@ class LoyaltyProgram extends Model
         return $this->hasMany(LoyaltyReward::class, 'program_id');
     }
 
+    /** @return HasMany<LoyaltyProgramImage, $this> */
+    public function images(): HasMany
+    {
+        return $this->hasMany(LoyaltyProgramImage::class, 'program_id');
+    }
+
     /** @return HasMany<LoyaltyCard, $this> */
     public function cards(): HasMany
     {
@@ -92,9 +116,9 @@ class LoyaltyProgram extends Model
 
     protected static function booted(): void
     {
-        // Name, colour, rule, status and location are on every pass of the program.
+        // Name, design, rule, status and location are on every pass of the program.
         static::updated(static function (LoyaltyProgram $program): void {
-            if ($program->wasChanged(['name', 'color', 'stamps_required', 'points_per_unit', 'terms', 'status', 'location_lat', 'location_lng', 'location_text'])) {
+            if ($program->wasChanged(['name', 'color', 'text_color', 'stamp_color', 'show_name', 'logo_version', 'strip_version', 'stamp_version', ...self::INFO, 'stamps_required', 'points_per_unit', 'terms', 'status', 'location_lat', 'location_lng', 'location_text'])) {
                 WalletUpdates::programChanged((string) $program->getKey());
             }
         });

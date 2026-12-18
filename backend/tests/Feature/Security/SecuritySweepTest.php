@@ -61,6 +61,11 @@ final class SecuritySweepTest extends TestCase
         'serial' => 'a loyalty card id in Apple Wallet\'s web service, reached only with that pass\'s own token (AppleWalletTest)',
     ];
 
+    /** Parameters that name a kind of thing, not a record: swept with a valid value so the route itself is reached. */
+    private const FIXED_VALUES = [
+        'kind' => 'logo',
+    ];
+
     protected function tearDown(): void
     {
         $this->tearDownCardKeystore();
@@ -91,6 +96,8 @@ final class SecuritySweepTest extends TestCase
             foreach ($parameters as $name) {
                 if (isset($records[$name])) {
                     $path = str_replace('{'.$name.'}', $records[$name], $path);
+                } elseif (isset(self::FIXED_VALUES[$name])) {
+                    $path = str_replace('{'.$name.'}', self::FIXED_VALUES[$name], $path);
                 } elseif (isset(self::NOT_A_TENANT_RECORD[$name])) {
                     $path = str_replace('{'.$name.'}', (string) Str::uuid(), $path);
                 } else {
@@ -304,7 +311,7 @@ final class SecuritySweepTest extends TestCase
             'card' => Card::query()->withoutGlobalScopes()->where('card_number', $records['card'])->value('state'),
             'connection' => PartnerConnection::query()->withoutGlobalScopes()->findOrFail($records['connection'])->status,
             'code' => PartnerLinkCode::query()->withoutGlobalScopes()->findOrFail($records['code'])->expires_at->toIso8601String(),
-            'program' => LoyaltyProgram::query()->withoutGlobalScopes()->findOrFail($records['program'])->only(['name', 'status']),
+            'program' => LoyaltyProgram::query()->withoutGlobalScopes()->findOrFail($records['program'])->only(['name', 'status', 'logo_version']),
             'loyaltyCard' => LoyaltyCard::query()->withoutGlobalScopes()->findOrFail($records['loyaltyCard'])->only(['balance', 'status']),
         ];
     }

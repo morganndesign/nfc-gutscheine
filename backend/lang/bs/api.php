@@ -15,6 +15,8 @@ return [
     'logo_unreadable' => 'Slika se ne može pročitati. Učitajte PNG ili JPEG datoteku.',
     'logo_too_small' => 'Logo mora biti najmanje :min piksela širok i visok.',
     'logo_too_large' => 'Logo smije biti najviše :max piksela širok i visok.',
+    'image_too_small' => 'Slika mora biti najmanje :min piksela široka i visoka.',
+    'image_too_large' => 'Slika smije biti najviše :max piksela široka i visoka.',
     'login_code_wrong' => 'Kod nije tačan. Provjerite posljednji e-mail.',
     'login_code_expired' => 'Ovaj kod je istekao ili je previše puta pogrešno unesen. Prijavite se ponovo.',
     'login_code_wait' => 'Sačekajte :seconds sekundi prije nego što zatražite novi kod.',
