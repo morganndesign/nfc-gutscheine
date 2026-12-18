@@ -92,7 +92,8 @@ final class OneCardController extends Controller
     /** @param  array<string, mixed>  $data */
     private function answer(Request $request, array $data, int $status): JsonResponse
     {
-        $card = $this->ledger->scan(Actor::fromRequest($request), $request->string('code')->toString());
+        // Only reached after the booking succeeded, so the typed number (allowed for a top-up) may find the card here.
+        $card = $this->ledger->scan(Actor::fromRequest($request), $request->string('code')->toString(), allowNumber: true);
 
         return response()->json([
             'data' => $data,
