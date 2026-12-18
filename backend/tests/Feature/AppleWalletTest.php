@@ -345,4 +345,21 @@ final class AppleWalletTest extends TestCase
         $this->patchJson("/api/v1/loyalty/programs/{$card->program_id}", ['location_lat' => null, 'location_lng' => null])->assertOk()->assertJsonPath('data.location_text', null);
         $this->assertArrayNotHasKey('locations', $this->passJson($card));
     }
+
+    public function test_a_google_maps_share_link_is_turned_into_coordinates(): void
+    {
+        Http::fake([
+            'maps.app.goo.gl/*' => Http::response('', 302, ['Location' => 'https://maps.google.com/?cid=123']),
+            'maps.google.com/*' => Http::response('', 302, ['Location' => 'https://www.google.com/maps/place/Cafe/@48.2081743,16.3738189,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x1!8m2!3d48.2085!4d16.3721']),
+            '*' => Http::response('', 500),
+        ]);
+        $this->memberCard();
+
+        $this->postJson('/api/v1/loyalty/resolve-location', ['url' => 'https://maps.app.goo.gl/AbCdEf123'])->assertOk()
+            ->assertJsonPath('data.lat', 48.2085)->assertJsonPath('data.lng', 16.3721);
+        // Only Google's Maps hosts are ever fetched.
+        $this->postJson('/api/v1/loyalty/resolve-location', ['url' => 'https://example.com/redirect'])->assertUnprocessable();
+        $this->postJson('/api/v1/loyalty/resolve-location', ['url' => 'http://169.254.169.254/latest'])->assertUnprocessable();
+        Http::assertSentCount(2);
+    }
 }

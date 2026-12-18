@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Cake, Loader2, LocateFixed, MapPin, Megaphone, Send } from "lucide-react"
 import { toast } from "sonner"
 import { useConfirm } from "@/components/common/confirm"
@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
-import { errorMessage } from "@/lib/api/client"
+import { api, errorMessage } from "@/lib/api/client"
 import { useLoyaltyMessages, useSaveProgram, useSendLoyaltyMessage } from "@/lib/api/loyalty"
 import type { LoyaltyMessageAudience, LoyaltyProgram } from "@/lib/api/types"
 import { formatDateTime } from "@/lib/format"
@@ -140,7 +140,7 @@ export function ProgramMessages({ program }: { program: LoyaltyProgram }) {
 
 /** "48.2082, 16.3738" or a Google Maps / Apple Maps link → coordinates. */
 function parseCoordinates(text: string): { lat: number; lng: number } | null {
-  const patterns = [/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/, /@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/, /(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)/]
+  const patterns = [/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/, /@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/, /(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/]
   for (const p of patterns) {
     const m = text.match(p)
     if (m) {
@@ -160,8 +160,33 @@ export function ProgramAutomation({ program }: { program: LoyaltyProgram }) {
   const [where, setWhere] = useState(program.location_lat !== null && program.location_lng !== null ? `${program.location_lat}, ${program.location_lng}` : "")
   const [whereText, setWhereText] = useState(program.location_text ?? "")
   const [locating, setLocating] = useState(false)
+  const [resolving, setResolving] = useState(false)
   const coords = where.trim() === "" ? null : parseCoordinates(where)
-  const whereInvalid = where.trim() !== "" && coords === null
+  const isLink = /^https?:\/\//i.test(where.trim())
+  const whereInvalid = where.trim() !== "" && coords === null && !resolving
+
+  // A share link from Google Maps (maps.app.goo.gl/…) only says where it points after its redirects: the server
+  // follows them and turns the link into coordinates.
+  useEffect(() => {
+    if (coords !== null || !isLink) return
+    let cancelled = false
+    setResolving(true)
+    const timer = setTimeout(() => {
+      api<{ data: { lat: number; lng: number } }>("/loyalty/resolve-location", { method: "POST", body: { url: where.trim() } })
+        .then((r) => {
+          if (!cancelled) setWhere(`${r.data.lat}, ${r.data.lng}`)
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (!cancelled) setResolving(false)
+        })
+    }, 400)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+      setResolving(false)
+    }
+  }, [where, coords, isLink])
 
   return (
     <Card>
@@ -174,7 +199,7 @@ export function ProgramAutomation({ program }: { program: LoyaltyProgram }) {
           className="space-y-6"
           onSubmit={async (e) => {
             e.preventDefault()
-            if (whereInvalid) return
+            if (whereInvalid || resolving) return
             try {
               await save.mutateAsync({
                 id: program.id,
@@ -245,7 +270,7 @@ export function ProgramAutomation({ program }: { program: LoyaltyProgram }) {
               </Button>
             </div>
             <p className={cn("text-xs", whereInvalid ? "text-destructive" : "text-muted-foreground")}>
-              {whereInvalid ? t("loyalty.auto.locationInvalid") : t("loyalty.auto.locationHint")}
+              {resolving ? t("loyalty.auto.locationResolving") : whereInvalid ? t("loyalty.auto.locationInvalid") : t("loyalty.auto.locationHint")}
             </p>
             {coords ? (
               <div className="space-y-1.5 pt-2">
@@ -261,7 +286,7 @@ export function ProgramAutomation({ program }: { program: LoyaltyProgram }) {
             ) : null}
           </div>
 
-          <Button type="submit" disabled={whereInvalid || save.isPending}>
+          <Button type="submit" disabled={whereInvalid || resolving || save.isPending}>
             {save.isPending ? <Loader2 className="animate-spin" /> : null}
             {t("common.save")}
           </Button>
