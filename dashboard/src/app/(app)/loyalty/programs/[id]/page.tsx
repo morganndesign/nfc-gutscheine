@@ -251,9 +251,10 @@ function ProgramTabs({ program, manage }: { program: LoyaltyProgram; manage: boo
       className="space-y-4"
     >
       {tabs.length > 1 ? (
-        <TabsList className="max-w-full justify-start overflow-x-auto">
+        // Wraps onto a second row on narrow screens instead of scrolling.
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 p-1 group-data-horizontal/tabs:h-auto">
           {tabs.map((x) => (
-            <TabsTrigger key={x} value={x}>
+            <TabsTrigger key={x} value={x} className="h-10 flex-none px-4 text-base">
               {label[x]}
             </TabsTrigger>
           ))}
