@@ -68,7 +68,7 @@ final class OneCard
     /** @return list<string> */
     public static function siblingIds(LoyaltyCard $card): array
     {
-        return self::siblings($card)->map(static fn (LoyaltyCard $c): string => (string) $c->getKey())->values()->all();
+        return array_values(self::siblings($card)->map(static fn (LoyaltyCard $c): string => (string) $c->getKey())->all());
     }
 
     /**

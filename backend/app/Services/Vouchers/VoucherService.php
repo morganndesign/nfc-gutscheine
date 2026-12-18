@@ -1008,7 +1008,7 @@ final class VoucherService
             throw new IdempotencyConflictException;
         }
 
-        return DB::transaction(function () use ($actor, $existing): SaleResult {
+        return DB::transaction(function () use ($actor, $existing, $data): SaleResult {
             $voucher = $this->lock($existing->voucher()->firstOrFail());
             /** @var Payment $payment */
             $payment = Payment::query()->findOrFail($existing->payment_id);

@@ -203,7 +203,7 @@ final class OneCardService
         if (! OneCard::enabled($restaurant)) {
             return null;
         }
-        $siblings = OneCard::siblings($card, true)->load(['program.rewards', 'customer']);
+        $siblings = OneCard::siblings($card, true)->each(static fn (LoyaltyCard $c): LoyaltyCard => $c->load(['program.rewards', 'customer']));
         $money = $this->modules->enabled(Module::Vouchers, $restaurant);
         $vouchers = $money ? OneCard::vouchers($card, true, true) : collect();
 
