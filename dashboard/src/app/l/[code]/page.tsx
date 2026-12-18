@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
+import { BirthdayPicker } from "@/components/loyalty/birthday-picker"
 import { loyaltyAmount } from "@/components/loyalty/units"
 import { ApiError, api, errorMessage } from "@/lib/api/client"
 import type { PublicLoyaltyProgram } from "@/lib/api/types"
@@ -170,7 +171,7 @@ export default function JoinPage({ params }: { params: Promise<{ code: string }>
             {program.ask_birthday ? (
               <div className="space-y-2">
                 <Label htmlFor="join-birthday">{t("loyalty.join.birthday")}</Label>
-                <Input id="join-birthday" type="date" autoComplete="bday" value={birthday} onChange={(e) => setBirthday(e.target.value)} />
+                <BirthdayPicker id="join-birthday" onChange={setBirthday} />
               </div>
             ) : null}
 
