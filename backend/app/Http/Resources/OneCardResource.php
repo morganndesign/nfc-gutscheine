@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Models\LoyaltyCard;
+use App\Services\Loyalty\OneCardService;
 
 /**
  * One card for everything, for staff: every program of the guest (each as a {@see LoyaltyCardResource}) and the
@@ -13,7 +14,7 @@ use App\Models\LoyaltyCard;
 final class OneCardResource
 {
     /**
-     * @param  array<string, mixed>|null  $view  {@see \App\Services\Loyalty\OneCardService::staffView()}
+     * @param  array<string, mixed>|null  $view  {@see OneCardService::staffView()}
      * @return array<string, mixed>|null
      */
     public static function view(?array $view): ?array

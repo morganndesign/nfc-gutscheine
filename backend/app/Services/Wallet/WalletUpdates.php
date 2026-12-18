@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services\Wallet;
 
-use App\Jobs\PushAppleWalletUpdate;
-use App\Jobs\UpdateGoogleWalletObjects;
 use App\Enums\MediumStatus;
 use App\Enums\MediumType;
+use App\Jobs\PushAppleWalletUpdate;
+use App\Jobs\UpdateGoogleWalletObjects;
 use App\Models\LoyaltyCard;
 use App\Models\Medium;
 use App\Models\Voucher;
-use App\Services\Loyalty\OneCard;
 use App\Models\WalletRegistration;
+use App\Services\Loyalty\OneCard;
 use Illuminate\Support\Carbon;
 
 /**
