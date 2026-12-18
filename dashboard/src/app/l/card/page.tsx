@@ -8,6 +8,7 @@ import { loyaltyAmount } from "@/components/loyalty/units"
 import { api } from "@/lib/api/client"
 import type { PublicLoyaltyCard } from "@/lib/api/types"
 import { useI18n } from "@/lib/i18n"
+import { formatMoney } from "@/lib/money"
 import { svgDataUrl } from "@/lib/svg"
 import { LoyaltyFrame } from "../loyalty-frame"
 
@@ -111,6 +112,40 @@ export default function GuestCardPage() {
             </p>
           </CardContent>
         </Card>
+
+        {view.one_card ? (
+          <Card>
+            <CardContent className="space-y-3 pt-6">
+              {view.one_card.money ? (
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="text-sm font-medium">{t("onecard.card.money")}</p>
+                  <p className="text-2xl font-semibold tabular-nums">{formatMoney(view.one_card.money.balance, view.one_card.money.currency)}</p>
+                </div>
+              ) : null}
+              {view.one_card.programs.length ? (
+                <div className="space-y-1.5">
+                  <p className="text-sm font-medium">{t("onecard.card.programs")}</p>
+                  <ul className="space-y-1.5">
+                    {view.one_card.programs.map((p, i) => (
+                      <li key={i} className="flex items-center justify-between gap-3 text-sm">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: p.color }} />
+                          <span className="truncate">{p.name}</span>
+                        </span>
+                        <span className="tabular-nums">
+                          {p.type === "stamps" && p.stamps_required
+                            ? t("loyalty.card.progress", { count: p.balance, required: p.stamps_required })
+                            : loyaltyAmount(t, p.type, p.balance)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              <p className="text-muted-foreground text-xs">{t("onecard.card.how")}</p>
+            </CardContent>
+          </Card>
+        ) : null}
 
         {card.message ? (
           <Card>

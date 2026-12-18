@@ -47,6 +47,8 @@ final class RestaurantSettingsResource extends JsonResource
                 'cards' => $s->module_cards,
                 'loyalty' => $s->module_loyalty,
             ],
+            // Money and all loyalty programs on one Wallet card (trial switch).
+            'one_card' => $s->one_card,
             'platform_limits' => [
                 'max_voucher_balance' => (int) config('giftcard.limits.max_voucher_balance'),
                 'max_debit_per_transaction' => (int) config('giftcard.limits.max_debit_per_transaction'),

@@ -51,29 +51,7 @@ final class LoyaltyCardService
                     throw new LoyaltyAlreadyMemberException;
                 }
 
-                $qr = LoyaltyQr::generate();
-                $viewToken = LoyaltyQr::viewToken();
-                $card = new LoyaltyCard;
-                $card->forceFill([
-                    'restaurant_id' => $program->restaurant_id,
-                    'program_id' => $program->getKey(),
-                    'customer_id' => $customer->getKey(),
-                    'number' => $this->newNumber($program->restaurant_id),
-                    'qr_hash' => $qr['hash'],
-                    'qr_secret' => $qr['payload'],
-                    'view_token_hash' => hash('sha256', $viewToken),
-                    'birthday' => $guest['birthday'] ?? null,
-                ])->save();
-
-                $this->audit->log('loyalty.card_created', $actor, $card, null, [
-                    'program_id' => $program->getKey(),
-                    'customer_id' => $customer->getKey(),
-                    'number' => $card->number,
-                ], ['source' => $source]);
-
-                if ($program->welcome_bonus > 0) {
-                    $this->ledger->append($card, LoyaltyEventType::Welcome, $program->welcome_bonus, $actor);
-                }
+                ['card' => $card, 'view_token' => $viewToken] = $this->createCard($actor, $program, $customer, $guest['birthday'] ?? null, $source);
 
                 return ['card' => $card->refresh()->load(['program', 'customer']), 'view_token' => $viewToken];
             });
@@ -81,6 +59,74 @@ final class LoyaltyCardService
             // The same guest joined twice at once: the first one won.
             throw new LoyaltyAlreadyMemberException;
         }
+    }
+
+    /**
+     * One card for everything: the guest's cards of the restaurant's other open programs, created where missing, so
+     * staff can give stamps of any program on the one card (decision 2026-12-18: guests join all programs at once).
+     * Returns how many cards were created. Off, nothing happens.
+     */
+    public function joinAllPrograms(Actor $actor, LoyaltyCard $card, string $source): int
+    {
+        if (! OneCard::enabled($card->restaurant_id)) {
+            return 0;
+        }
+        $have = LoyaltyCard::query()->withoutGlobalScopes()->where('restaurant_id', $card->restaurant_id)
+            ->where('customer_id', $card->customer_id)->pluck('program_id')->map(static fn (mixed $id): string => (string) $id)->all();
+        $missing = LoyaltyProgram::query()->withoutGlobalScopes()->where('restaurant_id', $card->restaurant_id)
+            ->where('status', 'active')->whereNotIn('id', $have)->get();
+
+        $created = 0;
+        foreach ($missing as $program) {
+            /** @var LoyaltyProgram $program */
+            if (! $program->isActive()) {
+                continue;
+            }
+            /** @var Customer $customer */
+            $customer = Customer::query()->withoutGlobalScopes()->findOrFail($card->customer_id);
+            try {
+                DB::transaction(fn () => $this->createCard($actor, $program, $customer, $card->birthday?->toDateString(), $source));
+                $created++;
+            } catch (UniqueConstraintViolationException) {
+                // Created at the same moment by another request: it is there now.
+            }
+        }
+
+        return $created;
+    }
+
+    /**
+     * A new card of `$program` for `$customer`, with the welcome bonus. Inside a transaction.
+     *
+     * @return array{card: LoyaltyCard, view_token: string}
+     */
+    private function createCard(Actor $actor, LoyaltyProgram $program, Customer $customer, ?string $birthday, string $source): array
+    {
+        $qr = LoyaltyQr::generate();
+        $viewToken = LoyaltyQr::viewToken();
+        $card = new LoyaltyCard;
+        $card->forceFill([
+            'restaurant_id' => $program->restaurant_id,
+            'program_id' => $program->getKey(),
+            'customer_id' => $customer->getKey(),
+            'number' => $this->newNumber($program->restaurant_id),
+            'qr_hash' => $qr['hash'],
+            'qr_secret' => $qr['payload'],
+            'view_token_hash' => hash('sha256', $viewToken),
+            'birthday' => $birthday,
+        ])->save();
+
+        $this->audit->log('loyalty.card_created', $actor, $card, null, [
+            'program_id' => $program->getKey(),
+            'customer_id' => $customer->getKey(),
+            'number' => $card->number,
+        ], ['source' => $source]);
+
+        if ($program->welcome_bonus > 0) {
+            $this->ledger->append($card, LoyaltyEventType::Welcome, $program->welcome_bonus, $actor);
+        }
+
+        return ['card' => $card, 'view_token' => $viewToken];
     }
 
     /** A new link for the guest's card page; the previous link stops working. */

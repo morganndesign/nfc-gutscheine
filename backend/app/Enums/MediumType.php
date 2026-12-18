@@ -14,4 +14,6 @@ enum MediumType: string
 
     /** A physical NTAG 424 DNA card (`media.card_id`); its effective status is the card's lifecycle state. */
     case NfcCard = 'nfc_card';
+    /** A guest's loyalty card in Apple or Google Wallet (`media.loyalty_card_id`, one card for everything): its QR spends the voucher. */
+    case Wallet = 'wallet';
 }

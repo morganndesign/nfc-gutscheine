@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Plus, Search, Star, UserPlus, Users } from "lucide-react"
+import { toast } from "sonner"
 import { PageHeader } from "@/components/common/page-header"
 import { EmptyState } from "@/components/common/empty-state"
 import { QueryError } from "@/components/common/query-error"
@@ -16,15 +17,48 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useDebounce } from "@/hooks/use-debounce"
-import { useLoyaltyCards, useLoyaltyPrograms } from "@/lib/api/loyalty"
+import { errorMessage } from "@/lib/api/client"
+import { useLoyaltyCards, useLoyaltyPrograms, useOneCardSetting } from "@/lib/api/loyalty"
 import type { LoyaltyProgram } from "@/lib/api/types"
 import { useAuth } from "@/lib/auth"
 import { formatDate } from "@/lib/format"
 import { useT } from "@/lib/i18n"
 
 const ALL = "all"
+
+/** One card for everything (trial, decision 2026-12-18): the owner's switch. Off, cards work exactly as before. */
+function OneCardSwitch() {
+  const t = useT()
+  const { user } = useAuth()
+  const setting = useOneCardSetting()
+  const on = !!user?.restaurant?.settings?.one_card
+  return (
+    <section className="bg-card flex items-start gap-4 rounded-2xl border p-4" aria-labelledby="one-card-title">
+      <div className="min-w-0 flex-1 space-y-1">
+        <h2 id="one-card-title" className="text-base font-semibold">
+          {t("onecard.setting.title")}
+        </h2>
+        <p className="text-muted-foreground text-sm">{t("onecard.setting.text")}</p>
+      </div>
+      <Switch
+        checked={on}
+        disabled={setting.isPending}
+        aria-label={t("onecard.setting.label")}
+        onCheckedChange={async (value) => {
+          try {
+            await setting.mutateAsync(value)
+            toast.success(t(value ? "onecard.setting.on" : "onecard.setting.off"))
+          } catch (err) {
+            toast.error(errorMessage(err))
+          }
+        }}
+      />
+    </section>
+  )
+}
 
 function ProgramCard({ program }: { program: LoyaltyProgram }) {
   const t = useT()
@@ -86,6 +120,8 @@ function LoyaltyContent() {
           ) : null
         }
       />
+
+      {can("settings.manage") ? <OneCardSwitch /> : null}
 
       <section className="space-y-3" aria-labelledby="loyalty-programs">
         <h2 id="loyalty-programs" className="text-base font-semibold">

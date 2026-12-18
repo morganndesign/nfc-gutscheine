@@ -14,6 +14,8 @@ final class EarnRequest extends ApiRequest
     {
         return [
             'code' => ['required', 'string', 'max:100'],
+            // One card for everything: another program of the guest, reached through the scanned card.
+            'program_id' => ['sometimes', 'nullable', 'uuid'],
             'count' => ['sometimes', 'nullable', 'integer'],
             'spend' => ['sometimes', 'nullable', 'integer'],
         ];

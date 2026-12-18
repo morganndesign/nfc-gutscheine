@@ -13,6 +13,7 @@ use App\Enums\VoucherKind;
 use App\Exceptions\Domain\InvalidVoucherStateException;
 use App\Models\Medium;
 use App\Models\Voucher;
+use App\Services\Wallet\WalletUpdates;
 use App\Services\Audit\AuditLogger;
 use App\Services\Security\SecurityEventRecorder;
 use App\Support\Actor;
@@ -76,6 +77,44 @@ final class PrintableQrService
     }
 
     /**
+     * One card for everything: the guest's loyalty card carries the digital voucher from now on (a `wallet` medium);
+     * a printed QR stops working. Inside the transaction that holds the voucher lock.
+     */
+    public function putOnWalletCard(Actor $actor, Voucher $voucher, string $loyaltyCardId, string $reason): Medium
+    {
+        if ($voucher->kind !== VoucherKind::Digital) {
+            throw new InvalidVoucherStateException('Only a digital voucher can go on a Wallet card.', ['kind' => $voucher->kind->value]);
+        }
+
+        $this->revoke($actor, $voucher, 'moved_to_wallet');
+
+        $medium = new Medium;
+        $medium->forceFill([
+            'restaurant_id' => $voucher->restaurant_id,
+            'voucher_id' => $voucher->getKey(),
+            'type' => MediumType::Wallet,
+            'role' => MediumRole::Spend,
+            'status' => MediumStatus::Active,
+            'secret_hash' => null,
+            'loyalty_card_id' => $loyaltyCardId,
+            'created_by' => $actor->userId(),
+        ])->save();
+
+        $this->audit->log('medium.issued', $actor, $medium, null, [
+            'type' => MediumType::Wallet,
+            'voucher_id' => $voucher->getKey(),
+            'loyalty_card_id' => $loyaltyCardId,
+        ], ['reason' => $reason]);
+        $this->events->record(SecurityEventType::MediumIssue, $actor, subject: $voucher, data: [
+            'medium_type' => MediumType::Wallet,
+            'cause' => $reason,
+        ]);
+        WalletUpdates::voucherMoved($loyaltyCardId);
+
+        return $medium;
+    }
+
+    /**
      * The hash under which a scanned payload's medium is stored, or null when the text is not a printable QR.
      */
     public static function hashOf(#[SensitiveParameter] string $payload): ?string
@@ -92,12 +131,15 @@ final class PrintableQrService
         return hash('sha256', $secret);
     }
 
-    /** Revokes the voucher's active printable QR, if any. Inside the transaction that holds the voucher lock. */
+    /**
+     * Revokes the voucher's active printable QR, if any, and takes it off a guest's Wallet card (one card for
+     * everything): a voucher has one QR at a time. Inside the transaction that holds the voucher lock.
+     */
     public function revoke(Actor $actor, Voucher $voucher, string $reason): void
     {
         $active = Medium::query()
             ->where('voucher_id', $voucher->getKey())
-            ->where('type', MediumType::PrintableQr->value)
+            ->whereIn('type', [MediumType::PrintableQr->value, MediumType::Wallet->value])
             ->where('status', MediumStatus::Active->value)
             ->get();
 
@@ -112,9 +154,12 @@ final class PrintableQrService
 
             $this->audit->log('medium.revoked', $actor, $medium, ['status' => MediumStatus::Active], ['status' => MediumStatus::Revoked], ['reason' => $reason]);
             $this->events->record(SecurityEventType::MediumRevoke, $actor, subject: $voucher, data: [
-                'medium_type' => MediumType::PrintableQr,
+                'medium_type' => $medium->type,
                 'cause' => $reason,
             ]);
+            if ($medium->type === MediumType::Wallet && $medium->loyalty_card_id !== null) {
+                WalletUpdates::voucherMoved((string) $medium->loyalty_card_id);
+            }
         }
     }
 }

@@ -13,6 +13,10 @@ return [
     ],
     // Apple Wallet pass (labels are short: Wallet shows them in small caps).
     'wallet' => [
+        'money' => 'Saldo',
+        'money_changed' => 'Novi saldo:',
+        'programs' => 'Svi programi',
+        'one_card_how' => 'Jedna kartica za sve: pokažite QR kod kad plaćate. Konobar može dodati pečate u bilo koji program i naplatiti sa salda.',
         'stamps' => 'Pečati',
         'points' => 'Bodovi',
         'changed' => ':unit:',

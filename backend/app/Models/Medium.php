@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property MediumRole $role
  * @property MediumStatus $status
  * @property string|null $secret_hash
+ * @property string|null $loyalty_card_id The guest's loyalty card carrying a `wallet` medium
  * @property string|null $created_by
  * @property Carbon|null $revoked_at
  * @property string|null $revoked_by
@@ -62,6 +63,12 @@ class Medium extends Model
     public function card(): BelongsTo
     {
         return $this->belongsTo(Card::class)->withoutGlobalScopes();
+    }
+
+    /** @return BelongsTo<LoyaltyCard, $this> The loyalty card of a `wallet` medium. */
+    public function loyaltyCard(): BelongsTo
+    {
+        return $this->belongsTo(LoyaltyCard::class);
     }
 
     /** @return BelongsTo<Voucher, $this> */

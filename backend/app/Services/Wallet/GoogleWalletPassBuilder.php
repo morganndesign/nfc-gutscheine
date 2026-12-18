@@ -114,6 +114,26 @@ final class GoogleWalletPassBuilder
                 'contentDescription' => self::description($stamps ? $card->balance.' / '.$required.' '.$unit : $program->name),
             ];
         }
+        // One card for everything: the money as the second number on the front (the next reward goes to the details),
+        // the guest's other programs first in the details. Off, the object stays exactly as it was.
+        $everything = OneCardPass::for($card, $restaurant, $locale);
+        if ($everything !== null) {
+            if ($everything->money !== null) {
+                if (isset($object['secondaryLoyaltyPoints'])) {
+                    /** @var array{label: string, balance: array{string: string}} $nextReward */
+                    $nextReward = $object['secondaryLoyaltyPoints'];
+                    $object['textModulesData'][] = ['id' => 'next', 'header' => $nextReward['label'], 'body' => $nextReward['balance']['string']];
+                }
+                $object['secondaryLoyaltyPoints'] = ['label' => $t('money'), 'balance' => ['string' => $everything->money]];
+            }
+            if ($everything->programs !== []) {
+                $object['textModulesData'][] = [
+                    'id' => 'programs',
+                    'header' => $t('programs'),
+                    'body' => self::limit(implode("\n", array_map(static fn (array $o): string => $o['name'].': '.$o['progress'], $everything->programs)), 1000),
+                ];
+            }
+        }
         if ($card->message !== null && $card->message !== '') {
             $object['textModulesData'][] = ['id' => 'message', 'header' => $t('news'), 'body' => self::limit($card->message, 1000)];
         }
@@ -124,7 +144,7 @@ final class GoogleWalletPassBuilder
                 'body' => $rewards->map(static fn (LoyaltyReward $r): string => $r->name.' – '.$r->cost.' '.$unit)->implode("\n"),
             ];
         }
-        $object['textModulesData'][] = ['id' => 'how', 'header' => $t('how_label'), 'body' => $t('how')];
+        $object['textModulesData'][] = ['id' => 'how', 'header' => $t('how_label'), 'body' => $everything !== null ? $t('one_card_how') : $t('how')];
         if ($program->terms !== null && $program->terms !== '') {
             $object['textModulesData'][] = ['id' => 'terms', 'header' => $t('terms'), 'body' => self::limit($program->terms, 1000)];
         }

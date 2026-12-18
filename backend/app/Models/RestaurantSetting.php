@@ -35,6 +35,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $module_vouchers Product module switches, set by the platform administrator (ModuleService).
  * @property bool $module_cards
  * @property bool $module_loyalty
+ * @property bool $one_card Money and all loyalty programs on one Wallet card (trial, decision 2026-12-18)
  */
 class RestaurantSetting extends Model
 {
@@ -65,6 +66,7 @@ class RestaurantSetting extends Model
         'module_vouchers' => true,
         'module_cards' => true,
         'module_loyalty' => false,
+        'one_card' => false,
     ];
 
     protected function casts(): array
@@ -83,6 +85,7 @@ class RestaurantSetting extends Model
             'module_vouchers' => 'boolean',
             'module_cards' => 'boolean',
             'module_loyalty' => 'boolean',
+            'one_card' => 'boolean',
         ];
     }
 

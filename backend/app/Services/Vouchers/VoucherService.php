@@ -58,6 +58,7 @@ use App\Services\Media\CardMediumService;
 use App\Services\Media\PrintableQrService;
 use App\Services\Presentments\PresentmentService;
 use App\Services\Security\SecurityEventRecorder;
+use App\Services\Wallet\WalletUpdates;
 use App\Support\Actor;
 use App\Support\Tenancy\TenantContext;
 use Closure;
@@ -215,6 +216,9 @@ final class VoucherService
                     $this->cards->transition($card, CardState::Bound, 'sold', $actor, $voucher);
                     $this->cardMedia->attach($actor, $voucher, $card, 'sale');
                     $this->cards->transition($card, CardState::Active, 'voucher activated', $actor, $voucher);
+                } elseif ($data->walletCardId !== null) {
+                    // One card for everything: the guest's Wallet card carries it; there is no printed QR.
+                    $this->printables->putOnWalletCard($actor, $voucher, $data->walletCardId, 'sale');
                 } else {
                     $printable = $this->printables->issue($actor, $voucher, 'sale');
                 }
@@ -527,6 +531,8 @@ final class VoucherService
                     'reversed_transaction_id' => $transaction->getKey(),
                     'reversed_type' => $transaction->type,
                 ]);
+                // One card for everything: the guest's Wallet card shows the corrected money (after the commit).
+                WalletUpdates::voucherChanged($voucher);
 
                 return new TransactionResult($voucher, $tx);
             }, self::DB_ATTEMPTS);
@@ -1013,7 +1019,8 @@ final class VoucherService
             $recent = $existing->created_at->greaterThan(Carbon::now()->subMinutes($window));
 
             $printable = null;
-            if ($sameSeller && $untouched && $recent && $voucher->kind === VoucherKind::Digital && $voucher->status === VoucherStatus::Active) {
+            // A voucher on a guest's Wallet card has no printed QR to issue again.
+            if ($data->walletCardId === null && $sameSeller && $untouched && $recent && $voucher->kind === VoucherKind::Digital && $voucher->status === VoucherStatus::Active) {
                 $printable = $this->printables->issue($actor, $voucher, 'sale_retry');
                 // The guest's e-mail carries the QR that is valid now (the first one was just revoked, audit Q1).
                 VoucherIssued::dispatch($voucher, $existing, $printable->payload);
