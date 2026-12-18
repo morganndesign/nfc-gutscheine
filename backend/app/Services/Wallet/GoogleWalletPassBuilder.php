@@ -126,6 +126,9 @@ final class GoogleWalletPassBuilder
                 }
                 $object['secondaryLoyaltyPoints'] = ['label' => $t('money'), 'balance' => ['string' => $everything->money]];
             }
+            if ($everything->mainNumber !== null) {
+                $object['textModulesData'][] = ['id' => 'duplicate', 'header' => $t('duplicate_label'), 'body' => $t('duplicate', number: $everything->mainNumber)];
+            }
             if ($everything->programs !== []) {
                 $object['textModulesData'][] = [
                     'id' => 'programs',

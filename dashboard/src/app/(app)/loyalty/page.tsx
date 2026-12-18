@@ -25,6 +25,7 @@ import { useLoyaltyCards, useLoyaltyPrograms, useOneCardSetting } from "@/lib/ap
 import type { LoyaltyProgram } from "@/lib/api/types"
 import { useAuth } from "@/lib/auth"
 import { formatDate } from "@/lib/format"
+import { formatMoney } from "@/lib/money"
 import { useT } from "@/lib/i18n"
 
 const ALL = "all"
@@ -91,7 +92,7 @@ function ProgramCard({ program }: { program: LoyaltyProgram }) {
 function LoyaltyContent() {
   const t = useT()
   const router = useRouter()
-  const { can } = useAuth()
+  const { can, user } = useAuth()
   const programs = useLoyaltyPrograms()
   const [search, setSearch] = useState("")
   const [programId, setProgramId] = useState(ALL)
@@ -104,6 +105,8 @@ function LoyaltyContent() {
   )
   const list = programs.data ?? []
   const manage = can("loyalty.manage")
+  // One card for everything: one row per guest with all programs and the money (unless one program is picked).
+  const oneCardList = !!user?.restaurant?.settings?.one_card && programId === ALL
 
   return (
     <div className="space-y-8">
@@ -226,7 +229,7 @@ function LoyaltyContent() {
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="pl-4">{t("loyalty.col.member")}</TableHead>
                       <TableHead className="hidden md:table-cell">{t("loyalty.col.program")}</TableHead>
-                      <TableHead className="text-right">{t("loyalty.col.balance")}</TableHead>
+                      <TableHead className="text-right">{oneCardList ? t("onecard.scan.money") : t("loyalty.col.balance")}</TableHead>
                       <TableHead className="hidden text-right sm:table-cell">{t("loyalty.col.visits")}</TableHead>
                       <TableHead className="hidden pr-4 md:table-cell">{t("loyalty.col.lastVisit")}</TableHead>
                     </TableRow>
@@ -247,10 +250,39 @@ function LoyaltyContent() {
                             {c.status === "blocked" ? ` · ${t("loyalty.status.blocked")}` : ""}
                           </span>
                         </TableCell>
-                        <TableCell className="text-muted-foreground hidden md:table-cell">{c.program?.name ?? "—"}</TableCell>
-                        <TableCell className="tabular text-right">{loyaltyAmount(t, c.program?.type, c.balance)}</TableCell>
-                        <TableCell className="tabular hidden text-right sm:table-cell">{c.visits}</TableCell>
-                        <TableCell className="text-muted-foreground hidden pr-4 md:table-cell">{c.last_visit_at ? formatDate(c.last_visit_at) : "—"}</TableCell>
+                        {c.one_card ? (
+                          <>
+                            <TableCell className="text-muted-foreground hidden md:table-cell">
+                              <ul className="space-y-0.5">
+                                {c.one_card.programs.map((p) => (
+                                  <li key={p.card_id} className="flex items-center gap-2">
+                                    <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: p.color }} />
+                                    <span>{p.name}</span>
+                                    <span className="tabular-nums">
+                                      {p.type === "stamps" && p.stamps_required
+                                        ? t("loyalty.card.progress", { count: p.balance, required: p.stamps_required })
+                                        : loyaltyAmount(t, p.type, p.balance)}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </TableCell>
+                            <TableCell className="tabular text-right">
+                              {c.one_card.money !== null ? formatMoney(c.one_card.money, user?.restaurant?.currency ?? "EUR") : "—"}
+                            </TableCell>
+                            <TableCell className="tabular hidden text-right sm:table-cell">{c.one_card.visits}</TableCell>
+                            <TableCell className="text-muted-foreground hidden pr-4 md:table-cell">
+                              {c.one_card.last_visit_at ? formatDate(c.one_card.last_visit_at) : "—"}
+                            </TableCell>
+                          </>
+                        ) : (
+                          <>
+                            <TableCell className="text-muted-foreground hidden md:table-cell">{c.program?.name ?? "—"}</TableCell>
+                            <TableCell className="tabular text-right">{loyaltyAmount(t, c.program?.type, c.balance)}</TableCell>
+                            <TableCell className="tabular hidden text-right sm:table-cell">{c.visits}</TableCell>
+                            <TableCell className="text-muted-foreground hidden pr-4 md:table-cell">{c.last_visit_at ? formatDate(c.last_visit_at) : "—"}</TableCell>
+                          </>
+                        )}
                       </TableRow>
                     ))}
                   </TableBody>

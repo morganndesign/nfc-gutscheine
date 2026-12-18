@@ -13,6 +13,8 @@ return [
     ],
     // Apple Wallet pass (labels are short: Wallet shows them in small caps).
     'wallet' => [
+        'duplicate_label' => 'Jedna kartica za sve',
+        'duplicate' => 'Sve je i na vašoj glavnoj kartici (broj :number): pečati svih programa i saldo. Ovu karticu možete obrisati iz Walleta.',
         'money' => 'Saldo',
         'money_changed' => 'Novi saldo:',
         'programs' => 'Svi programi',

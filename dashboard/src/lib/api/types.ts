@@ -739,6 +739,13 @@ export interface LoyaltyCard {
   program: Pick<LoyaltyProgram, "id" | "type" | "name" | "stamps_required" | "points_per_unit" | "color" | "status"> | null
   customer?: { id: string; full_name: string; email: string | null; phone: string | null }
   available_rewards: (LoyaltyReward & { affordable: boolean })[] | null
+  /** One card for everything, in the member list: the guest's programs, money (null without vouchers) and visits in total. */
+  one_card?: {
+    programs: { card_id: string; name: string; type: LoyaltyProgramType; color: string; stamps_required: number | null; balance: number }[]
+    money: number | null
+    visits: number
+    last_visit_at: string | null
+  } | null
 }
 
 /** One card for everything, as staff see it after a scan: every program of the guest and the money on the card. */

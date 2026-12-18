@@ -13,6 +13,8 @@ return [
     ],
     // Apple Wallet pass (labels are short: Wallet shows them in small caps).
     'wallet' => [
+        'duplicate_label' => 'One card for everything',
+        'duplicate' => 'Everything is also on your main card (number :number): stamps of every program and your balance. You can delete this card from your Wallet.',
         'money' => 'Balance',
         'money_changed' => 'New balance:',
         'programs' => 'All programs',

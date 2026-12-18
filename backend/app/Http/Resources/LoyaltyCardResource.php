@@ -49,6 +49,8 @@ final class LoyaltyCardResource extends JsonResource
                 'email' => $c->customer->email,
                 'phone' => $c->customer->phone,
             ]),
+            // One card for everything, in the member list: all the guest's programs, the money, visits in total.
+            'one_card' => $c->oneCardSummary,
             // What the guest can have now (scan screen).
             'available_rewards' => $program !== null && $program->relationLoaded('rewards')
                 ? $program->rewards->where('active', true)->sortBy('cost')->values()

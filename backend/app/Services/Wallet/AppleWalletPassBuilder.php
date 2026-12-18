@@ -133,6 +133,10 @@ final class AppleWalletPassBuilder
                 'value' => $rewards->map(static fn (LoyaltyReward $r): string => $r->name.' – '.$r->cost.' '.$unit)->implode("\n"),
             ];
         }
+        if ($everything !== null && $everything->mainNumber !== null) {
+            // An older pass of another program: the guest's main card shows the same, so this one can go.
+            array_unshift($back, ['key' => 'duplicate', 'label' => $t('duplicate_label'), 'value' => $t('duplicate', number: $everything->mainNumber)]);
+        }
         if ($everything !== null && $everything->programs !== []) {
             $back[] = ['key' => 'programs', 'label' => $t('programs'), 'value' => implode("\n", array_map(static fn (array $o): string => $o['name'].': '.$o['progress'], $everything->programs))];
             $back[] = ['key' => 'number', 'label' => $t('number'), 'value' => $card->number];
