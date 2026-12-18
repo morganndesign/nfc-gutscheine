@@ -91,7 +91,7 @@ final class OneCardTest extends TestCase
         $this->assertSame(1, Medium::query()->where('type', MediumType::Wallet->value)->where('status', MediumStatus::Active->value)->count());
         $this->assertSame(0, Medium::query()->where('type', MediumType::PrintableQr->value)->count());
 
-        // A typed card number never moves money.
+        // A typed card number never takes money off the card.
         $number = (string) LoyaltyCard::query()->where('qr_hash', LoyaltyQr::hashOf($qr))->value('number');
         $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/one-card/pay', ['code' => $number, 'amount' => 100])->assertUnprocessable();
 
@@ -104,8 +104,12 @@ final class OneCardTest extends TestCase
         $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/one-card/pay', ['code' => $qr, 'amount' => 9000])
             ->assertUnprocessable()->assertJsonPath('code', 'INSUFFICIENT_BALANCE');
 
+        // Adding money works with the typed card number too.
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/one-card/top-up', ['code' => $number, 'amount' => 500, 'payment' => ['method' => 'cash']])
+            ->assertCreated()->assertJsonPath('one_card.money.balance', 4000);
+
         // The guest's page shows the other program and the money.
-        $this->assertSame(3500, (int) Voucher::query()->sum('balance'));
+        $this->assertSame(4000, (int) Voucher::query()->sum('balance'));
     }
 
     public function test_a_printed_gift_voucher_moves_onto_the_card(): void

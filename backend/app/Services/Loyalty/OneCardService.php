@@ -44,7 +44,7 @@ use SensitiveParameter;
  * - Pay: the vouchers the card carries are used one after the other, the one that runs out first first.
  * - Add a gift voucher: a printed voucher moves onto the card; its paper QR stops working.
  *
- * Every write needs the card's QR (a typed card number is not enough for money) and an Idempotency-Key.
+ * Every write needs an Idempotency-Key; paying and adding a voucher need the card's QR, a top-up also takes the typed number.
  */
 final class OneCardService
 {
@@ -66,7 +66,8 @@ final class OneCardService
      */
     public function topUp(Actor $actor, #[SensitiveParameter] string $code, int $amount, PaymentData $payment, string $idempotencyKey): array
     {
-        $card = $this->moneyCard($actor, $code);
+        // Adding money is safe with the typed card number too (the guest only gains); paying needs the QR.
+        $card = $this->moneyCard($actor, $code, allowNumber: true);
 
         // A retry answers what the first attempt booked, whether that was a sale or a reload.
         /** @var VoucherTransaction|null $done */
@@ -223,8 +224,8 @@ final class OneCardService
         ];
     }
 
-    /** The scanned card, for money: QR only, one card and vouchers on, the card not blocked. */
-    private function moneyCard(Actor $actor, #[SensitiveParameter] string $code): LoyaltyCard
+    /** The scanned card, for money: QR (or the typed number where allowed), one card and vouchers on, not blocked. */
+    private function moneyCard(Actor $actor, #[SensitiveParameter] string $code, bool $allowNumber = false): LoyaltyCard
     {
         $restaurant = $this->tenant->require();
         if (! OneCard::enabled($restaurant)) {
@@ -233,7 +234,7 @@ final class OneCardService
         if (! $this->modules->enabled(Module::Vouchers, $restaurant)) {
             throw new ModuleDisabledException(Module::Vouchers);
         }
-        $card = $this->ledger->scan($actor, $code);
+        $card = $this->ledger->scan($actor, $code, $allowNumber);
         if (! OneCard::usable($card)) {
             throw new LoyaltyCardBlockedException;
         }
