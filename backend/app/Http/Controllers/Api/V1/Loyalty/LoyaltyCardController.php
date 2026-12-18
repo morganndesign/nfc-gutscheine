@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\Loyalty;
 
 use App\Enums\LoyaltyCardStatus;
+use App\Enums\Module;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Requests\Loyalty\AdjustRequest;
@@ -17,10 +18,13 @@ use App\Models\LoyaltyEvent;
 use App\Models\LoyaltyProgram;
 use App\Services\Loyalty\LoyaltyCardService;
 use App\Services\Loyalty\LoyaltyLedger;
+use App\Services\Loyalty\OneCard;
+use App\Services\Modules\ModuleService;
 use App\Support\Actor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Carbon;
 
 /** Member cards for staff: list, detail with history, enrolling a guest, corrections, blocking. */
 final class LoyaltyCardController extends Controller
@@ -38,8 +42,22 @@ final class LoyaltyCardController extends Controller
             'status' => ['nullable', 'in:active,blocked'],
         ]);
 
+        // One card for everything: one row per guest (their first card stands for all), unless one program is picked.
+        $oneCard = OneCard::enabled($this->tenant()->require()) && ! $request->filled('program_id');
+
         $cards = LoyaltyCard::query()
             ->with(['program', 'customer'])
+            ->when($oneCard, static fn ($q) => $q->whereNotExists(static function ($older): void {
+                $older->selectRaw('1')->from('loyalty_cards as older')
+                    ->whereColumn('older.restaurant_id', 'loyalty_cards.restaurant_id')
+                    ->whereColumn('older.customer_id', 'loyalty_cards.customer_id')
+                    ->where(static function ($q): void {
+                        $q->whereColumn('older.created_at', '<', 'loyalty_cards.created_at')
+                            ->orWhere(static function ($q): void {
+                                $q->whereColumn('older.created_at', '=', 'loyalty_cards.created_at')->whereColumn('older.id', '<', 'loyalty_cards.id');
+                            });
+                    });
+            }))
             ->search($request->string('search')->toString() ?: null)
             ->when($request->filled('program_id'), static fn ($q) => $q->where('program_id', $request->string('program_id')->toString()))
             ->when($request->filled('status'), static fn ($q) => $q->where('status', $request->string('status')->toString()))
@@ -47,6 +65,27 @@ final class LoyaltyCardController extends Controller
             ->orderByDesc('created_at')
             ->paginate($this->perPage($request))
             ->withQueryString();
+
+        if ($oneCard) {
+            $money = app(ModuleService::class)->enabled(Module::Vouchers, $this->tenant()->require());
+            foreach ($cards->items() as $card) {
+                /** @var LoyaltyCard $card */
+                $siblings = OneCard::siblings($card, true)->each(static fn (LoyaltyCard $c): LoyaltyCard => $c->load('program'));
+                $card->setRelation('oneCardSummary', [
+                    'programs' => $siblings->filter(static fn (LoyaltyCard $c): bool => $c->program->isActive())->map(static fn (LoyaltyCard $c): array => [
+                        'card_id' => $c->id,
+                        'name' => $c->program->name,
+                        'type' => $c->program->type->value,
+                        'color' => $c->program->color,
+                        'stamps_required' => $c->program->stamps_required,
+                        'balance' => $c->balance,
+                    ])->values()->all(),
+                    'money' => $money ? OneCard::balance($card, true) : null,
+                    'visits' => (int) $siblings->sum('visits'),
+                    'last_visit_at' => self::latest($siblings->map(static fn (LoyaltyCard $c): ?Carbon => $c->last_visit_at)->all()),
+                ]);
+            }
+        }
 
         return LoyaltyCardResource::collection($cards);
     }
@@ -122,5 +161,18 @@ final class LoyaltyCardController extends Controller
             'data' => LoyaltyEventResource::make($event)->resolve(),
             'card' => LoyaltyCardResource::make($card)->resolve(),
         ]);
+    }
+
+    /** @param  array<int, Carbon|null>  $dates */
+    private static function latest(array $dates): ?string
+    {
+        $latest = null;
+        foreach ($dates as $date) {
+            if ($date !== null && ($latest === null || $date->greaterThan($latest))) {
+                $latest = $date;
+            }
+        }
+
+        return $latest?->toIso8601String();
     }
 }

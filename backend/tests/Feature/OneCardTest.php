@@ -56,6 +56,7 @@ final class OneCardTest extends TestCase
         $qr = $this->join($coffee['join_code']);
 
         $this->postJson('/api/v1/loyalty/scan', ['code' => $qr])->assertOk()->assertJsonPath('one_card', null);
+        $this->getJson('/api/v1/loyalty/cards')->assertOk()->assertJsonPath('data.0.one_card', null);
         $this->assertSame(1, LoyaltyCard::query()->count());
         $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/earn', ['code' => $qr, 'program_id' => $beer['id']])->assertUnprocessable();
         $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/one-card/top-up', ['code' => $qr, 'amount' => 5000, 'payment' => ['method' => 'cash']])
@@ -72,6 +73,9 @@ final class OneCardTest extends TestCase
         $this->assertSame(2, LoyaltyCard::query()->count());
         $scan = $this->postJson('/api/v1/loyalty/scan', ['code' => $qr])->assertOk();
         $this->assertCount(2, $scan->json('one_card.cards'));
+        // The member list shows the guest once, with both programs; one program picked shows its cards as before.
+        $this->getJson('/api/v1/loyalty/cards')->assertOk()->assertJsonCount(1, 'data')->assertJsonCount(2, 'data.0.one_card.programs');
+        $this->getJson('/api/v1/loyalty/cards?program_id='.$beer['id'])->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.one_card', null);
         $scan->assertJsonPath('one_card.money.balance', 0);
 
         // A beer stamp through the coffee card's QR.
