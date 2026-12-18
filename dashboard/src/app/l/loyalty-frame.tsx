@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 
 const SHORT = { de: "DE", en: "EN", bs: "BHS" } as const
 
-/** The frame of a restaurant's public loyalty pages: its logo and name, the language choice. */
+/** The frame of a restaurant's public loyalty pages: its logo (or its name when there is none), the language choice. */
 export function LoyaltyFrame({ program, children }: { program: PublicLoyaltyProgram | null; children: ReactNode }) {
   const { language, setLanguage, t } = useI18n()
   const color = program?.color ?? "#1F2937"
@@ -18,12 +18,14 @@ export function LoyaltyFrame({ program, children }: { program: PublicLoyaltyProg
         <header className="mb-6 flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             {program?.restaurant.logo_url ? (
-              // eslint-disable-next-line @next/next/no-img-element -- the restaurant's own logo
-              <img src={program.restaurant.logo_url} alt="" className="size-12 rounded-xl bg-white object-contain p-1" />
+              // eslint-disable-next-line @next/next/no-img-element -- the restaurant's own logo, instead of its name
+              <img src={program.restaurant.logo_url} alt={program.restaurant.name} className="h-12 max-w-[200px] object-contain object-left" />
             ) : (
-              <span aria-hidden className="size-3 rounded-full" style={{ background: color }} />
+              <>
+                <span aria-hidden className="size-3 rounded-full" style={{ background: color }} />
+                <span className="truncate text-lg font-semibold">{program?.restaurant.name}</span>
+              </>
             )}
-            <span className="truncate text-lg font-semibold">{program?.restaurant.name}</span>
           </div>
           <div role="group" aria-label={t("common.language")} className="flex gap-1">
             {LANGUAGES.map((l) => (
