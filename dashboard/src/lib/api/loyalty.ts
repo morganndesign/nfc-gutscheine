@@ -33,6 +33,16 @@ export interface ProgramInput {
   location_lat?: number | null
   location_lng?: number | null
   location_text?: string | null
+  text_color?: string | null
+  stamp_color?: string | null
+  show_name?: boolean
+  info_reservation_url?: string | null
+  info_phone?: string | null
+  info_email?: string | null
+  info_website?: string | null
+  info_address?: string | null
+  info_hours?: string | null
+  info_privacy_url?: string | null
   rewards?: { name: string; description?: string | null; cost: number }[]
 }
 
@@ -72,6 +82,22 @@ export function useSaveProgram() {
       id
         ? api<{ data: LoyaltyProgram }>(`/loyalty/programs/${id}`, { method: "PATCH", body: input })
         : api<{ data: LoyaltyProgram }>("/loyalty/programs", { method: "POST", body: input }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.loyalty }),
+  })
+}
+
+export type ProgramImageKind = "logo" | "strip" | "stamp"
+
+/** Upload (a PNG or JPEG file) or remove (null) a picture of the program's Wallet pass. */
+export function useProgramImage() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, kind, file }: { id: string; kind: ProgramImageKind; file: File | null }) => {
+      if (file === null) return api<{ data: LoyaltyProgram }>(`/loyalty/programs/${id}/images/${kind}`, { method: "DELETE" })
+      const body = new FormData()
+      body.append("image", file)
+      return api<{ data: LoyaltyProgram }>(`/loyalty/programs/${id}/images/${kind}`, { method: "POST", body })
+    },
     onSuccess: () => void qc.invalidateQueries({ queryKey: keys.loyalty }),
   })
 }

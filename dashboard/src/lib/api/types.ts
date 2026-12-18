@@ -682,6 +682,26 @@ export interface LoyaltyProgram {
   points_per_unit: number | null
   welcome_bonus: number
   color: string
+  /** Wallet pass text colour; null = white or black, whichever reads on the card colour. */
+  text_color: string | null
+  /** Wallet stamps; null = the text colour. */
+  stamp_color: string | null
+  /** The restaurant's name next to the logo on the pass. */
+  show_name: boolean
+  /** The program's own pictures (API paths with version), null = none. */
+  logo_url: string | null
+  strip_url: string | null
+  stamp_url: string | null
+  /** The restaurant's logo, used on the pass when the program has none of its own. */
+  restaurant_logo_url: string | null
+  /** The back of the pass. */
+  info_reservation_url: string | null
+  info_phone: string | null
+  info_email: string | null
+  info_website: string | null
+  info_address: string | null
+  info_hours: string | null
+  info_privacy_url: string | null
   join_code: string
   join_url: string
   join_qr_svg: string

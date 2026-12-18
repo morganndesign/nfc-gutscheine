@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Loyalty\EnrollRequest;
 use App\Models\LoyaltyCard;
 use App\Models\LoyaltyProgram;
+use App\Models\LoyaltyProgramImage;
 use App\Models\LoyaltyReward;
 use App\Models\Restaurant;
 use App\Models\RestaurantLogo;
@@ -46,7 +47,9 @@ final class LoyaltyJoinController extends Controller
     public function logo(string $code): Response
     {
         $program = $this->open($code);
-        $logo = RestaurantLogo::query()->whereKey($program->restaurant_id)->first();
+        // The program's own logo (Wallet design), else the restaurant's.
+        $own = LoyaltyProgramImage::query()->where('program_id', $program->getKey())->where('kind', 'logo')->first();
+        $logo = $own ?? RestaurantLogo::query()->whereKey($program->restaurant_id)->first();
         abort_if($logo === null, 404);
 
         return response((string) base64_decode($logo->data, true), 200, [
@@ -151,8 +154,8 @@ final class LoyaltyJoinController extends Controller
                 'name' => $restaurant->name,
                 'locale' => substr($restaurant->locale, 0, 2),
                 'website' => $restaurant->website,
-                'logo_url' => $restaurant->settings->logo_version !== null
-                    ? '/api/v1/loyalty-join/'.$program->join_code.'/logo?v='.substr($restaurant->settings->logo_version, 0, 16)
+                'logo_url' => ($program->logo_version ?? $restaurant->settings->logo_version) !== null
+                    ? '/api/v1/loyalty-join/'.$program->join_code.'/logo?v='.substr((string) ($program->logo_version ?? $restaurant->settings->logo_version), 0, 16)
                     : null,
             ],
             'currency' => $restaurant->currency,

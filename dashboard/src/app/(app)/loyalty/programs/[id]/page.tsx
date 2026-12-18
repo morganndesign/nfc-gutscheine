@@ -12,6 +12,7 @@ import { RequirePermission } from "@/components/layout/auth-guard"
 import { ProgramForm } from "@/components/loyalty/program-form"
 import { ProgramAutomation, ProgramMessages } from "@/components/loyalty/program-messages"
 import { loyaltyAmount } from "@/components/loyalty/units"
+import { WalletDesign } from "@/components/loyalty/wallet-design"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -244,6 +245,7 @@ function ProgramContent({ id }: { id: string }) {
       {manage && program.status === "active" ? <ProgramMessages program={program} /> : null}
       <Rewards program={program} manage={manage} />
       {manage && program.status === "active" ? <ProgramAutomation key={`auto-${program.id}`} program={program} /> : null}
+      {manage && program.status === "active" ? <WalletDesign key={`design-${program.id}`} program={program} /> : null}
       {manage && program.status === "active" ? <ProgramForm key={program.id} program={program} /> : null}
     </div>
   )

@@ -53,12 +53,14 @@ final class GoogleWalletPassBuilder
     /** @return array<string, mixed> */
     public function loyaltyClass(LoyaltyProgram $program, Restaurant $restaurant): array
     {
+        $design = WalletDesign::for($program, $restaurant);
+
         return [
             'id' => $this->classId((string) $program->getKey()),
             'issuerName' => $restaurant->name,
             'programName' => $program->name,
             'programLogo' => [
-                'sourceUri' => ['uri' => URL::signedRoute('wallet.google.logo', ['program' => $program->getKey(), 'v' => substr(sha1($program->color.'|'.$restaurant->updated_at), 0, 8)])],
+                'sourceUri' => ['uri' => URL::signedRoute('wallet.google.logo', ['program' => $program->getKey(), 'v' => $design->version])],
                 'contentDescription' => self::description($restaurant->name),
             ],
             'hexBackgroundColor' => strtoupper($program->color),
@@ -82,6 +84,7 @@ final class GoogleWalletPassBuilder
         /** @var LoyaltyReward|null $next */
         $next = $rewards->first(static fn (LoyaltyReward $r): bool => $r->cost > $card->balance) ?? $rewards->last();
         $firstName = (string) $card->customer()->withoutGlobalScopes()->value('first_name');
+        $design = WalletDesign::for($program, $restaurant);
 
         $object = [
             'id' => $this->objectId((string) $card->getKey()),
@@ -102,13 +105,13 @@ final class GoogleWalletPassBuilder
                 ? ['label' => $t('ready'), 'balance' => ['string' => $next->name]]
                 : ['label' => $t('next_reward', count: $next->cost - $card->balance, unit: $unit), 'balance' => ['string' => $next->name]];
         }
-        if ($stamps) {
+        if ($stamps || $design->strip !== null) {
             $object['heroImage'] = [
                 'sourceUri' => ['uri' => URL::signedRoute('wallet.google.hero', [
                     'card' => $card->getKey(),
-                    'v' => min($card->balance, $required).'-'.$required.'-'.substr(sha1($program->color), 0, 6),
+                    'v' => ($stamps ? min($card->balance, $required).'-'.$required.'-' : '').$design->version,
                 ])],
-                'contentDescription' => self::description($card->balance.' / '.$required.' '.$unit),
+                'contentDescription' => self::description($stamps ? $card->balance.' / '.$required.' '.$unit : $program->name),
             ];
         }
         if ($card->message !== null && $card->message !== '') {
@@ -125,8 +128,32 @@ final class GoogleWalletPassBuilder
         if ($program->terms !== null && $program->terms !== '') {
             $object['textModulesData'][] = ['id' => 'terms', 'header' => $t('terms'), 'body' => self::limit($program->terms, 1000)];
         }
-        if ($restaurant->website !== null && $restaurant->website !== '' && str_starts_with($restaurant->website, 'http')) {
-            $object['linksModuleData'] = ['uris' => [['id' => 'website', 'uri' => $restaurant->website, 'description' => $restaurant->name]]];
+        // The restaurant's info: hours and address as text, the rest as tappable links.
+        if ($program->info_hours !== null) {
+            $object['textModulesData'][] = ['id' => 'hours', 'header' => $t('hours'), 'body' => self::limit($program->info_hours, 1000)];
+        }
+        if ($program->info_address !== null) {
+            $object['textModulesData'][] = ['id' => 'address', 'header' => $t('address'), 'body' => $program->info_address];
+        }
+        $links = [];
+        if ($program->info_reservation_url !== null) {
+            $links[] = ['id' => 'reservation', 'uri' => $program->info_reservation_url, 'description' => $t('reservation_link')];
+        }
+        if ($program->info_phone !== null) {
+            $links[] = ['id' => 'phone', 'uri' => AppleWalletPassBuilder::tel($program->info_phone), 'description' => $t('phone').': '.$program->info_phone];
+        }
+        if ($program->info_email !== null) {
+            $links[] = ['id' => 'email', 'uri' => 'mailto:'.$program->info_email, 'description' => $program->info_email];
+        }
+        $website = $program->info_website ?? ($restaurant->website !== null && str_starts_with($restaurant->website, 'http') ? $restaurant->website : null);
+        if ($website !== null) {
+            $links[] = ['id' => 'website', 'uri' => $website, 'description' => $restaurant->name];
+        }
+        if ($program->info_privacy_url !== null) {
+            $links[] = ['id' => 'privacy', 'uri' => $program->info_privacy_url, 'description' => $t('privacy_link')];
+        }
+        if ($links !== []) {
+            $object['linksModuleData'] = ['uris' => $links];
         }
 
         return $object;

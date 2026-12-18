@@ -11,11 +11,11 @@ use App\Http\Controllers\Controller;
 use App\Models\LoyaltyCard;
 use App\Models\LoyaltyProgram;
 use App\Models\Restaurant;
-use App\Models\RestaurantLogo;
 use App\Services\Loyalty\LoyaltyCardService;
 use App\Services\Modules\ModuleService;
 use App\Services\Wallet\GoogleWalletCredentials;
 use App\Services\Wallet\GoogleWalletPassBuilder;
+use App\Services\Wallet\WalletDesign;
 use App\Services\Wallet\WalletImages;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -52,20 +52,21 @@ final class GoogleWalletController extends Controller
     {
         $model = LoyaltyProgram::query()->withoutGlobalScopes()->find($program);
         abort_if($model === null || ! $this->credentials->configured(), 404);
-        $logo = RestaurantLogo::query()->whereKey($model->restaurant_id)->first();
-        $png = $logo === null ? false : base64_decode($logo->data, true);
+        $design = WalletDesign::for($model);
 
-        return $this->png(WalletImages::squareLogo($model->color, is_string($png) ? $png : null, 660));
+        return $this->png(WalletImages::squareLogo($design->background, $design->logo, 660, $design->foreground));
     }
 
     public function hero(string $card): Response
     {
         $model = LoyaltyCard::query()->withoutGlobalScopes()->find($card);
         $program = $model === null ? null : LoyaltyProgram::query()->withoutGlobalScopes()->find($model->program_id);
-        abort_if($model === null || $program === null || $program->type !== LoyaltyProgramType::Stamps || ! $this->credentials->configured(), 404);
-        $required = (int) $program->stamps_required;
+        abort_if($model === null || $program === null || ! $this->credentials->configured(), 404);
+        $required = $program->type === LoyaltyProgramType::Stamps ? (int) $program->stamps_required : null;
+        $png = WalletImages::strip(WalletDesign::for($program), $required, $required === null ? 0 : min($model->balance, $required), 1032, 336);
+        abort_if($png === null, 404);
 
-        return $this->png(WalletImages::stamps($program->color, $required, min($model->balance, $required), 1032, 336));
+        return $this->png($png);
     }
 
     private function png(string $bytes): Response

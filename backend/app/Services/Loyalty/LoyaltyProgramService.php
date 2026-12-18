@@ -23,6 +23,7 @@ final class LoyaltyProgramService
     public const FIELDS = [
         'name', 'description', 'stamps_required', 'points_per_unit', 'welcome_bonus', 'color', 'join_enabled',
         'ask_phone', 'ask_birthday', 'terms', 'birthday_message', 'location_lat', 'location_lng', 'location_text',
+        'text_color', 'stamp_color', 'show_name', ...LoyaltyProgram::INFO,
     ];
 
     public function __construct(private readonly AuditLogger $audit) {}
@@ -128,7 +129,11 @@ final class LoyaltyProgramService
             $program->stamps_required = null;
         }
         $program->color = strtoupper($program->color);
-        foreach (['birthday_message', 'location_text'] as $text) {
+        foreach (['text_color', 'stamp_color'] as $color) {
+            $value = $program->getAttribute($color);
+            $program->setAttribute($color, is_string($value) && $value !== '' ? strtoupper($value) : null);
+        }
+        foreach (['birthday_message', 'location_text', ...LoyaltyProgram::INFO] as $text) {
             $value = $program->getAttribute($text);
             $program->setAttribute($text, is_string($value) && trim($value) !== '' ? trim($value) : null);
         }

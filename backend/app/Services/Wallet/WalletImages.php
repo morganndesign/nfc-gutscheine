@@ -8,9 +8,10 @@ use GdImage;
 use RuntimeException;
 
 /**
- * The pictures of a Wallet pass, drawn on the server: the icon (lock screen, notifications), the restaurant's logo
- * scaled into Apple's logo box, and for stamp cards the strip with one circle per stamp (filled = collected).
- * Everything is drawn at three times the size and scaled down, so the circles have smooth edges.
+ * The pictures of a Wallet pass, drawn on the server: the icon (lock screen, notifications), the logo scaled into
+ * Apple's logo box, and the strip: the restaurant's strip picture (if any) and, for stamp cards, one circle per stamp
+ * (filled = collected, or the restaurant's stamp icon). Everything is drawn at three times the size and scaled down,
+ * so the circles have smooth edges.
  */
 final class WalletImages
 {
@@ -40,12 +41,12 @@ final class WalletImages
     }
 
     /** A square icon in the card colour with a ring and a dot in the text colour. */
-    public static function icon(string $color, int $size): string
+    public static function icon(string $color, int $size, ?string $foreground = null): string
     {
         $scale = 3;
         $big = $size * $scale;
         $image = self::canvas($big, $big, $color);
-        [$fr, $fg, $fb] = self::rgb(self::foreground($color));
+        [$fr, $fg, $fb] = self::rgb($foreground ?? self::foreground($color));
         [$br, $bg, $bb] = self::rgb($color);
         $front = (int) imagecolorallocate($image, $fr, $fg, $fb);
         $back = (int) imagecolorallocate($image, $br, $bg, $bb);
@@ -58,20 +59,38 @@ final class WalletImages
     }
 
     /**
-     * The stamp strip: up to 10 circles a row, collected ones filled.
+     * The strip: the design's strip picture (cropped to fill) or the card colour, and for a stamp card one circle per
+     * stamp, up to 10 a row, collected ones filled. Null for a points card without a strip picture (no strip then).
      *
-     * @param  int  $width  Apple's strip box: 375×123 points (750×246 at @2x)
+     * @param  int|null  $required  stamps that fill the card; null for a points card
+     * @param  int  $width  Apple's strip box: 375×123 points (750×246 at @2x); Google's hero image: 1032×336
      */
-    public static function stamps(string $color, int $required, int $collected, int $width, int $height): string
+    public static function strip(WalletDesign $design, ?int $required, int $collected, int $width, int $height): ?string
     {
+        $photo = $design->strip === null ? false : @imagecreatefromstring($design->strip);
+        $photo = $photo instanceof GdImage ? $photo : null;
+        if ($required === null && $photo === null) {
+            return null;
+        }
         $scale = 3;
         [$w, $h] = [$width * $scale, $height * $scale];
-        $image = self::canvas($w, $h, $color);
-        [$fr, $fg, $fb] = self::rgb(self::foreground($color));
-        [$br, $bg, $bb] = self::rgb($color);
+        $image = self::canvas($w, $h, $design->background);
+        if ($photo !== null) {
+            self::cover($image, $photo, $w, $h);
+        }
+        if ($required === null) {
+            return self::png(self::resize($image, $width, $height));
+        }
+
+        [$fr, $fg, $fb] = self::rgb($design->stampColor);
+        [$br, $bg, $bb] = self::rgb($design->background);
         $front = (int) imagecolorallocate($image, $fr, $fg, $fb);
         $faint = (int) imagecolorallocatealpha($image, $fr, $fg, $fb, 80);
         $back = (int) imagecolorallocate($image, $br, $bg, $bb);
+        // On a picture the empty circles keep some of the card colour, so the stamps stay readable on any photo.
+        $backdrop = $photo !== null ? (int) imagecolorallocatealpha($image, $br, $bg, $bb, 45) : $back;
+        $icon = $design->stamp === null ? false : @imagecreatefromstring($design->stamp);
+        $icon = $icon instanceof GdImage ? $icon : null;
 
         $required = max(1, min(50, $required));
         $perRow = min(10, $required);
@@ -87,16 +106,44 @@ final class WalletImages
         for ($i = 0; $i < $required; $i++) {
             $x = (int) ($left + ($i % $perRow) * $cell);
             $y = (int) ($top + intdiv($i, $perRow) * $cell);
-            if ($i < $collected) {
+            if ($i < $collected && $icon !== null) {
+                // The restaurant's stamp icon on the card colour, in a ring of the stamp colour.
+                imagefilledellipse($image, $x, $y, $diameter, $diameter, $front);
+                imagefilledellipse($image, $x, $y, $diameter - 2 * $ring, $diameter - 2 * $ring, $back);
+                self::fit($image, $icon, $x, $y, (int) (($diameter - 2 * $ring) * 0.7));
+            } elseif ($i < $collected) {
                 imagefilledellipse($image, $x, $y, $diameter, $diameter, $front);
                 imagefilledellipse($image, $x, $y, (int) ($diameter * 0.34), (int) ($diameter * 0.34), $back);
             } else {
+                if ($photo !== null) {
+                    imagefilledellipse($image, $x, $y, $diameter, $diameter, $backdrop);
+                }
                 imagefilledellipse($image, $x, $y, $diameter, $diameter, $faint);
-                imagefilledellipse($image, $x, $y, $diameter - 2 * $ring, $diameter - 2 * $ring, $back);
+                imagefilledellipse($image, $x, $y, $diameter - 2 * $ring, $diameter - 2 * $ring, $photo !== null ? $backdrop : $back);
             }
         }
 
         return self::png(self::resize($image, $width, $height));
+    }
+
+    /** The picture cropped from its middle so it fills the whole box. */
+    private static function cover(GdImage $target, GdImage $source, int $w, int $h): void
+    {
+        [$sw, $sh] = [imagesx($source), imagesy($source)];
+        $ratio = max($w / $sw, $h / $sh);
+        $cw = $w / $ratio;
+        $ch = $h / $ratio;
+        imagecopyresampled($target, $source, 0, 0, (int) (($sw - $cw) / 2), (int) (($sh - $ch) / 2), $w, $h, (int) $cw, (int) $ch);
+    }
+
+    /** The picture fitted into a square box centred on x, y, transparency kept. */
+    private static function fit(GdImage $target, GdImage $source, int $x, int $y, int $box): void
+    {
+        [$sw, $sh] = [imagesx($source), imagesy($source)];
+        $scale = min($box / $sw, $box / $sh);
+        $w = max(1, (int) round($sw * $scale));
+        $h = max(1, (int) round($sh * $scale));
+        imagecopyresampled($target, $source, $x - intdiv($w, 2), $y - intdiv($h, 2), 0, 0, $w, $h, $sw, $sh);
     }
 
     /** The restaurant's logo (PNG bytes) fitted into a box, transparent around it. */
@@ -123,11 +170,11 @@ final class WalletImages
      * A square program logo for Google Wallet (shown in a circle): the restaurant's logo on white, or the stamp icon
      * in the card colour when there is none.
      */
-    public static function squareLogo(string $color, ?string $png, int $size): string
+    public static function squareLogo(string $color, ?string $png, int $size, ?string $foreground = null): string
     {
         $source = $png === null ? false : @imagecreatefromstring($png);
         if (! $source instanceof GdImage) {
-            return self::icon($color, $size);
+            return self::icon($color, $size, $foreground);
         }
         $canvas = self::canvas($size, $size, '#FFFFFF');
         [$sw, $sh] = [imagesx($source), imagesy($source)];
