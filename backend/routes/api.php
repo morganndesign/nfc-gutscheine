@@ -233,6 +233,7 @@ Route::prefix('v1')->group(function (): void {
                 Route::post('programs/{program}/images/{kind}', [LoyaltyProgramImageController::class, 'store'])->whereUuid('program')->whereIn('kind', LoyaltyProgramImage::KINDS)->middleware(['can:loyalty.manage', 'throttle:10,1,loyalty-image']);
                 Route::delete('programs/{program}/images/{kind}', [LoyaltyProgramImageController::class, 'destroy'])->whereUuid('program')->whereIn('kind', LoyaltyProgramImage::KINDS)->middleware('can:loyalty.manage');
                 Route::post('programs/{program}/rewards', [LoyaltyProgramController::class, 'storeReward'])->whereUuid('program')->middleware('can:loyalty.manage');
+                Route::post('resolve-location', [LoyaltyMessageController::class, 'resolveLocation'])->middleware(['can:loyalty.manage', 'throttle:voucher-operation']);
                 Route::get('programs/{program}/messages', [LoyaltyMessageController::class, 'index'])->whereUuid('program')->middleware('can:loyalty.manage');
                 Route::post('programs/{program}/messages', [LoyaltyMessageController::class, 'store'])->whereUuid('program')->middleware(['can:loyalty.manage', 'throttle:voucher-operation']);
                 Route::patch('rewards/{reward}', [LoyaltyProgramController::class, 'updateReward'])->whereUuid('reward')->middleware('can:loyalty.manage');

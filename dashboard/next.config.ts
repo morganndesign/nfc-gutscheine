@@ -13,8 +13,9 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // Camera for scanning voucher QR codes. The web app never reads cards (architecture §10.3); Web NFC has no
-  // Permissions-Policy feature ("nfc=()" only made browsers log an error on every page).
-  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+  // Permissions-Policy feature ("nfc=()" only made browsers log an error on every page). Location: the owner's
+  // "My location" button for the restaurant's place on the loyalty Wallet card (asked only on that click).
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(self)" },
   // Content-Security-Policy: set per page with a nonce in src/middleware.ts (audit S6).
 ]
 

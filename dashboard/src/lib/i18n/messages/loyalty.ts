@@ -209,8 +209,9 @@ export const loyalty = defineMessages({
     "loyalty.auto.location": "Restaurant location",
     "loyalty.auto.locationPlaceholder": "Google Maps link or 48.2082, 16.3738",
     "loyalty.auto.locationHint":
-      "Near the restaurant, the iPhone shows the card on the lock screen. Paste a Google Maps link, or tap the button while you are in the restaurant.",
+      "Near the restaurant, the iPhone shows the card on the lock screen. In Google Maps, open the restaurant, tap Share, copy the link and paste it here. Or tap the button while you are in the restaurant.",
     "loyalty.auto.locationInvalid": "No coordinates found. Paste a Google Maps link or e.g. 48.2082, 16.3738.",
+    "loyalty.auto.locationResolving": "Reading the link…",
     "loyalty.auto.locateMe": "My location",
     "loyalty.auto.locateFailed": "The location is not available. Allow it in the browser, or paste a Google Maps link.",
     "loyalty.auto.locationText": "Text on the lock screen (optional)",
@@ -427,8 +428,9 @@ export const loyalty = defineMessages({
     "loyalty.auto.location": "Standort des Restaurants",
     "loyalty.auto.locationPlaceholder": "Google-Maps-Link oder 48.2082, 16.3738",
     "loyalty.auto.locationHint":
-      "In der Nähe des Restaurants zeigt das iPhone die Karte auf dem Sperrbildschirm. Google-Maps-Link einfügen oder im Restaurant auf den Knopf tippen.",
+      "In der Nähe des Restaurants zeigt das iPhone die Karte auf dem Sperrbildschirm. In Google Maps das Restaurant öffnen, auf Teilen tippen, Link kopieren und hier einfügen. Oder im Restaurant auf den Knopf tippen.",
     "loyalty.auto.locationInvalid": "Keine Koordinaten gefunden. Google-Maps-Link oder z. B. 48.2082, 16.3738 einfügen.",
+    "loyalty.auto.locationResolving": "Link wird gelesen…",
     "loyalty.auto.locateMe": "Mein Standort",
     "loyalty.auto.locateFailed": "Standort nicht verfügbar. Im Browser erlauben oder einen Google-Maps-Link einfügen.",
     "loyalty.auto.locationText": "Text auf dem Sperrbildschirm (optional)",
@@ -645,8 +647,9 @@ export const loyalty = defineMessages({
     "loyalty.auto.location": "Lokacija restorana",
     "loyalty.auto.locationPlaceholder": "Google Maps link ili 43.8563, 18.4131",
     "loyalty.auto.locationHint":
-      "Blizu restorana iPhone pokaže karticu na zaključanom ekranu. Zalijepite Google Maps link, ili pritisnite dugme dok ste u restoranu.",
+      "Blizu restorana iPhone pokaže karticu na zaključanom ekranu. U Google Maps otvorite restoran, pritisnite Podijeli, kopirajte link i zalijepite ga ovdje. Ili pritisnite dugme dok ste u restoranu.",
     "loyalty.auto.locationInvalid": "Nema koordinata. Zalijepite Google Maps link ili npr. 43.8563, 18.4131.",
+    "loyalty.auto.locationResolving": "Čitam link…",
     "loyalty.auto.locateMe": "Moja lokacija",
     "loyalty.auto.locateFailed": "Lokacija nije dostupna. Dozvolite je u pregledniku, ili zalijepite Google Maps link.",
     "loyalty.auto.locationText": "Tekst na zaključanom ekranu (neobavezno)",

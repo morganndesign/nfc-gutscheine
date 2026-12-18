@@ -9,8 +9,10 @@ use App\Http\Requests\Loyalty\SendMessageRequest;
 use App\Models\LoyaltyMessage;
 use App\Models\LoyaltyProgram;
 use App\Services\Loyalty\LoyaltyMessageService;
+use App\Services\Loyalty\MapsLinkResolver;
 use App\Support\Actor;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 /** Messages from the restaurant to the members of a loyalty program, shown on their Wallet passes (Faza 3). */
 final class LoyaltyMessageController extends Controller
@@ -48,6 +50,18 @@ final class LoyaltyMessageController extends Controller
         );
 
         return response()->json(['data' => self::view($message)], 201);
+    }
+
+    /** Coordinates of a Google Maps link (also the short share links), for the restaurant's place on the pass. */
+    public function resolveLocation(Request $request, MapsLinkResolver $resolver): JsonResponse
+    {
+        $request->validate(['url' => ['required', 'string', 'max:2000']]);
+        $found = $resolver->resolve($request->string('url')->toString());
+        if ($found === null) {
+            return response()->json(['message' => 'No coordinates found in this link.', 'code' => 'LOCATION_NOT_FOUND'], 422);
+        }
+
+        return response()->json(['data' => $found]);
     }
 
     /** @return array<string, mixed> */
