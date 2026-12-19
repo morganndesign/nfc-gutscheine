@@ -38,7 +38,8 @@ final readonly class OneCardPass
         $siblings = OneCard::siblings($card, true);
         $main = $siblings->first();
         foreach ($siblings as $other) {
-            if ($other->getKey() === $card->getKey()) {
+            // The pass's own card, and the program it shows in its place when its own was archived.
+            if ($other->getKey() === $card->getKey() || $other->program_id === $card->program_id) {
                 continue;
             }
             /** @var LoyaltyProgram|null $program */

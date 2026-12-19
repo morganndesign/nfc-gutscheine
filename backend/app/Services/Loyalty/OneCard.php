@@ -10,6 +10,7 @@ use App\Enums\MediumType;
 use App\Enums\Module;
 use App\Enums\VoucherStatus;
 use App\Models\LoyaltyCard;
+use App\Models\LoyaltyProgram;
 use App\Models\Medium;
 use App\Models\Restaurant;
 use App\Models\Voucher;
@@ -43,6 +44,31 @@ final class OneCard
     public static function moneyEnabled(Restaurant $restaurant): bool
     {
         return self::enabled($restaurant) && app(ModuleService::class)->enabled(Module::Vouchers, $restaurant);
+    }
+
+    /**
+     * What a Wallet pass shows for `$card`: the card itself, or, with one card on and the card's own program archived,
+     * a copy carrying the program and count of the guest's first card in an active program (person, 2026-12-19:
+     * an archived program must drop off the card). The copy keeps the card's id, number and QR, so the pass stays
+     * the same pass and its QR still finds the guest; it is never saved.
+     */
+    public static function shown(LoyaltyCard $card): LoyaltyCard
+    {
+        $own = LoyaltyProgram::query()->withoutGlobalScopes()->find($card->program_id);
+        if ($own === null || $own->isActive() || ! self::enabled($card->restaurant_id)) {
+            return $card;
+        }
+        $active = LoyaltyProgram::query()->withoutGlobalScopes()->where('restaurant_id', $card->restaurant_id)
+            ->where('status', LoyaltyProgram::STATUS_ACTIVE)->pluck('id')->map(static fn (mixed $id): string => (string) $id)->all();
+        $other = self::siblings($card, true)->first(static fn (LoyaltyCard $c): bool => in_array((string) $c->program_id, $active, true));
+        if ($other === null) {
+            return $card;
+        }
+        $copy = clone $card;
+        $copy->program_id = $other->program_id;
+        $copy->balance = $other->balance;
+
+        return $copy;
     }
 
     /**
