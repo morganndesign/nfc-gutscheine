@@ -157,7 +157,7 @@ final class OneCardTest extends TestCase
 
         // The coffee pass no longer lists beer; the beer pass shows coffee in its place, with its own QR.
         $locale = 'de';
-        $this->assertSame([], OneCardPass::for($home->refresh(), $restaurant, $locale)?->programs);
+        $this->assertSame([], OneCardPass::for($home->refresh(), $restaurant->fresh() ?? $restaurant, $locale)?->programs);
         $shown = OneCard::shown($beerCard->refresh());
         $this->assertSame($coffee['id'], $shown->program_id);
         $this->assertSame(1, $shown->balance);
