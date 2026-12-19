@@ -190,14 +190,14 @@ export function OneCardTill({ code, view, onView }: { code: string; view: OneCar
                 }}
               >
                 <Label htmlFor="one-card-topup">{t("onecard.scan.topUp")}</Label>
-                <MoneyInput id="one-card-topup" value={topUpInput} disabled={byNumber} onChange={(e) => setTopUpInput(e.target.value)} />
+                <MoneyInput id="one-card-topup" value={topUpInput} onChange={(e) => setTopUpInput(e.target.value)} />
                 <PaymentFields value={payment} onChange={setPayment} />
                 <Button
                   type="submit"
                   variant="outline"
                   size="lg"
                   className="h-12 w-full rounded-2xl"
-                  disabled={byNumber || busy || !topUpCents || topUpCents <= 0 || !paymentComplete(payment)}
+                  disabled={busy || !topUpCents || topUpCents <= 0 || !paymentComplete(payment)}
                 >
                   {topUp.isPending ? <Loader2 className="animate-spin" /> : null}
                   {topUpCents ? t("onecard.scan.topUpSubmit", { amount: formatMoney(topUpCents, currency) }) : t("onecard.scan.topUp")}

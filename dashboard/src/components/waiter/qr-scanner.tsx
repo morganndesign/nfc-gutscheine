@@ -16,11 +16,34 @@ declare global {
   }
 }
 
+/** A camera is all that is needed: without the browser's own BarcodeDetector (Safari, Firefox) jsQR reads the frames. */
 export function isQrScanSupported(): boolean {
-  return typeof window !== "undefined" && "BarcodeDetector" in window && !!navigator.mediaDevices?.getUserMedia
+  return typeof window !== "undefined" && !!navigator.mediaDevices?.getUserMedia
 }
 
-/** Camera QR scanner using the native BarcodeDetector API (no third-party code). */
+/** The browser's BarcodeDetector where there is one, otherwise jsQR (loaded only then) on a canvas copy of the frame. */
+async function makeDetector(): Promise<BarcodeDetectorLike> {
+  const Native = window.BarcodeDetector
+  if (Native) return new Native({ formats: ["qr_code"] })
+  const { default: jsQR } = await import("jsqr")
+  const canvas = document.createElement("canvas")
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })
+  return {
+    async detect(source) {
+      const video = source as HTMLVideoElement
+      // Scaled down: enough for a QR held to the camera, and fast on every frame.
+      const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight, 1))
+      canvas.width = Math.round(video.videoWidth * scale)
+      canvas.height = Math.round(video.videoHeight * scale)
+      if (!ctx || !canvas.width || !canvas.height) return []
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+      const hit = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height, { inversionAttempts: "dontInvert" })
+      return hit ? [{ rawValue: hit.data }] : []
+    },
+  }
+}
+
+/** Camera QR scanner: native BarcodeDetector, or jsQR where the browser has none (Safari on Mac). */
 export function QrScanner({ onResult, onError }: { onResult: (value: string) => void; onError: (message: string) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [ready, setReady] = useState(false)
@@ -40,12 +63,11 @@ export function QrScanner({ onResult, onError }: { onResult: (value: string) => 
 
     const start = async () => {
       try {
-        const Detector = window.BarcodeDetector
-        if (!Detector) {
+        if (!navigator.mediaDevices?.getUserMedia) {
           onErrorRef.current(tr("waiter.qr.unsupported"))
           return
         }
-        const detector = new Detector({ formats: ["qr_code"] })
+        const detector = await makeDetector()
         const acquired = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false })
         if (stopped) {
           // Unmounted while the permission prompt was open: release the camera at once.
