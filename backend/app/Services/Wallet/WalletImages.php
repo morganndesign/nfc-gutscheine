@@ -76,7 +76,7 @@ final class WalletImages
         [$w, $h] = [$width * $scale, $height * $scale];
         $image = self::canvas($w, $h, $design->background);
         if ($photo !== null) {
-            self::cover($image, $photo, $w, $h);
+            self::cover($image, $photo, $w, $h, $design->stripPosition);
         }
         if ($required === null) {
             return self::png(self::resize($image, $width, $height));
@@ -126,14 +126,17 @@ final class WalletImages
         return self::png(self::resize($image, $width, $height));
     }
 
-    /** The picture cropped from its middle so it fills the whole box. */
-    private static function cover(GdImage $target, GdImage $source, int $w, int $h): void
+    /**
+     * The picture cropped so it fills the whole box: centred across, and from top (0) to bottom (100) as the
+     * restaurant chose for a picture taller than the box.
+     */
+    private static function cover(GdImage $target, GdImage $source, int $w, int $h, int $position = 50): void
     {
         [$sw, $sh] = [imagesx($source), imagesy($source)];
         $ratio = max($w / $sw, $h / $sh);
         $cw = $w / $ratio;
         $ch = $h / $ratio;
-        imagecopyresampled($target, $source, 0, 0, (int) (($sw - $cw) / 2), (int) (($sh - $ch) / 2), $w, $h, (int) $cw, (int) $ch);
+        imagecopyresampled($target, $source, 0, 0, (int) (($sw - $cw) / 2), (int) (($sh - $ch) * $position / 100), $w, $h, (int) $cw, (int) $ch);
     }
 
     /** The picture fitted into a square box centred on x, y, transparency kept. */

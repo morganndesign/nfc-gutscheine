@@ -22,6 +22,7 @@ final class WalletDesign
         public readonly string $stampColor,
         public readonly bool $showName,
         public readonly int $logoScale,
+        public readonly int $stripPosition,
         public readonly ?string $logo,
         public readonly ?string $strip,
         public readonly ?string $stamp,
@@ -50,7 +51,7 @@ final class WalletDesign
         $foreground = $program->text_color !== null ? strtoupper($program->text_color) : WalletImages::foreground($background);
         $stampColor = $program->stamp_color !== null ? strtoupper($program->stamp_color) : $foreground;
         $version = substr(sha1(implode('|', [
-            $background, $foreground, $stampColor, $program->show_name ? '1' : '0', (string) $program->logo_scale,
+            $background, $foreground, $stampColor, $program->show_name ? '1' : '0', (string) $program->logo_scale, (string) $program->strip_position,
             $program->logo_version, $program->strip_version, $program->stamp_version, $restaurantLogoVersion,
         ])), 0, 10);
 
@@ -60,6 +61,7 @@ final class WalletDesign
             $stampColor,
             $program->show_name,
             max(40, min(100, $program->logo_scale)),
+            max(0, min(100, $program->strip_position)),
             $logo,
             $images['strip'] ?? null,
             $images['stamp'] ?? null,
