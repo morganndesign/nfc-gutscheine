@@ -200,7 +200,7 @@ final class DashboardService
         $activeSince = Carbon::now()->subDays(30);
 
         $programs = LoyaltyProgram::query()->where('status', LoyaltyProgram::STATUS_ACTIVE)->orderBy('created_at')->get();
-        $programIds = $programs->pluck('id')->all();
+        $programIds = array_values(array_map('strval', $programs->pluck('id')->all()));
 
         $cards = static fn () => LoyaltyCard::query()
             ->whereIn('program_id', $programIds)
