@@ -18,7 +18,7 @@ final class HiddenFeaturesTest extends TestCase
 
         $this->getJson('/api/v1/auth/me')
             ->assertOk()
-            ->assertJsonPath('data.platform.hidden_features', ['online_shop', 'pos', 'cash_up', 'web_till', 'api']);
+            ->assertJsonPath('data.platform.hidden_features', ['online_shop', 'pos', 'cash_up', 'web_till', 'api', 'nfc_cards']);
     }
 
     public function test_the_platform_admin_brings_a_feature_back_with_one_switch(): void
@@ -26,12 +26,12 @@ final class HiddenFeaturesTest extends TestCase
         Sanctum::actingAs(User::factory()->platformAdmin()->create(), ['*']);
         $this->putJson('/api/v1/admin/system-settings', ['settings' => [
             ['key' => 'hidden.cash_up', 'value' => false],
-            ['key' => 'hidden.nfc_cards', 'value' => true],
+            ['key' => 'hidden.nfc_cards', 'value' => false],
         ]])->assertOk();
 
         $this->getJson('/api/v1/auth/me')
             ->assertOk()
-            ->assertJsonPath('data.platform.hidden_features', ['online_shop', 'pos', 'web_till', 'api', 'nfc_cards']);
+            ->assertJsonPath('data.platform.hidden_features', ['online_shop', 'pos', 'web_till', 'api']);
     }
 
     public function test_hiding_does_not_refuse_the_feature(): void

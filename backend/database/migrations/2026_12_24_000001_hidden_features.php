@@ -19,7 +19,7 @@ return new class extends Migration
         'hidden.cash_up' => [true, 'Hide the cash-up page. Nothing is deleted.'],
         'hidden.web_till' => [true, 'Hide the browser till for redeeming vouchers. Nothing is deleted.'],
         'hidden.api' => [true, 'Hide the API tokens tab in restaurant settings. Nothing is deleted.'],
-        'hidden.nfc_cards' => [false, 'Hide the NFC cards and card batches pages. Nothing is deleted.'],
+        'hidden.nfc_cards' => [true, 'Hide the NFC cards and card batches pages. Nothing is deleted.'],
     ];
 
     public function up(): void
