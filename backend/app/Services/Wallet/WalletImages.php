@@ -146,6 +146,33 @@ final class WalletImages
         imagecopyresampled($target, $source, $x - intdiv($w, 2), $y - intdiv($h, 2), 0, 0, $w, $h, $sw, $sh);
     }
 
+    /**
+     * The logo for Apple Wallet's logo box (160 × 50 pt, top left of the pass), drawn at $percent of the box height
+     * with an even transparent margin above and to the left, so it does not touch the card's edges. The picture is
+     * only as wide as the logo plus that margin, so the restaurant's name (if shown) follows right after it.
+     */
+    public static function passLogo(string $png, int $scale, int $percent): ?string
+    {
+        $source = @imagecreatefromstring($png);
+        if (! $source instanceof GdImage) {
+            return null;
+        }
+        [$boxW, $boxH] = [160 * $scale, 50 * $scale];
+        $percent = max(40, min(100, $percent));
+        $inset = (int) round($boxH * (100 - $percent) / 200);
+        [$sw, $sh] = [imagesx($source), imagesy($source)];
+        $fit = min(($boxW - $inset) / $sw, ($boxH - 2 * $inset) / $sh);
+        $w = max(1, (int) round($sw * $fit));
+        $h = max(1, (int) round($sh * $fit));
+        $canvas = self::blank($w + $inset, $boxH);
+        imagealphablending($canvas, false);
+        imagesavealpha($canvas, true);
+        imagefill($canvas, 0, 0, (int) imagecolorallocatealpha($canvas, 0, 0, 0, 127));
+        imagecopyresampled($canvas, $source, $inset, intdiv($boxH - $h, 2), 0, 0, $w, $h, $sw, $sh);
+
+        return self::png($canvas);
+    }
+
     /** The restaurant's logo (PNG bytes) fitted into a box, transparent around it. */
     public static function logo(string $png, int $maxWidth, int $maxHeight): ?string
     {

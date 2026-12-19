@@ -692,6 +692,8 @@ export interface LoyaltyProgram {
   stamp_color: string | null
   /** The restaurant's name next to the logo on the pass. */
   show_name: boolean
+  /** Logo height in Apple Wallet's logo box, percent (40–100); below 100 it keeps a margin from the edges. */
+  logo_scale: number
   /** The program's own pictures (API paths with version), null = none. */
   logo_url: string | null
   strip_url: string | null

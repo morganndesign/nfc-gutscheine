@@ -37,9 +37,9 @@ final class AppleWalletPassBuilder
             $files[$name] = WalletImages::squareLogo($design->background, $design->logo, $size, $design->foreground, 0.84);
         }
         if ($design->logo !== null) {
-            $one = WalletImages::logo($design->logo, 160, 50);
-            $two = WalletImages::logo($design->logo, 320, 100);
-            $three = WalletImages::logo($design->logo, 480, 150);
+            $one = WalletImages::passLogo($design->logo, 1, $design->logoScale);
+            $two = WalletImages::passLogo($design->logo, 2, $design->logoScale);
+            $three = WalletImages::passLogo($design->logo, 3, $design->logoScale);
             if ($one !== null && $two !== null && $three !== null) {
                 $files['logo.png'] = $one;
                 $files['logo@2x.png'] = $two;

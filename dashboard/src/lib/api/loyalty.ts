@@ -37,6 +37,7 @@ export interface ProgramInput {
   text_color?: string | null
   stamp_color?: string | null
   show_name?: boolean
+  logo_scale?: number
   info_reservation_url?: string | null
   info_phone?: string | null
   info_email?: string | null
