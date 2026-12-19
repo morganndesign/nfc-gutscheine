@@ -4,6 +4,7 @@ import Link from "next/link"
 import { ArrowRight, QrCode, Settings2, Ticket, Users } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { featureHidden } from "@/components/layout/nav"
 import { useAuth } from "@/lib/auth"
 import type { Permission } from "@/lib/api/types"
 import { useT } from "@/lib/i18n"
@@ -18,9 +19,10 @@ const STEPS: { title: MessageKey; description: MessageKey; href: string; icon: L
 
 /** Shown on the dashboard of a brand-new restaurant until the first voucher has been sold. */
 export function GettingStarted() {
-  const { can } = useAuth()
+  const { can, user } = useAuth()
   const t = useT()
-  const steps = STEPS.filter((s) => can(s.permission))
+  // The browser till is a leftover the platform may hide (decision 2026-12-19).
+  const steps = STEPS.filter((s) => can(s.permission) && !(s.href === "/waiter" && featureHidden(user, "web_till")))
   if (!steps.length) return null
 
   return (

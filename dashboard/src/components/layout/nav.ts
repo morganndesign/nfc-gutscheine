@@ -20,7 +20,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react"
-import type { ModuleKey, Permission } from "@/lib/api/types"
+import type { HiddenFeatureKey, ModuleKey, Permission } from "@/lib/api/types"
 import type { MessageKey } from "@/lib/i18n/catalog"
 
 export interface NavItem {
@@ -31,6 +31,8 @@ export interface NavItem {
   requiresRestaurant?: boolean
   /** Hidden when this product module is switched off (for the platform or the restaurant). */
   module?: ModuleKey
+  /** Hidden when the platform hid this leftover feature (Admin → System settings). */
+  feature?: HiddenFeatureKey
   /** Number shown next to the entry, e.g. open card orders waiting for the platform. */
   badge?: "openCardOrders"
 }
@@ -39,12 +41,12 @@ export const RESTAURANT_NAV: NavItem[] = [
   { href: "/dashboard", label: "nav.dashboard", icon: LayoutDashboard, permission: "dashboard.view", requiresRestaurant: true },
   { href: "/vouchers", module: "vouchers", label: "nav.vouchers", icon: Ticket, permission: "vouchers.view", requiresRestaurant: true },
   { href: "/transactions", module: "vouchers", label: "nav.transactions", icon: ArrowLeftRight, permission: "transactions.view", requiresRestaurant: true },
-  { href: "/cash-up", module: "vouchers", label: "nav.cashUp", icon: Wallet, permission: "transactions.view", requiresRestaurant: true },
+  { href: "/cash-up", module: "vouchers", feature: "cash_up", label: "nav.cashUp", icon: Wallet, permission: "transactions.view", requiresRestaurant: true },
   { href: "/customers", label: "nav.customers", icon: UserSquare2, permission: "customers.view", requiresRestaurant: true },
   { href: "/loyalty", module: "loyalty", label: "nav.loyalty", icon: Star, permission: "loyalty.view", requiresRestaurant: true },
   { href: "/loyalty/scan", module: "loyalty", label: "nav.loyaltyScan", icon: ScanLine, permission: "loyalty.stamp", requiresRestaurant: true },
-  { href: "/cards", module: "cards", label: "nav.cards", icon: CreditCard, permission: "cards.view", requiresRestaurant: true },
-  { href: "/waiter", module: "vouchers", label: "nav.redeem", icon: QrCode, permission: "vouchers.redeem", requiresRestaurant: true },
+  { href: "/cards", module: "cards", feature: "nfc_cards", label: "nav.cards", icon: CreditCard, permission: "cards.view", requiresRestaurant: true },
+  { href: "/waiter", module: "vouchers", feature: "web_till", label: "nav.redeem", icon: QrCode, permission: "vouchers.redeem", requiresRestaurant: true },
 ]
 
 export const MANAGE_NAV: NavItem[] = [
@@ -56,16 +58,41 @@ export const MANAGE_NAV: NavItem[] = [
 
 export const PLATFORM_NAV: NavItem[] = [
   { href: "/admin", label: "nav.restaurants", icon: Building2, permission: "platform.restaurants.manage" },
-  { href: "/admin/card-batches", module: "cards", label: "nav.cardBatches", icon: Package, permission: "platform.cards.manage", badge: "openCardOrders" },
+  {
+    href: "/admin/card-batches",
+    module: "cards",
+    feature: "nfc_cards",
+    label: "nav.cardBatches",
+    icon: Package,
+    permission: "platform.cards.manage",
+    badge: "openCardOrders",
+  },
   { href: "/admin/security", label: "nav.securityAlerts", icon: ShieldAlert, permission: "platform.audit.view" },
   { href: "/admin/audit", label: "nav.platformAudit", icon: ShieldCheck, permission: "platform.audit.view" },
-  { href: "/admin/partners", label: "nav.partners", icon: Plug, permission: "platform.settings.manage" },
+  { href: "/admin/partners", feature: "pos", label: "nav.partners", icon: Plug, permission: "platform.settings.manage" },
   { href: "/admin/settings", label: "nav.systemSettings", icon: SlidersHorizontal, permission: "platform.settings.manage" },
 ]
 
-/** Whether `user` may see a navigation entry: permission, restaurant and module. */
-export function navItemVisible(item: NavItem, user: { permissions: Permission[]; restaurant: unknown; modules: ModuleKey[] }): boolean {
-  return user.permissions.includes(item.permission) && (!item.requiresRestaurant || !!user.restaurant) && (!item.module || user.modules.includes(item.module))
+interface NavUser {
+  permissions: Permission[]
+  restaurant: unknown
+  modules: ModuleKey[]
+  platform?: { hidden_features?: HiddenFeatureKey[] }
+}
+
+/** Whether the platform hid a leftover feature (decision 2026-12-19). */
+export function featureHidden(user: { platform?: { hidden_features?: HiddenFeatureKey[] } } | null | undefined, feature: HiddenFeatureKey): boolean {
+  return !!user?.platform?.hidden_features?.includes(feature)
+}
+
+/** Whether `user` may see a navigation entry: permission, restaurant, module and hidden features. */
+export function navItemVisible(item: NavItem, user: NavUser): boolean {
+  return (
+    user.permissions.includes(item.permission) &&
+    (!item.requiresRestaurant || !!user.restaurant) &&
+    (!item.module || user.modules.includes(item.module)) &&
+    (!item.feature || !featureHidden(user, item.feature))
+  )
 }
 
 /** The navigation entry a page belongs to: the longest matching prefix, if any. */

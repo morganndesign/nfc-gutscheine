@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation"
 import { api, ApiError, prefetchCsrfCookie } from "@/lib/api/client"
 import { setRegional } from "@/lib/regional"
 import type { Permission, SessionUser } from "@/lib/api/types"
-import { MANAGE_NAV, PLATFORM_NAV, RESTAURANT_NAV, navItemVisible } from "@/components/layout/nav"
+import { MANAGE_NAV, PLATFORM_NAV, RESTAURANT_NAV, featureHidden, navItemVisible } from "@/components/layout/nav"
 
 interface AuthContextValue {
   user: SessionUser | null
@@ -158,7 +158,7 @@ export function homeFor(user: SessionUser): string {
   if (user.is_platform_admin && !user.restaurant) return "/admin"
   if (user.permissions.includes("dashboard.view")) return "/dashboard"
   // Waiters redeem vouchers and stamp loyalty cards.
-  if (user.modules.includes("vouchers") && user.permissions.includes("vouchers.redeem")) return "/waiter"
+  if (user.modules.includes("vouchers") && user.permissions.includes("vouchers.redeem") && !featureHidden(user, "web_till")) return "/waiter"
   if (user.modules.includes("loyalty") && user.permissions.includes("loyalty.stamp")) return "/loyalty/scan"
   return "/account"
 }

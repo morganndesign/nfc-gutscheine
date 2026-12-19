@@ -14,15 +14,22 @@ import { RestaurantProfileForm } from "@/components/settings/restaurant-profile-
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useRestaurantSettings } from "@/lib/api/hooks"
+import { featureHidden } from "@/components/layout/nav"
 import { useAuth } from "@/lib/auth"
 import { useT } from "@/lib/i18n"
 
 function SettingsContent() {
   const t = useT()
-  const { can } = useAuth()
+  const { can, user } = useAuth()
   const { data, error, refetch } = useRestaurantSettings()
+  // Leftovers of the voucher-only system the platform may hide (decision 2026-12-19); nothing is deleted.
+  const showOnline = !featureHidden(user, "online_shop")
+  const showPos = !featureHidden(user, "pos")
+  const showApi = can("api_tokens.manage") && !featureHidden(user, "api")
   // Back from Stripe's onboarding (/settings?tab=online&stripe=return), or a link to one tab.
-  const [initialTab] = useState(() => (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") : null) ?? "vouchers")
+  const [requestedTab] = useState(() => (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") : null) ?? "vouchers")
+  const hiddenTab = (requestedTab === "online" && !showOnline) || (requestedTab === "pos" && !showPos) || (requestedTab === "api" && !showApi)
+  const initialTab = hiddenTab ? "vouchers" : requestedTab
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -38,9 +45,9 @@ function SettingsContent() {
             <TabsTrigger value="design">{t("design.tab")}</TabsTrigger>
             <TabsTrigger value="restaurant">{t("settingsPage.tabRestaurant")}</TabsTrigger>
             <TabsTrigger value="emails">{t("settingsPage.tabEmails")}</TabsTrigger>
-            <TabsTrigger value="online">{t("online.tab")}</TabsTrigger>
-            <TabsTrigger value="pos">{t("pos.tab")}</TabsTrigger>
-            {can("api_tokens.manage") ? <TabsTrigger value="api">{t("settingsPage.tabApi")}</TabsTrigger> : null}
+            {showOnline ? <TabsTrigger value="online">{t("online.tab")}</TabsTrigger> : null}
+            {showPos ? <TabsTrigger value="pos">{t("pos.tab")}</TabsTrigger> : null}
+            {showApi ? <TabsTrigger value="api">{t("settingsPage.tabApi")}</TabsTrigger> : null}
           </TabsList>
           <TabsContent value="vouchers">{data.settings ? <VoucherSettingsForm settings={data.settings} /> : null}</TabsContent>
           <TabsContent value="design">{data.settings ? <VoucherDesignForm settings={data.settings} /> : null}</TabsContent>
@@ -50,13 +57,17 @@ function SettingsContent() {
           <TabsContent value="emails">
             <NotificationTemplates />
           </TabsContent>
-          <TabsContent value="online">
-            <OnlineShopSettings />
-          </TabsContent>
-          <TabsContent value="pos">
-            <PosSystemsSettings />
-          </TabsContent>
-          {can("api_tokens.manage") ? (
+          {showOnline ? (
+            <TabsContent value="online">
+              <OnlineShopSettings />
+            </TabsContent>
+          ) : null}
+          {showPos ? (
+            <TabsContent value="pos">
+              <PosSystemsSettings />
+            </TabsContent>
+          ) : null}
+          {showApi ? (
             <TabsContent value="api">
               <ApiTokens />
             </TabsContent>
