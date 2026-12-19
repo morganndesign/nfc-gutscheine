@@ -229,4 +229,38 @@ final class WalletDesignTest extends TestCase
         $png = (string) $this->get($hero)->assertOk()->getContent();
         $this->assertSame([1032, 336], array_slice((array) getimagesizefromstring($png), 0, 2));
     }
+
+    public function test_menu_review_and_social_links_are_on_both_passes_and_the_card_page(): void
+    {
+        $this->configureWallets();
+        ['program' => $id, 'card' => $card] = $this->program('stamps');
+
+        $this->patchJson("/api/v1/loyalty/programs/{$id}", ['info_menu_url' => 'not a link'])->assertUnprocessable();
+        $this->patchJson("/api/v1/loyalty/programs/{$id}", [
+            'info_menu_url' => 'https://rochus1030.at/speisekarte/',
+            'info_review_url' => 'https://g.page/r/abc/review',
+            'info_instagram_url' => 'https://instagram.com/rochus',
+            'info_facebook_url' => '  ',
+        ])->assertOk()
+            ->assertJsonPath('data.info_menu_url', 'https://rochus1030.at/speisekarte/')
+            ->assertJsonPath('data.info_facebook_url', null);
+
+        $pass = json_decode($this->unzip(app(AppleWalletPassBuilder::class)->build($card->refresh()))['pass.json'], true, 512, JSON_THROW_ON_ERROR);
+        $back = collect($pass['storeCard']['backFields'])->keyBy('key');
+        $this->assertSame('<a href="https://rochus1030.at/speisekarte/">Speisekarte ansehen</a>', $back['menu']['attributedValue']);
+        $this->assertSame('<a href="https://g.page/r/abc/review">Bewerten Sie uns auf Google</a>', $back['review']['attributedValue']);
+        $this->assertArrayHasKey('instagram', $back->all());
+        $this->assertArrayNotHasKey('facebook', $back->all());
+
+        $links = collect(app(GoogleWalletPassBuilder::class)->loyaltyObject($card)['linksModuleData']['uris'])->keyBy('id');
+        $this->assertSame('https://rochus1030.at/speisekarte/', $links['menu']['uri']);
+        $this->assertSame('https://g.page/r/abc/review', $links['review']['uri']);
+
+        $code = LoyaltyProgram::query()->withoutGlobalScopes()->whereKey($id)->value('join_code');
+        $this->getJson("/api/v1/loyalty-join/{$code}")->assertOk()
+            ->assertJsonPath('data.links.0', ['kind' => 'menu', 'url' => 'https://rochus1030.at/speisekarte/'])
+            ->assertJsonPath('data.links.1.kind', 'review')
+            ->assertJsonPath('data.links.2.kind', 'instagram')
+            ->assertJsonCount(3, 'data.links');
+    }
 }

@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * A message the restaurant sent to the members of a loyalty program (shown on their Wallet pass), or the day's
- * automatic birthday greetings of a program.
+ * automatic birthday greetings or "we miss you" messages of a program.
  *
  * @property string $id
  * @property string $restaurant_id
@@ -33,6 +33,9 @@ class LoyaltyMessage extends Model
     public const KIND_MANUAL = 'manual';
 
     public const KIND_BIRTHDAY = 'birthday';
+
+    /** The program's automatic "we miss you" message, sent by itself to guests not seen for a while. */
+    public const KIND_WINBACK = 'winback';
 
     /** Every member of the program. */
     public const AUDIENCE_ALL = 'all';

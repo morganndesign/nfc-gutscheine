@@ -40,12 +40,19 @@ use Illuminate\Support\Carbon;
  * @property string|null $info_address
  * @property string|null $info_hours
  * @property string|null $info_privacy_url
+ * @property string|null $info_menu_url
+ * @property string|null $info_review_url
+ * @property string|null $info_instagram_url
+ * @property string|null $info_facebook_url
+ * @property string|null $info_tiktok_url
  * @property string $join_code
  * @property bool $join_enabled
  * @property bool $ask_phone
  * @property bool $ask_birthday
  * @property string|null $terms
  * @property string|null $birthday_message
+ * @property string|null $winback_message sent by itself to guests not seen for winback_days (once per absence)
+ * @property int $winback_days
  * @property float|null $location_lat
  * @property float|null $location_lng
  * @property string|null $location_text
@@ -64,7 +71,10 @@ class LoyaltyProgram extends Model
     public const STATUS_ARCHIVED = 'archived';
 
     /** What guests find on the back of the pass. */
-    public const INFO = ['info_reservation_url', 'info_phone', 'info_email', 'info_website', 'info_address', 'info_hours', 'info_privacy_url'];
+    public const INFO = ['info_reservation_url', 'info_phone', 'info_email', 'info_website', 'info_address', 'info_hours', 'info_privacy_url', ...self::LINKS];
+
+    /** Links for guests: on the back of the pass and as buttons on the card page, in this order. */
+    public const LINKS = ['info_menu_url', 'info_review_url', 'info_instagram_url', 'info_facebook_url', 'info_tiktok_url'];
 
     protected $guarded = ['id', 'restaurant_id', 'join_code', 'status', 'logo_version', 'strip_version', 'stamp_version', 'icon_version'];
 
@@ -74,6 +84,7 @@ class LoyaltyProgram extends Model
         'show_name' => false,
         'logo_scale' => 80,
         'strip_position' => 50,
+        'winback_days' => 30,
         'join_enabled' => true,
         'ask_phone' => false,
         'ask_birthday' => false,
@@ -93,6 +104,7 @@ class LoyaltyProgram extends Model
             'show_name' => 'boolean',
             'logo_scale' => 'integer',
             'strip_position' => 'integer',
+            'winback_days' => 'integer',
             'location_lat' => 'float',
             'location_lng' => 'float',
         ];

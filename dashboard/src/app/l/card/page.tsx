@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Gift, Link2Off, Loader2, Megaphone, Wallet } from "lucide-react"
+import { ExternalLink, Gift, Link2Off, Loader2, Megaphone, Star, UtensilsCrossed, Wallet } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { loyaltyAmount } from "@/components/loyalty/units"
@@ -157,6 +157,26 @@ export default function GuestCardPage() {
               </div>
             </CardContent>
           </Card>
+        ) : null}
+
+        {program.links?.length ? (
+          <div className="grid gap-2">
+            {program.links.map((l) => {
+              const Icon = l.kind === "menu" ? UtensilsCrossed : l.kind === "review" ? Star : ExternalLink
+              return (
+                <a
+                  key={l.kind}
+                  href={l.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-card flex h-12 items-center gap-3 rounded-xl border px-4 text-sm font-medium shadow-sm"
+                >
+                  <Icon className="size-5 shrink-0" style={{ color: program.color }} aria-hidden />
+                  {t(`wallet.links.${l.kind}Link`)}
+                </a>
+              )
+            })}
+          </div>
         ) : null}
 
         {program.rewards.length ? (

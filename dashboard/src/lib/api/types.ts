@@ -712,6 +712,11 @@ export interface LoyaltyProgram {
   info_address: string | null
   info_hours: string | null
   info_privacy_url: string | null
+  info_menu_url: string | null
+  info_review_url: string | null
+  info_instagram_url: string | null
+  info_facebook_url: string | null
+  info_tiktok_url: string | null
   join_code: string
   join_url: string
   join_qr_svg: string
@@ -721,6 +726,8 @@ export interface LoyaltyProgram {
   terms: string | null
   /** Automatic greeting on the pass on the guest's birthday; "{name}" is the guest's first name. */
   birthday_message: string | null
+  winback_message: string | null
+  winback_days: number
   /** The restaurant on the Wallet pass: the iPhone offers the card on the lock screen nearby. */
   location_lat: number | null
   location_lng: number | null
@@ -769,7 +776,7 @@ export type LoyaltyMessageAudience = "all" | "inactive" | "reward_ready"
 
 export interface LoyaltyMessage {
   id: string
-  kind: "manual" | "birthday"
+  kind: "manual" | "birthday" | "winback"
   audience: LoyaltyMessageAudience | "birthday"
   body: string
   recipients: number
@@ -800,6 +807,8 @@ export interface LoyaltyEvent {
   created_at: string
 }
 
+export type LoyaltyLinkKind = "menu" | "review" | "instagram" | "facebook" | "tiktok"
+
 /** The public join page /l/[code]. */
 export interface PublicLoyaltyProgram {
   restaurant: { name: string; locale: string; website: string | null; logo_url: string | null }
@@ -814,6 +823,8 @@ export interface PublicLoyaltyProgram {
   ask_phone: boolean
   ask_birthday: boolean
   terms: string | null
+  /** Menu, Google review and social media links, in display order. */
+  links: { kind: LoyaltyLinkKind; url: string }[]
   join_open: boolean
   rewards: { name: string; description: string | null; cost: number }[]
 }

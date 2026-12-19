@@ -44,6 +44,9 @@ $alerting(Schedule::command('vouchers:notify-expiring')->dailyAt('10:00')->timez
 // Loyalty: the programs' birthday greetings on the guests' Wallet passes (once a year per guest).
 $alerting(Schedule::command('loyalty:birthday-greetings')->dailyAt('10:05')->timezone($tz)->withoutOverlapping(720)->onOneServer(), 'loyalty:birthday-greetings');
 
+// Loyalty: the programs' automatic "we miss you" message to guests who have not been in for a while (once per absence).
+$alerting(Schedule::command('loyalty:winback-messages')->dailyAt('11:05')->timezone($tz)->withoutOverlapping(720)->onOneServer(), 'loyalty:winback-messages');
+
 // Proof of life for GET /api/v1/health/operations: the scheduler beats itself, the worker runs the job.
 Schedule::call(static fn () => Heartbeat::beat(Heartbeat::SCHEDULER))->everyMinute()->name('heartbeat:scheduler')->onOneServer();
 Schedule::job(new QueueHeartbeat)->everyMinute()->name('heartbeat:worker')->onOneServer();

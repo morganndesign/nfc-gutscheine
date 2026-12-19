@@ -34,6 +34,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $message The latest message from the restaurant, shown on the pass
  * @property Carbon|null $message_at
  * @property Carbon|null $birthday_greeted_on
+ * @property Carbon|null $winback_sent_at when the program's automatic "we miss you" message last went to this card
  * @property LoyaltyCardStatus $status
  * @property Carbon|null $google_wallet_at When the guest first asked for the "Add to Google Wallet" link
  * @property Carbon $created_at
@@ -77,6 +78,7 @@ class LoyaltyCard extends Model
             'birthday' => 'date',
             'message_at' => 'datetime',
             'birthday_greeted_on' => 'date',
+            'winback_sent_at' => 'datetime',
             'status' => LoyaltyCardStatus::class,
             'google_wallet_at' => 'datetime',
         ];

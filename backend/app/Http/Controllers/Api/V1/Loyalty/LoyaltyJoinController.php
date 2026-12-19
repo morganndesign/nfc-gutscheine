@@ -21,6 +21,7 @@ use App\Services\Loyalty\OneCard;
 use App\Services\Modules\ModuleService;
 use App\Services\Vouchers\QrCodeService;
 use App\Services\Wallet\AppleWalletCredentials;
+use App\Services\Wallet\AppleWalletPassBuilder;
 use App\Services\Wallet\GoogleWalletCredentials;
 use App\Support\Actor;
 use Illuminate\Http\JsonResponse;
@@ -224,6 +225,8 @@ final class LoyaltyJoinController extends Controller
             'ask_phone' => $program->ask_phone,
             'ask_birthday' => $program->ask_birthday,
             'terms' => $program->terms,
+            // Menu, Google review and social media: buttons on the guest's card page (also on the pass's back).
+            'links' => collect(AppleWalletPassBuilder::links($program))->map(static fn (string $url, string $kind): array => ['kind' => $kind, 'url' => $url])->values()->all(),
             'join_open' => $program->isActive() && $program->join_enabled,
             'rewards' => $program->rewards->where('active', true)->sortBy('cost')->values()
                 ->map(static fn (LoyaltyReward $r): array => ['name' => $r->name, 'description' => $r->description, 'cost' => $r->cost])->all(),
