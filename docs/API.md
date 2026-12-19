@@ -478,6 +478,7 @@ ever changed. `Payment`: `id, method, method_label, amount, currency, reference,
 | GET | `/dashboard/stats` | `currency, vouchers_sold, vouchers_sold_this_month, vouchers_active, vouchers_empty, vouchers_blocked, vouchers_expired, outstanding_balance, outstanding_vouchers, today_transactions, today_redeemed, monthly_revenue, previous_month_revenue, monthly_redeemed, expiring_soon` |
 | GET | `/dashboard/charts?days=7\|30\|90` | `daily[] {date, sold, redeemed, transactions}`, `monthly[] {month, revenue, redeemed}` (12 months), `status_distribution[] {status, count, balance}` |
 | GET | `/dashboard/activity?limit=10` | Latest transactions (max. 50) |
+| GET | `/dashboard/loyalty?days=30` | Loyalty overview: members, visits, rewards, programs, daily series, latest stamps (loyalty module, `loyalty.view`) |
 
 ### Customers
 

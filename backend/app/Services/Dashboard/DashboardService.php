@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\Dashboard;
 
+use App\Enums\LoyaltyCardStatus;
+use App\Enums\LoyaltyEventType;
 use App\Enums\PaymentDirection;
 use App\Enums\PaymentMethod;
 use App\Enums\TransactionType;
 use App\Enums\VoucherStatus;
+use App\Models\LoyaltyCard;
+use App\Models\LoyaltyEvent;
+use App\Models\LoyaltyProgram;
+use App\Models\LoyaltyReward;
 use App\Models\Payment;
 use App\Models\Restaurant;
 use App\Models\Voucher;
@@ -175,6 +181,165 @@ final class DashboardService
                 'balance' => (int) $row->getAttribute('balance'),
             ])
             ->all());
+    }
+
+    /**
+     * Loyalty at a glance (decision 2026-12-20, the overview is loyalty-first): members, visits, rewards, who keeps
+     * coming and who stopped, per program, a daily series and the latest stamps. Members are guests (one guest with
+     * several programs counts once); only active programs count. Visits are stamp or points bookings.
+     *
+     * @return array<string, mixed>
+     */
+    public function loyalty(Restaurant $restaurant, int $days = 30): array
+    {
+        $tz = $restaurant->timezone;
+        $now = Carbon::now($tz);
+        $todayStart = $now->copy()->startOfDay()->utc();
+        $monthStart = $now->copy()->startOfMonth()->utc();
+        $previousMonthStart = $now->copy()->subMonthNoOverflow()->startOfMonth()->utc();
+        $activeSince = Carbon::now()->subDays(30);
+
+        $programs = LoyaltyProgram::query()->where('status', LoyaltyProgram::STATUS_ACTIVE)->orderBy('created_at')->get();
+        $programIds = $programs->pluck('id')->all();
+
+        $cards = static fn () => LoyaltyCard::query()
+            ->whereIn('program_id', $programIds)
+            ->where('status', LoyaltyCardStatus::Active->value);
+
+        // A guest joins when their first card was made.
+        $firstJoins = $cards()->toBase()->selectRaw('customer_id, MIN(created_at) as joined')->groupBy('customer_id');
+        $joinedBetween = static fn (Carbon $from, ?Carbon $to): int => (int) DB::query()->fromSub($firstJoins, 'j')
+            ->where('joined', '>=', $from)
+            ->when($to !== null, static fn ($q) => $q->where('joined', '<', $to))
+            ->count();
+
+        $members = (int) $cards()->distinct()->count('customer_id');
+        $active = (int) $cards()->where('last_visit_at', '>=', $activeSince)->distinct()->count('customer_id');
+        $returning = (int) DB::query()->fromSub(
+            $cards()->toBase()->selectRaw('customer_id, SUM(visits) as visits')->groupBy('customer_id'),
+            'r',
+        )->where('visits', '>=', 2)->count();
+
+        $events = static fn (LoyaltyEventType $type) => LoyaltyEvent::query()
+            ->where('type', $type->value)
+            ->whereIn('card_id', LoyaltyCard::query()->select('id')->whereIn('program_id', $programIds));
+
+        // Per program: members, this month's visits and rewards, and the guests who could take a reward now.
+        $cheapest = LoyaltyReward::query()->whereIn('program_id', $programIds)->where('active', true)
+            ->selectRaw('program_id, MIN(cost) as cost')->groupBy('program_id')->pluck('cost', 'program_id');
+        $membersPer = $cards()->selectRaw('program_id, COUNT(*) as aggregate')->groupBy('program_id')->pluck('aggregate', 'program_id');
+        $perMonth = static fn (LoyaltyEventType $type) => LoyaltyEvent::query()
+            ->join('loyalty_cards', 'loyalty_cards.id', '=', 'loyalty_events.card_id')
+            ->where('loyalty_events.type', $type->value)
+            ->where('loyalty_events.created_at', '>=', $monthStart)
+            ->whereIn('loyalty_cards.program_id', $programIds)
+            ->selectRaw('loyalty_cards.program_id as program_id, COUNT(*) as aggregate')
+            ->groupBy('loyalty_cards.program_id')
+            ->pluck('aggregate', 'program_id');
+        $visitsPer = $perMonth(LoyaltyEventType::Earn);
+        $rewardsPer = $perMonth(LoyaltyEventType::Redeem);
+
+        $programRows = $programs->map(function (LoyaltyProgram $program) use ($cards, $cheapest, $membersPer, $visitsPer, $rewardsPer): array {
+            $cost = $cheapest->get($program->id);
+
+            return [
+                'id' => $program->id,
+                'name' => $program->name,
+                'type' => $program->type->value,
+                'color' => $program->color,
+                'members' => (int) $membersPer->get($program->id, 0),
+                'visits_this_month' => (int) $visitsPer->get($program->id, 0),
+                'rewards_this_month' => (int) $rewardsPer->get($program->id, 0),
+                'reward_ready' => $cost === null ? 0 : $cards()->where('program_id', $program->id)->where('balance', '>=', (int) $cost)->count(),
+            ];
+        })->values()->all();
+
+        $recent = LoyaltyEvent::query()
+            ->with(['card.program', 'card.customer', 'user'])
+            ->whereIn('type', [LoyaltyEventType::Earn->value, LoyaltyEventType::Redeem->value, LoyaltyEventType::Welcome->value])
+            ->latest('created_at')
+            ->limit(8)
+            ->get()
+            ->map(static fn (LoyaltyEvent $e): array => [
+                'id' => $e->id,
+                'type' => $e->type->value,
+                'amount' => $e->amount,
+                'reward_name' => $e->reward_name,
+                'created_at' => $e->created_at->toIso8601String(),
+                'card_id' => $e->card_id,
+                'program' => ['name' => $e->card->program->name, 'type' => $e->card->program->type->value],
+                'guest' => $e->card->customer->first_name,
+                'staff' => $e->user?->name,
+            ])->values()->all();
+
+        return [
+            'members' => $members,
+            'new_members_this_month' => $joinedBetween($monthStart, null),
+            'new_members_previous_month' => $joinedBetween($previousMonthStart, $monthStart),
+            'active_guests' => $active,
+            'inactive_guests' => max(0, $members - $active),
+            'returning_guests' => $returning,
+            'visits_today' => $events(LoyaltyEventType::Earn)->where('created_at', '>=', $todayStart)->count(),
+            'visits_this_month' => $events(LoyaltyEventType::Earn)->where('created_at', '>=', $monthStart)->count(),
+            'visits_previous_month' => $events(LoyaltyEventType::Earn)->where('created_at', '>=', $previousMonthStart)->where('created_at', '<', $monthStart)->count(),
+            'rewards_today' => $events(LoyaltyEventType::Redeem)->where('created_at', '>=', $todayStart)->count(),
+            'rewards_this_month' => $events(LoyaltyEventType::Redeem)->where('created_at', '>=', $monthStart)->count(),
+            'rewards_ready' => array_sum(array_column($programRows, 'reward_ready')),
+            'programs' => $programRows,
+            'daily' => $this->loyaltySeries($restaurant, $days, $programIds),
+            'recent' => $recent,
+        ];
+    }
+
+    /**
+     * Visits, rewards and new cards per local calendar day for the last $days days (inclusive of today).
+     *
+     * @param  list<string>  $programIds
+     * @return list<array{date: string, visits: int, rewards: int, joined: int}>
+     */
+    private function loyaltySeries(Restaurant $restaurant, int $days, array $programIds): array
+    {
+        $tz = $restaurant->timezone;
+        $end = Carbon::now($tz)->endOfDay();
+        $start = $end->copy()->subDays($days - 1)->startOfDay();
+        $from = $start->copy()->utc();
+        $to = $end->copy()->utc();
+
+        $bucket = $this->dateBucket('loyalty_events.created_at', $tz, $start, $end, 'day');
+        $events = LoyaltyEvent::query()
+            ->join('loyalty_cards', 'loyalty_cards.id', '=', 'loyalty_events.card_id')
+            ->whereIn('loyalty_cards.program_id', $programIds)
+            ->selectRaw("{$bucket} as bucket")
+            ->selectRaw('SUM(CASE WHEN loyalty_events.type = ? THEN 1 ELSE 0 END) as visits', [LoyaltyEventType::Earn->value])
+            ->selectRaw('SUM(CASE WHEN loyalty_events.type = ? THEN 1 ELSE 0 END) as rewards', [LoyaltyEventType::Redeem->value])
+            ->where('loyalty_events.created_at', '>=', $from)
+            ->where('loyalty_events.created_at', '<=', $to)
+            ->groupBy('bucket')
+            ->get()
+            ->keyBy('bucket');
+
+        $joinBucket = $this->dateBucket('created_at', $tz, $start, $end, 'day');
+        $joined = LoyaltyCard::query()
+            ->whereIn('program_id', $programIds)
+            ->selectRaw("{$joinBucket} as bucket, COUNT(*) as joined")
+            ->where('created_at', '>=', $from)
+            ->where('created_at', '<=', $to)
+            ->groupBy('bucket')
+            ->pluck('joined', 'bucket');
+
+        $series = [];
+        for ($day = $start->copy(); $day->lte($end); $day->addDay()) {
+            $key = $day->format('Y-m-d');
+            $row = $events->get($key);
+            $series[] = [
+                'date' => $key,
+                'visits' => (int) ($row->visits ?? 0),
+                'rewards' => (int) ($row->rewards ?? 0),
+                'joined' => (int) $joined->get($key, 0),
+            ];
+        }
+
+        return $series;
     }
 
     /** Money kept: sales and reloads that were paid (not complimentary) and not reversed, minus refunds paid out. */
