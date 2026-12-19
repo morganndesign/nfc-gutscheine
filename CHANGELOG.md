@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Automatic "we miss you" message:** on a program's *Automatisch* tab the owner writes a message and picks after how
+  many days without a visit it goes out (7–365, default 30). Every morning at 11:05 it lands on the Wallet pass of each
+  guest who has been away that long, once per absence (again only after a new visit and another absence);
+  `{name}` becomes the guest's first name. Command `loyalty:winback-messages`.
+- **Menu, Google review and social links** (menu, Google review, Instagram, Facebook, TikTok) in *Karten-Design*:
+  tappable on the back of the Apple and Google Wallet pass and as buttons on the guest's card page `/l/card`.
 - **Product modules (decision 2026-12-16):** vouchers, NFC cards and loyalty can each be switched on or off, for the
   whole platform (Admin → System settings → Modules) and per restaurant (Admin → restaurant → Modules). Endpoints of
   a switched-off module answer `403 MODULE_DISABLED`; the dashboard hides its menu entries and pages. No data is

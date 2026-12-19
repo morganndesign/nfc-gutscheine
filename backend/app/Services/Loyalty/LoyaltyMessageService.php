@@ -139,11 +139,9 @@ final class LoyaltyMessageService
             $ids = [];
             DB::transaction(function () use ($cards, $names, $program, $now, $today, &$ids): void {
                 foreach ($cards as $card) {
-                    $name = trim((string) ($names[$card->customer_id] ?? ''));
-                    $text = trim(str_replace('{name}', $name, (string) $program->birthday_message));
-                    $text = (string) preg_replace('/\s+([,!.?])/u', '$1', $text);
+                    $text = self::personal((string) $program->birthday_message, (string) ($names[$card->customer_id] ?? ''));
                     LoyaltyCard::query()->withoutGlobalScopes()->whereKey($card->getKey())->update([
-                        'message' => mb_substr($text, 0, 500),
+                        'message' => $text,
                         'message_at' => $now,
                         'birthday_greeted_on' => $today->toDateString(),
                         'updated_at' => $now,
@@ -166,6 +164,82 @@ final class LoyaltyMessageService
         }
 
         return $greeted;
+    }
+
+    /**
+     * The programs' automatic "we miss you" messages: every member who has not been in for the program's
+     * winback_days gets it once, and again only after a new visit and another absence. "{name}" becomes the guest's
+     * first name. A program that switches it on reaches all members who are already away, once.
+     */
+    public function sendWinbackMessages(?Carbon $now = null): int
+    {
+        $now = ($now ?? Carbon::now())->copy();
+        $sent = 0;
+
+        $programs = LoyaltyProgram::query()->withoutGlobalScopes()
+            ->where('status', LoyaltyProgram::STATUS_ACTIVE)
+            ->whereNotNull('winback_message')
+            ->where('winback_message', '!=', '')
+            ->get();
+
+        foreach ($programs as $program) {
+            $restaurant = Restaurant::query()->with('settings')->find($program->restaurant_id);
+            if ($restaurant === null || $restaurant->status !== RestaurantStatus::Active || ! $this->modules->enabled(Module::Loyalty, $restaurant)) {
+                continue;
+            }
+
+            $cutoff = $now->copy()->subDays(max(1, $program->winback_days));
+            $cards = LoyaltyCard::query()->withoutGlobalScopes()
+                ->where('restaurant_id', $program->restaurant_id)
+                ->where('program_id', $program->getKey())
+                ->where('status', LoyaltyCardStatus::Active->value)
+                ->where(static fn (Builder $q) => $q
+                    ->where(static fn (Builder $v) => $v->whereNotNull('last_visit_at')->where('last_visit_at', '<', $cutoff)
+                        ->where(static fn (Builder $w) => $w->whereNull('winback_sent_at')->orWhereColumn('winback_sent_at', '<', 'last_visit_at')))
+                    ->orWhere(static fn (Builder $n) => $n->whereNull('last_visit_at')->where('created_at', '<', $cutoff)->whereNull('winback_sent_at')))
+                ->get(['id', 'customer_id']);
+            if ($cards->isEmpty()) {
+                continue;
+            }
+
+            $names = Customer::query()->withoutGlobalScopes()->withTrashed()->whereIn('id', $cards->pluck('customer_id'))->pluck('first_name', 'id');
+            $ids = [];
+            DB::transaction(function () use ($cards, $names, $program, $now, &$ids): void {
+                foreach ($cards as $card) {
+                    LoyaltyCard::query()->withoutGlobalScopes()->whereKey($card->getKey())->update([
+                        'message' => self::personal((string) $program->winback_message, (string) ($names[$card->customer_id] ?? '')),
+                        'message_at' => $now,
+                        'winback_sent_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+                    $ids[] = (string) $card->getKey();
+                }
+                $message = new LoyaltyMessage;
+                $message->forceFill([
+                    'restaurant_id' => $program->restaurant_id,
+                    'program_id' => $program->getKey(),
+                    'kind' => LoyaltyMessage::KIND_WINBACK,
+                    'audience' => LoyaltyMessage::AUDIENCE_INACTIVE,
+                    'body' => (string) $program->winback_message,
+                    'recipients' => count($ids),
+                    'wallet_devices' => $this->inWallet(LoyaltyCard::query()->withoutGlobalScopes()->whereIn('id', $ids)),
+                ])->save();
+                WalletUpdates::messageSent($ids);
+            });
+            $sent += count($ids);
+        }
+
+        return $sent;
+    }
+
+    /** "Alles Gute {name}!" with the guest's first name; without a name the gap before punctuation closes. */
+    private static function personal(string $template, string $firstName): string
+    {
+        $text = trim(str_replace('{name}', trim($firstName), $template));
+        $text = (string) preg_replace('/\s+([,!.?])/u', '$1', $text);
+        $text = (string) preg_replace('/ {2,}/u', ' ', $text);
+
+        return mb_substr($text, 0, 500);
     }
 
     /**

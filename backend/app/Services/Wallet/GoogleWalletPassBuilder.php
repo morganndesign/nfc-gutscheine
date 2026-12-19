@@ -172,6 +172,9 @@ final class GoogleWalletPassBuilder
         if ($website !== null) {
             $links[] = ['id' => 'website', 'uri' => $website, 'description' => $restaurant->name];
         }
+        foreach (AppleWalletPassBuilder::links($program) as $key => $url) {
+            $links[] = ['id' => $key, 'uri' => $url, 'description' => $t($key.'_link')];
+        }
         if ($program->info_privacy_url !== null) {
             $links[] = ['id' => 'privacy', 'uri' => $program->info_privacy_url, 'description' => $t('privacy_link')];
         }

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Cake, Loader2, LocateFixed, MapPin, Megaphone, Send } from "lucide-react"
+import { Cake, HeartHandshake, Loader2, LocateFixed, MapPin, Megaphone, Send } from "lucide-react"
 import { toast } from "sonner"
 import { useConfirm } from "@/components/common/confirm"
 import { Badge } from "@/components/ui/badge"
@@ -119,6 +119,10 @@ export function ProgramMessages({ program }: { program: LoyaltyProgram }) {
                       <Badge variant="outline">
                         <Cake /> {t("loyalty.messages.birthdayBadge")}
                       </Badge>
+                    ) : m.kind === "winback" ? (
+                      <Badge variant="outline">
+                        <HeartHandshake /> {t("loyalty.messages.winbackBadge")}
+                      </Badge>
                     ) : (
                       <Badge variant="outline">{t(`loyalty.messages.audience.${m.audience}`)}</Badge>
                     )}
@@ -152,11 +156,15 @@ function parseCoordinates(text: string): { lat: number; lng: number } | null {
   return null
 }
 
-/** Automatic birthday greeting and the restaurant's location on the pass. */
+/** Automatic birthday greeting, "we miss you" message and the restaurant's location on the pass. */
 export function ProgramAutomation({ program }: { program: LoyaltyProgram }) {
   const t = useT()
   const save = useSaveProgram()
   const [birthday, setBirthday] = useState(program.birthday_message ?? "")
+  const [winback, setWinback] = useState(program.winback_message ?? "")
+  const [winbackDays, setWinbackDays] = useState(String(program.winback_days ?? 30))
+  const days = Number(winbackDays)
+  const daysInvalid = !Number.isInteger(days) || days < 7 || days > 365
   const [where, setWhere] = useState(program.location_lat !== null && program.location_lng !== null ? `${program.location_lat}, ${program.location_lng}` : "")
   const [whereText, setWhereText] = useState(program.location_text ?? "")
   const [locating, setLocating] = useState(false)
@@ -199,12 +207,14 @@ export function ProgramAutomation({ program }: { program: LoyaltyProgram }) {
           className="space-y-6"
           onSubmit={async (e) => {
             e.preventDefault()
-            if (whereInvalid || resolving) return
+            if (whereInvalid || resolving || daysInvalid) return
             try {
               await save.mutateAsync({
                 id: program.id,
                 input: {
                   birthday_message: birthday.trim() || null,
+                  winback_message: winback.trim() || null,
+                  winback_days: days,
                   location_lat: coords?.lat ?? null,
                   location_lng: coords?.lng ?? null,
                   location_text: coords ? whereText.trim() || null : null,
@@ -232,6 +242,38 @@ export function ProgramAutomation({ program }: { program: LoyaltyProgram }) {
             {!program.ask_birthday && birthday.trim() !== "" ? (
               <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">{t("loyalty.auto.askBirthdayOff")}</p>
             ) : null}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="winback-message" className="flex items-center gap-2">
+              <HeartHandshake className="size-4" aria-hidden /> {t("loyalty.auto.winback")}
+            </Label>
+            <Textarea
+              id="winback-message"
+              value={winback}
+              onChange={(e) => setWinback(e.target.value)}
+              maxLength={300}
+              rows={2}
+              placeholder={t("loyalty.auto.winbackPlaceholder", { name: "{name}" })}
+            />
+            <p className="text-muted-foreground text-xs">{t("loyalty.auto.winbackHint", { name: "{name}" })}</p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Label htmlFor="winback-days" className="text-sm font-normal">
+                {t("loyalty.auto.winbackDays")}
+              </Label>
+              <Input
+                id="winback-days"
+                type="number"
+                inputMode="numeric"
+                min={7}
+                max={365}
+                value={winbackDays}
+                onChange={(e) => setWinbackDays(e.target.value)}
+                aria-invalid={daysInvalid}
+                className="w-24"
+              />
+            </div>
+            <p className={cn("text-xs", daysInvalid ? "text-destructive" : "text-muted-foreground")}>{t("loyalty.auto.winbackDaysHint")}</p>
           </div>
 
           <div className="space-y-1.5">
@@ -286,7 +328,7 @@ export function ProgramAutomation({ program }: { program: LoyaltyProgram }) {
             ) : null}
           </div>
 
-          <Button type="submit" disabled={whereInvalid || resolving || save.isPending}>
+          <Button type="submit" disabled={whereInvalid || resolving || daysInvalid || save.isPending}>
             {save.isPending ? <Loader2 className="animate-spin" /> : null}
             {t("common.save")}
           </Button>

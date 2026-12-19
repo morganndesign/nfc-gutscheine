@@ -228,11 +228,33 @@ final class AppleWalletPassBuilder
         if ($website !== null) {
             $fields[] = ['key' => 'website', 'label' => $t('website'), 'value' => $website, 'attributedValue' => $link($website, self::host($website))];
         }
+        foreach (self::links($program) as $key => $url) {
+            $fields[] = ['key' => $key, 'label' => $t($key), 'value' => $url, 'attributedValue' => $link($url, $t($key.'_link'))];
+        }
         if ($program->info_privacy_url !== null) {
             $fields[] = ['key' => 'privacy', 'label' => $t('privacy'), 'value' => $program->info_privacy_url, 'attributedValue' => $link($program->info_privacy_url, $t('privacy_link'))];
         }
 
         return $fields;
+    }
+
+    /**
+     * The program's guest links that are set (menu, Google review, social media), keyed menu, review, instagram,
+     * facebook, tiktok: the keys are also the labels' translation keys.
+     *
+     * @return array<string, string>
+     */
+    public static function links(LoyaltyProgram $program): array
+    {
+        $links = [];
+        foreach (LoyaltyProgram::LINKS as $column) {
+            $url = $program->getAttribute($column);
+            if (is_string($url) && $url !== '') {
+                $links[str_replace(['info_', '_url'], '', $column)] = $url;
+            }
+        }
+
+        return $links;
     }
 
     /** "+43 1 234 56-7" → "tel:+431234567" without the spaces and punctuation. */

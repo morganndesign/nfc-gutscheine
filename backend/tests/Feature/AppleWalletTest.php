@@ -328,6 +328,41 @@ final class AppleWalletTest extends TestCase
             ->assertJsonPath('data.0.kind', 'birthday')->assertJsonPath('data.0.recipients', 1)->assertJsonCount(1, 'data');
     }
 
+    public function test_we_miss_you_message_goes_out_by_itself_once_per_absence(): void
+    {
+        ['restaurant' => $restaurant, 'qr' => $qr, 'card' => $card] = $this->memberCard();
+        $program = "/api/v1/loyalty/programs/{$card->program_id}";
+        $this->patchJson($program, ['winback_days' => 3])->assertUnprocessable();
+        $this->patchJson($program, ['winback_message' => 'Wir vermissen Sie, {name}! Der nächste Kaffee geht auf uns.', 'winback_days' => 14])
+            ->assertOk()->assertJsonPath('data.winback_days', 14);
+
+        // Not away long enough yet.
+        $this->travel(10)->days();
+        $this->artisan('loyalty:winback-messages')->expectsOutputToContain('Sent 0')->assertSuccessful();
+
+        $this->travel(5)->days();
+        $this->artisan('loyalty:winback-messages')->expectsOutputToContain('Sent 1')->assertSuccessful();
+        $this->assertSame('Wir vermissen Sie, Ana! Der nächste Kaffee geht auf uns.', $card->refresh()->message);
+        $this->getJson("{$program}/messages")->assertOk()->assertJsonPath('data.0.kind', 'winback')->assertJsonPath('data.0.recipients', 1);
+
+        // Once per absence: no second message while the guest stays away.
+        $this->travel(20)->days();
+        $this->artisan('loyalty:winback-messages')->expectsOutputToContain('Sent 0')->assertSuccessful();
+
+        // The guest comes back; after another absence the message goes out again.
+        $this->actingAsStaff($restaurant, RoleSlug::Waiter);
+        $this->withHeaders(['Idempotency-Key' => (string) Str::uuid()])->postJson('/api/v1/loyalty/earn', ['code' => $qr, 'count' => 1])->assertOk();
+        $this->artisan('loyalty:winback-messages')->expectsOutputToContain('Sent 0')->assertSuccessful();
+        $this->travel(15)->days();
+        $this->artisan('loyalty:winback-messages')->expectsOutputToContain('Sent 1')->assertSuccessful();
+
+        // Switched off (empty text): nothing goes out.
+        $this->actingAsStaff($restaurant, RoleSlug::Owner);
+        $this->patchJson($program, ['winback_message' => ''])->assertOk()->assertJsonPath('data.winback_message', null);
+        $this->travel(60)->days();
+        $this->artisan('loyalty:winback-messages')->expectsOutputToContain('Sent 0')->assertSuccessful();
+    }
+
     public function test_the_restaurant_location_is_on_the_pass(): void
     {
         $this->configureApple();

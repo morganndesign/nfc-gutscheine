@@ -31,6 +31,8 @@ export interface ProgramInput {
   ask_birthday?: boolean
   terms?: string | null
   birthday_message?: string | null
+  winback_message?: string | null
+  winback_days?: number
   location_lat?: number | null
   location_lng?: number | null
   location_text?: string | null
@@ -46,6 +48,11 @@ export interface ProgramInput {
   info_address?: string | null
   info_hours?: string | null
   info_privacy_url?: string | null
+  info_menu_url?: string | null
+  info_review_url?: string | null
+  info_instagram_url?: string | null
+  info_facebook_url?: string | null
+  info_tiktok_url?: string | null
   rewards?: { name: string; description?: string | null; cost: number }[]
 }
 

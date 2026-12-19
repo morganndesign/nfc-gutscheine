@@ -37,6 +37,11 @@ type Info = {
   info_address: string
   info_hours: string
   info_privacy_url: string
+  info_menu_url: string
+  info_review_url: string
+  info_instagram_url: string
+  info_facebook_url: string
+  info_tiktok_url: string
 }
 
 /**
@@ -62,6 +67,11 @@ export function WalletDesign({ program }: { program: LoyaltyProgram }) {
     info_address: program.info_address ?? "",
     info_hours: program.info_hours ?? "",
     info_privacy_url: program.info_privacy_url ?? "",
+    info_menu_url: program.info_menu_url ?? "",
+    info_review_url: program.info_review_url ?? "",
+    info_instagram_url: program.info_instagram_url ?? "",
+    info_facebook_url: program.info_facebook_url ?? "",
+    info_tiktok_url: program.info_tiktok_url ?? "",
   })
   const [side, setSide] = useState<"front" | "back">("front")
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -78,6 +88,11 @@ export function WalletDesign({ program }: { program: LoyaltyProgram }) {
     info_reservation_url: urlOk(info.info_reservation_url),
     info_website: urlOk(info.info_website),
     info_privacy_url: urlOk(info.info_privacy_url),
+    info_menu_url: urlOk(info.info_menu_url),
+    info_review_url: urlOk(info.info_review_url),
+    info_instagram_url: urlOk(info.info_instagram_url),
+    info_facebook_url: urlOk(info.info_facebook_url),
+    info_tiktok_url: urlOk(info.info_tiktok_url),
     info_phone: info.info_phone.trim() === "" || PHONE_OK.test(info.info_phone.trim()),
     info_email: info.info_email.trim() === "" || EMAIL_OK.test(info.info_email.trim()),
   }
@@ -110,6 +125,11 @@ export function WalletDesign({ program }: { program: LoyaltyProgram }) {
               info_address: clean(info.info_address),
               info_hours: clean(info.info_hours),
               info_privacy_url: clean(info.info_privacy_url),
+              info_menu_url: clean(info.info_menu_url),
+              info_review_url: clean(info.info_review_url),
+              info_instagram_url: clean(info.info_instagram_url),
+              info_facebook_url: clean(info.info_facebook_url),
+              info_tiktok_url: clean(info.info_tiktok_url),
             },
           })
           toast.success(t("wallet.saved"))
@@ -330,6 +350,66 @@ export function WalletDesign({ program }: { program: LoyaltyProgram }) {
             type="url"
             error={err("info_privacy_url")}
           />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("wallet.links.title")}</CardTitle>
+          <CardDescription>{t("wallet.links.text")}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <TextField
+            id="link-menu"
+            label={t("wallet.links.menu")}
+            value={info.info_menu_url}
+            onChange={setField("info_menu_url")}
+            ok={fieldOk.info_menu_url}
+            placeholder="https://…/speisekarte"
+            type="url"
+            error={err("info_menu_url")}
+          />
+          <TextField
+            id="link-review"
+            label={t("wallet.links.review")}
+            value={info.info_review_url}
+            onChange={setField("info_review_url")}
+            ok={fieldOk.info_review_url}
+            placeholder="https://g.page/r/…/review"
+            type="url"
+            error={err("info_review_url")}
+          />
+          <TextField
+            id="link-instagram"
+            label={t("wallet.links.instagram")}
+            value={info.info_instagram_url}
+            onChange={setField("info_instagram_url")}
+            ok={fieldOk.info_instagram_url}
+            placeholder="https://instagram.com/…"
+            type="url"
+            error={err("info_instagram_url")}
+          />
+          <TextField
+            id="link-facebook"
+            label={t("wallet.links.facebook")}
+            value={info.info_facebook_url}
+            onChange={setField("info_facebook_url")}
+            ok={fieldOk.info_facebook_url}
+            placeholder="https://facebook.com/…"
+            type="url"
+            error={err("info_facebook_url")}
+          />
+          <TextField
+            id="link-tiktok"
+            label={t("wallet.links.tiktok")}
+            value={info.info_tiktok_url}
+            onChange={setField("info_tiktok_url")}
+            ok={fieldOk.info_tiktok_url}
+            placeholder="https://tiktok.com/@…"
+            type="url"
+            error={err("info_tiktok_url")}
+          />
+          <p className="text-muted-foreground text-xs sm:col-span-2">{t("wallet.links.reviewHint")}</p>
         </CardContent>
       </Card>
 
@@ -645,6 +725,15 @@ function PassBack({ program, info }: { program: LoyaltyProgram; info: Info }) {
         .replace(/\/.*$/, ""),
       link: true,
     })
+  for (const [key, name] of [
+    ["info_menu_url", "menu"],
+    ["info_review_url", "review"],
+    ["info_instagram_url", "instagram"],
+    ["info_facebook_url", "facebook"],
+    ["info_tiktok_url", "tiktok"],
+  ] as const) {
+    if (v(info[key])) rows.push({ label: t(`wallet.links.${name}`), value: t(`wallet.links.${name}Link`), link: true })
+  }
   if (v(info.info_privacy_url)) rows.push({ label: t("wallet.info.privacy"), value: t("wallet.info.privacyLink"), link: true })
 
   return (

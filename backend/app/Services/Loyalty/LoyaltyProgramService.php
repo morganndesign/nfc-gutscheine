@@ -23,7 +23,7 @@ final class LoyaltyProgramService
     /** Fields a program takes from the dashboard (type only when it is created). */
     public const FIELDS = [
         'name', 'description', 'stamps_required', 'points_per_unit', 'welcome_bonus', 'color', 'join_enabled',
-        'ask_phone', 'ask_birthday', 'terms', 'birthday_message', 'location_lat', 'location_lng', 'location_text',
+        'ask_phone', 'ask_birthday', 'terms', 'birthday_message', 'winback_message', 'winback_days', 'location_lat', 'location_lng', 'location_text',
         'text_color', 'stamp_color', 'show_name', 'logo_scale', 'strip_position', ...LoyaltyProgram::INFO,
     ];
 
@@ -159,7 +159,7 @@ final class LoyaltyProgramService
             $value = $program->getAttribute($color);
             $program->setAttribute($color, is_string($value) && $value !== '' ? strtoupper($value) : null);
         }
-        foreach (['birthday_message', 'location_text', ...LoyaltyProgram::INFO] as $text) {
+        foreach (['birthday_message', 'winback_message', 'location_text', ...LoyaltyProgram::INFO] as $text) {
             $value = $program->getAttribute($text);
             $program->setAttribute($text, is_string($value) && trim($value) !== '' ? trim($value) : null);
         }
