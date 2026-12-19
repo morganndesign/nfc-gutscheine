@@ -84,8 +84,7 @@ export function WalletDesign({ program }: { program: LoyaltyProgram }) {
   const err = (key: string) => (errors[key] ? <p className="text-destructive text-xs">{errors[key]}</p> : null)
 
   return (
-    <form
-      method="post"
+    <form method="post"
       className="space-y-6"
       onSubmit={async (e) => {
         e.preventDefault()
