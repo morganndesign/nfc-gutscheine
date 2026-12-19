@@ -45,6 +45,7 @@ final class SaveProgramRequest extends ApiRequest
             'text_color' => ['sometimes', 'nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'stamp_color' => ['sometimes', 'nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'show_name' => ['sometimes', 'boolean'],
+            'logo_scale' => ['sometimes', 'integer', 'min:40', 'max:100'],
             'info_reservation_url' => ['sometimes', 'nullable', 'string', 'max:500', 'url:https,http'],
             'info_phone' => ['sometimes', 'nullable', 'string', 'max:40', 'regex:/^\+?[0-9][0-9 ()\/.-]{2,38}$/'],
             'info_email' => ['sometimes', 'nullable', 'string', 'max:190', 'email'],

@@ -52,6 +52,7 @@ export function WalletDesign({ program }: { program: LoyaltyProgram }) {
   const [stampAuto, setStampAuto] = useState(program.stamp_color === null)
   const [stampColor, setStampColor] = useState(program.stamp_color ?? program.text_color ?? autoText(program.color))
   const [showName, setShowName] = useState(program.show_name)
+  const [logoScale, setLogoScale] = useState(program.logo_scale)
   const [info, setInfo] = useState<Info>({
     info_reservation_url: program.info_reservation_url ?? "",
     info_phone: program.info_phone ?? "",
@@ -98,6 +99,7 @@ export function WalletDesign({ program }: { program: LoyaltyProgram }) {
               text_color: textAuto ? null : textColor.toUpperCase(),
               stamp_color: stampAuto ? null : stampColor.toUpperCase(),
               show_name: showName,
+              logo_scale: logoScale,
               info_reservation_url: clean(info.info_reservation_url),
               info_phone: clean(info.info_phone),
               info_email: clean(info.info_email),
@@ -165,6 +167,25 @@ export function WalletDesign({ program }: { program: LoyaltyProgram }) {
               hint={t("wallet.design.logoHint")}
               preview={program.logo_url ? logo.data : undefined}
             />
+            {logo.data ? (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="wallet-logo-scale">{t("wallet.design.logoSize")}</Label>
+                  <span className="text-muted-foreground text-xs tabular-nums">{logoScale} %</span>
+                </div>
+                <input
+                  id="wallet-logo-scale"
+                  type="range"
+                  min={40}
+                  max={100}
+                  step={5}
+                  value={logoScale}
+                  onChange={(e) => setLogoScale(Number(e.target.value))}
+                  className="accent-primary w-full"
+                />
+                <p className="text-muted-foreground text-xs">{t("wallet.design.logoSizeHint")}</p>
+              </div>
+            ) : null}
             <ImageField
               program={program}
               kind="strip"
@@ -198,6 +219,7 @@ export function WalletDesign({ program }: { program: LoyaltyProgram }) {
                 stampColor={stampFill}
                 showName={showName}
                 logo={logo.data}
+                logoScale={logoScale}
                 strip={strip.data}
                 stamp={stamp.data}
               />
@@ -458,6 +480,7 @@ function PassFront({
   stampColor,
   showName,
   logo,
+  logoScale,
   strip,
   stamp,
 }: {
@@ -467,6 +490,7 @@ function PassFront({
   stampColor: string
   showName: boolean
   logo?: string
+  logoScale: number
   strip?: string
   stamp?: string
 }) {
@@ -483,10 +507,13 @@ function PassFront({
 
   return (
     <div className="mx-auto w-full max-w-[300px] overflow-hidden rounded-2xl shadow-lg" style={{ background, color: text }}>
-      <div className="flex items-center gap-2 px-3 pt-3 pb-2">
+      <div className="flex items-center gap-2 px-3 pt-2 pb-2">
         {logo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- data: URL from the API
-          <img src={logo} alt="" className="max-h-8 max-w-[110px] object-contain" />
+          // Apple's logo box: 160 × 50 pt, here 128 × 40 px; the logo takes logoScale % of its height, the rest is margin.
+          <div className="flex h-10 max-w-[128px] shrink-0 items-center" style={{ paddingLeft: `${(40 * (100 - logoScale)) / 200}px` }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- data: URL from the API */}
+            <img src={logo} alt="" className="max-w-full object-contain" style={{ height: `${logoScale}%` }} />
+          </div>
         ) : null}
         {showName || !logo ? <span className="truncate text-sm font-semibold">{name}</span> : null}
         <div className="ml-auto text-right">

@@ -37,6 +37,7 @@ final class LoyaltyProgramResource extends JsonResource
             'text_color' => $p->text_color,
             'stamp_color' => $p->stamp_color,
             'show_name' => $p->show_name,
+            'logo_scale' => $p->logo_scale,
             'logo_url' => self::image($p, 'logo'),
             'strip_url' => self::image($p, 'strip'),
             'stamp_url' => self::image($p, 'stamp'),

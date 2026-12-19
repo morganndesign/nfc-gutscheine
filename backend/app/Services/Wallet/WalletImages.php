@@ -146,6 +146,33 @@ final class WalletImages
         imagecopyresampled($target, $source, $x - intdiv($w, 2), $y - intdiv($h, 2), 0, 0, $w, $h, $sw, $sh);
     }
 
+    /**
+     * The logo for Apple Wallet's logo box (160 × 50 pt, top left of the pass), drawn at $percent of the box height
+     * with an even transparent margin above and to the left, so it does not touch the card's edges. The picture is
+     * only as wide as the logo plus that margin, so the restaurant's name (if shown) follows right after it.
+     */
+    public static function passLogo(string $png, int $scale, int $percent): ?string
+    {
+        $source = @imagecreatefromstring($png);
+        if (! $source instanceof GdImage) {
+            return null;
+        }
+        [$boxW, $boxH] = [160 * $scale, 50 * $scale];
+        $percent = max(40, min(100, $percent));
+        $inset = (int) round($boxH * (100 - $percent) / 200);
+        [$sw, $sh] = [imagesx($source), imagesy($source)];
+        $fit = min(($boxW - $inset) / $sw, ($boxH - 2 * $inset) / $sh);
+        $w = max(1, (int) round($sw * $fit));
+        $h = max(1, (int) round($sh * $fit));
+        $canvas = self::blank($w + $inset, $boxH);
+        imagealphablending($canvas, false);
+        imagesavealpha($canvas, true);
+        imagefill($canvas, 0, 0, (int) imagecolorallocatealpha($canvas, 0, 0, 0, 127));
+        imagecopyresampled($canvas, $source, $inset, intdiv($boxH - $h, 2), 0, 0, $w, $h, $sw, $sh);
+
+        return self::png($canvas);
+    }
+
     /** The restaurant's logo (PNG bytes) fitted into a box, transparent around it. */
     public static function logo(string $png, int $maxWidth, int $maxHeight): ?string
     {
@@ -170,7 +197,7 @@ final class WalletImages
      * A square program logo for Google Wallet (shown in a circle): the restaurant's logo on white, or the stamp icon
      * in the card colour when there is none.
      */
-    public static function squareLogo(string $color, ?string $png, int $size, ?string $foreground = null): string
+    public static function squareLogo(string $color, ?string $png, int $size, ?string $foreground = null, float $fill = 0.66): string
     {
         $source = $png === null ? false : @imagecreatefromstring($png);
         if (! $source instanceof GdImage) {
@@ -178,8 +205,8 @@ final class WalletImages
         }
         $canvas = self::canvas($size, $size, '#FFFFFF');
         [$sw, $sh] = [imagesx($source), imagesy($source)];
-        // The circle crop keeps about the middle 70 %.
-        $scale = min($size * 0.66 / $sw, $size * 0.66 / $sh);
+        // Google's circle crop keeps about the middle 70 %; Apple's icon is a rounded square ($fill 0.84).
+        $scale = min($size * $fill / $sw, $size * $fill / $sh);
         $w = max(1, (int) round($sw * $scale));
         $h = max(1, (int) round($sh * $scale));
         imagecopyresampled($canvas, $source, intdiv($size - $w, 2), intdiv($size - $h, 2), 0, 0, $w, $h, $sw, $sh);

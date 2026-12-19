@@ -114,12 +114,14 @@ final class WalletDesignTest extends TestCase
             ->assertJsonPath('data.info_website', null)
             ->assertJsonPath('data.logo_url', null);
 
+        $this->patchJson("/api/v1/loyalty/programs/{$id}", ['logo_scale' => 60])->assertOk()->assertJsonPath('data.logo_scale', 60);
         $this->patchJson("/api/v1/loyalty/programs/{$id}", [
+            'logo_scale' => 20,
             'text_color' => 'red',
             'info_reservation_url' => 'javascript:alert(1)',
             'info_phone' => 'call me',
             'info_email' => 'nope',
-        ])->assertUnprocessable()->assertJsonValidationErrors(['text_color', 'info_reservation_url', 'info_phone', 'info_email']);
+        ])->assertUnprocessable()->assertJsonValidationErrors(['logo_scale', 'text_color', 'info_reservation_url', 'info_phone', 'info_email']);
 
         // "Automatic" again.
         $this->patchJson("/api/v1/loyalty/programs/{$id}", ['text_color' => null, 'info_phone' => ''])->assertOk()
@@ -170,6 +172,13 @@ final class WalletDesignTest extends TestCase
             $this->assertArrayHasKey($name, $files);
         }
         $this->assertSame([1125, 369], array_slice((array) getimagesizefromstring($files['strip@3x.png']), 0, 2));
+        // The logo keeps a margin from the card's edges: 80 % of the 100 px box, 10 px above and to the left.
+        $this->assertSame([277, 100], array_slice((array) getimagesizefromstring($files['logo@2x.png']), 0, 2));
+        // The lock screen icon is the logo on white.
+        $icon = imagecreatefromstring($files['icon@3x.png']);
+        $this->assertNotFalse($icon);
+        $this->assertSame([87, 87], [imagesx($icon), imagesy($icon)]);
+        $this->assertSame(0xFFFFFF, imagecolorat($icon, 1, 1) & 0xFFFFFF);
         $pass = json_decode($files['pass.json'], true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame('rgb(253, 230, 138)', $pass['foregroundColor']);
         // With a logo the name is left out; without one it shows.

@@ -24,7 +24,7 @@ final class LoyaltyProgramService
     public const FIELDS = [
         'name', 'description', 'stamps_required', 'points_per_unit', 'welcome_bonus', 'color', 'join_enabled',
         'ask_phone', 'ask_birthday', 'terms', 'birthday_message', 'location_lat', 'location_lng', 'location_text',
-        'text_color', 'stamp_color', 'show_name', ...LoyaltyProgram::INFO,
+        'text_color', 'stamp_color', 'show_name', 'logo_scale', ...LoyaltyProgram::INFO,
     ];
 
     public function __construct(private readonly AuditLogger $audit) {}
