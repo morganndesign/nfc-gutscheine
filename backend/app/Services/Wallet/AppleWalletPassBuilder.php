@@ -32,9 +32,10 @@ final class AppleWalletPassBuilder
 
         $design = WalletDesign::for($program, $restaurant);
         $files = ['pass.json' => (string) json_encode($this->passJson($card, $program, $restaurant, $locale, $design), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)];
-        $files['icon.png'] = WalletImages::icon($design->background, 29, $design->foreground);
-        $files['icon@2x.png'] = WalletImages::icon($design->background, 58, $design->foreground);
-        $files['icon@3x.png'] = WalletImages::icon($design->background, 87, $design->foreground);
+        // The icon on the lock screen and in notifications: the logo on white, or the stamp ring without a logo.
+        foreach (['icon.png' => 29, 'icon@2x.png' => 58, 'icon@3x.png' => 87] as $name => $size) {
+            $files[$name] = WalletImages::squareLogo($design->background, $design->logo, $size, $design->foreground, 0.84);
+        }
         if ($design->logo !== null) {
             $one = WalletImages::logo($design->logo, 160, 50);
             $two = WalletImages::logo($design->logo, 320, 100);
