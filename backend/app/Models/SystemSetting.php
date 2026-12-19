@@ -22,7 +22,8 @@ class SystemSetting extends Model
 {
     use HasUuids;
 
-    private const CACHE_KEY = 'system_settings:all';
+    /** Cached copy of all settings; a write that bypasses the model (migrations) must forget it. */
+    public const CACHE_KEY = 'system_settings:all';
 
     protected $fillable = ['key', 'value', 'type', 'description', 'is_public'];
 

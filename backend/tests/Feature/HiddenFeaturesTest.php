@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\RoleSlug;
+use App\Models\SystemSetting;
 use App\Models\User;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -40,5 +44,30 @@ final class HiddenFeaturesTest extends TestCase
         $this->actingAsStaff($restaurant, RoleSlug::Owner);
 
         $this->getJson('/api/v1/reports/cash-up')->assertOk();
+    }
+
+    public function test_switches_added_by_a_migration_are_seen_despite_the_settings_cache(): void
+    {
+        // A server that cached its settings before the switches existed (as production did).
+        DB::table('system_settings')->where('key', 'like', 'hidden.%')->delete();
+        SystemSetting::get('hidden.cash_up');
+        /** @var Migration $migration */
+        $migration = require database_path('migrations/2026_12_24_000001_hidden_features.php');
+        $migration->up();
+
+        $this->assertTrue((bool) SystemSetting::get('hidden.cash_up'));
+    }
+
+    public function test_the_follow_up_migration_drops_a_stale_settings_cache(): void
+    {
+        SystemSetting::get('hidden.cash_up');
+        Cache::forever(SystemSetting::CACHE_KEY, []);
+        $this->assertNull(SystemSetting::get('hidden.cash_up'));
+
+        /** @var Migration $migration */
+        $migration = require database_path('migrations/2026_12_24_000002_forget_system_settings_cache.php');
+        $migration->up();
+
+        $this->assertTrue((bool) SystemSetting::get('hidden.cash_up'));
     }
 }
