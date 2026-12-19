@@ -68,6 +68,14 @@ export type ModuleKey = "vouchers" | "cards" | "loyalty"
 
 export const MODULE_KEYS: ModuleKey[] = ["vouchers", "cards", "loyalty"]
 
+/**
+ * Dashboard features left over from the voucher-only system that the platform can hide (decision 2026-12-19).
+ * Hidden means no menu entry or tab; the feature and its data stay, one switch in System settings brings it back.
+ */
+export type HiddenFeatureKey = "online_shop" | "pos" | "cash_up" | "web_till" | "api" | "nfc_cards"
+
+export const HIDDEN_FEATURE_KEYS: HiddenFeatureKey[] = ["online_shop", "pos", "cash_up", "web_till", "api", "nfc_cards"]
+
 export interface RestaurantSettings {
   /** null: vouchers do not expire (the default). */
   validity_months: number | null
@@ -121,7 +129,7 @@ export interface SessionUser {
   restaurant: SessionRestaurant | null
   /** Modules this user can use now (on for the platform and, with a restaurant, for the restaurant). */
   modules: ModuleKey[]
-  platform: { support_email: string | null; notice: string | null; modules: ModuleKey[] }
+  platform: { support_email: string | null; notice: string | null; modules: ModuleKey[]; hidden_features?: HiddenFeatureKey[] }
 }
 
 export interface Customer {

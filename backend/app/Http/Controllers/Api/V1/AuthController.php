@@ -28,6 +28,7 @@ use App\Services\Modules\ModuleService;
 use App\Services\Security\AuthEvents;
 use App\Services\Security\SecurityEventRecorder;
 use App\Support\Actor;
+use App\Support\HiddenFeatures;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -261,6 +262,8 @@ final class AuthController extends Controller
                 'support_email' => SystemSetting::get('platform.support_email'),
                 'notice' => SystemSetting::get('platform.maintenance_notice'),
                 'modules' => app(ModuleService::class)->platformModules(),
+                // Leftover dashboard features the platform hid (decision 2026-12-19): menu entries and tabs only.
+                'hidden_features' => HiddenFeatures::hidden(),
             ],
         ];
     }

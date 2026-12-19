@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Hide leftover features (decision 2026-12-19):** Admin → System settings → *Features in the menu* has a switch
+  for each part of the old voucher-only system: online shop, POS systems and POS partners, cash-up, the browser till
+  (Redeem), API and NFC cards. Switched off, its menu entry and settings tab disappear for everyone; the feature, its
+  API and its data stay, and switching it on brings it back. Settings `hidden.<feature>`, listed in
+  `GET /auth/me` as `platform.hidden_features`. The owner chose to hide all but NFC cards.
 - **Automatic "we miss you" message:** on a program's *Automatisch* tab the owner writes a message and picks after how
   many days without a visit it goes out (7–365, default 30). Every morning at 11:05 it lands on the Wallet pass of each
   guest who has been away that long, once per absence (again only after a new visit and another absence);
