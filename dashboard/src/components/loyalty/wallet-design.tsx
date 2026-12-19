@@ -53,6 +53,7 @@ export function WalletDesign({ program }: { program: LoyaltyProgram }) {
   const [stampColor, setStampColor] = useState(program.stamp_color ?? program.text_color ?? autoText(program.color))
   const [showName, setShowName] = useState(program.show_name)
   const [logoScale, setLogoScale] = useState(program.logo_scale)
+  const [stripPosition, setStripPosition] = useState(program.strip_position)
   const [info, setInfo] = useState<Info>({
     info_reservation_url: program.info_reservation_url ?? "",
     info_phone: program.info_phone ?? "",
@@ -68,6 +69,7 @@ export function WalletDesign({ program }: { program: LoyaltyProgram }) {
   const logo = useLogoImage(program.logo_url ?? program.restaurant_logo_url)
   const strip = useLogoImage(program.strip_url)
   const stamp = useLogoImage(program.stamp_url)
+  const icon = useLogoImage(program.icon_url)
 
   const text = textAuto ? autoText(color) : textColor
   const stampFill = stampAuto ? text : stampColor
@@ -100,6 +102,7 @@ export function WalletDesign({ program }: { program: LoyaltyProgram }) {
               stamp_color: stampAuto ? null : stampColor.toUpperCase(),
               show_name: showName,
               logo_scale: logoScale,
+              strip_position: stripPosition,
               info_reservation_url: clean(info.info_reservation_url),
               info_phone: clean(info.info_phone),
               info_email: clean(info.info_email),
@@ -186,6 +189,7 @@ export function WalletDesign({ program }: { program: LoyaltyProgram }) {
                 <p className="text-muted-foreground text-xs">{t("wallet.design.logoSizeHint")}</p>
               </div>
             ) : null}
+            <ImageField program={program} kind="icon" label={t("wallet.design.icon")} hint={t("wallet.design.iconHint")} preview={icon.data} />
             <ImageField
               program={program}
               kind="strip"
@@ -193,6 +197,27 @@ export function WalletDesign({ program }: { program: LoyaltyProgram }) {
               hint={t(program.type === "stamps" ? "wallet.design.stripHint" : "wallet.design.stripHintPoints")}
               preview={strip.data}
             />
+            {strip.data && program.strip_url ? (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="wallet-strip-position">{t("wallet.design.stripPosition")}</Label>
+                  <span className="text-muted-foreground text-xs">
+                    {t(stripPosition < 34 ? "wallet.design.stripTop" : stripPosition > 66 ? "wallet.design.stripBottom" : "wallet.design.stripMiddle")}
+                  </span>
+                </div>
+                <input
+                  id="wallet-strip-position"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={stripPosition}
+                  onChange={(e) => setStripPosition(Number(e.target.value))}
+                  className="accent-primary w-full"
+                />
+                <p className="text-muted-foreground text-xs">{t("wallet.design.stripPositionHint")}</p>
+              </div>
+            ) : null}
             {program.type === "stamps" ? (
               <ImageField program={program} kind="stamp" label={t("wallet.design.stamp")} hint={t("wallet.design.stampHint")} preview={stamp.data} />
             ) : null}
@@ -220,6 +245,7 @@ export function WalletDesign({ program }: { program: LoyaltyProgram }) {
                 showName={showName}
                 logo={logo.data}
                 logoScale={logoScale}
+                stripPosition={stripPosition}
                 strip={strip.data}
                 stamp={stamp.data}
               />
@@ -417,7 +443,8 @@ function ImageField({
   const t = useT()
   const mutation = useProgramImage()
   const file = useRef<HTMLInputElement>(null)
-  const has = (kind === "logo" ? program.logo_url : kind === "strip" ? program.strip_url : program.stamp_url) !== null
+  const urls: Record<ProgramImageKind, string | null> = { logo: program.logo_url, strip: program.strip_url, stamp: program.stamp_url, icon: program.icon_url }
+  const has = urls[kind] !== null
 
   const run = async (picked: File | null) => {
     if (picked && picked.size > 4 * 1024 * 1024) {
@@ -481,6 +508,7 @@ function PassFront({
   showName,
   logo,
   logoScale,
+  stripPosition,
   strip,
   stamp,
 }: {
@@ -491,6 +519,7 @@ function PassFront({
   showName: boolean
   logo?: string
   logoScale: number
+  stripPosition: number
   strip?: string
   stamp?: string
 }) {
@@ -527,7 +556,7 @@ function PassFront({
       {stamps || strip ? (
         <div
           className="relative flex aspect-[375/123] w-full items-center justify-center"
-          style={{ background: strip ? `center / cover no-repeat url(${strip})` : background }}
+          style={{ background: strip ? `center ${stripPosition}% / cover no-repeat url(${strip})` : background }}
         >
           {stamps ? (
             <div className="grid w-[76%] justify-items-center gap-y-1" style={{ gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` }}>

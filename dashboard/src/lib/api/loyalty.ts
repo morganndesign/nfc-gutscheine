@@ -38,6 +38,7 @@ export interface ProgramInput {
   stamp_color?: string | null
   show_name?: boolean
   logo_scale?: number
+  strip_position?: number
   info_reservation_url?: string | null
   info_phone?: string | null
   info_email?: string | null
@@ -90,7 +91,7 @@ export function useSaveProgram() {
   })
 }
 
-export type ProgramImageKind = "logo" | "strip" | "stamp"
+export type ProgramImageKind = "logo" | "strip" | "stamp" | "icon"
 
 /** Upload (a PNG or JPEG file) or remove (null) a picture of the program's Wallet pass. */
 export function useProgramImage() {

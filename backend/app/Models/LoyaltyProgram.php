@@ -28,9 +28,11 @@ use Illuminate\Support\Carbon;
  * @property string|null $stamp_color Wallet stamps; null = the text colour
  * @property bool $show_name the restaurant's name next to the logo on the pass too (without a logo it always shows)
  * @property int $logo_scale logo height in Apple Wallet's logo box, percent (40–100)
+ * @property int $strip_position which part of a tall strip picture shows, 0 top … 100 bottom
  * @property string|null $logo_version
  * @property string|null $strip_version
  * @property string|null $stamp_version
+ * @property string|null $icon_version
  * @property string|null $info_reservation_url
  * @property string|null $info_phone
  * @property string|null $info_email
@@ -64,13 +66,14 @@ class LoyaltyProgram extends Model
     /** What guests find on the back of the pass. */
     public const INFO = ['info_reservation_url', 'info_phone', 'info_email', 'info_website', 'info_address', 'info_hours', 'info_privacy_url'];
 
-    protected $guarded = ['id', 'restaurant_id', 'join_code', 'status', 'logo_version', 'strip_version', 'stamp_version'];
+    protected $guarded = ['id', 'restaurant_id', 'join_code', 'status', 'logo_version', 'strip_version', 'stamp_version', 'icon_version'];
 
     protected $attributes = [
         'welcome_bonus' => 0,
         'color' => '#1F2937',
         'show_name' => false,
         'logo_scale' => 80,
+        'strip_position' => 50,
         'join_enabled' => true,
         'ask_phone' => false,
         'ask_birthday' => false,
@@ -89,6 +92,7 @@ class LoyaltyProgram extends Model
             'ask_birthday' => 'boolean',
             'show_name' => 'boolean',
             'logo_scale' => 'integer',
+            'strip_position' => 'integer',
             'location_lat' => 'float',
             'location_lng' => 'float',
         ];
@@ -121,7 +125,7 @@ class LoyaltyProgram extends Model
     {
         // Name, design, rule, status and location are on every pass of the program.
         static::updated(static function (LoyaltyProgram $program): void {
-            if ($program->wasChanged(['name', 'color', 'text_color', 'stamp_color', 'show_name', 'logo_scale', 'logo_version', 'strip_version', 'stamp_version', ...self::INFO, 'stamps_required', 'points_per_unit', 'terms', 'status', 'location_lat', 'location_lng', 'location_text'])) {
+            if ($program->wasChanged(['name', 'color', 'text_color', 'stamp_color', 'show_name', 'logo_scale', 'strip_position', 'logo_version', 'strip_version', 'stamp_version', 'icon_version', ...self::INFO, 'stamps_required', 'points_per_unit', 'terms', 'status', 'location_lat', 'location_lng', 'location_text'])) {
                 WalletUpdates::programChanged((string) $program->getKey());
             }
         });

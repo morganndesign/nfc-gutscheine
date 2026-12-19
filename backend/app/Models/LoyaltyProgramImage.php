@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A picture of a program's Wallet pass (logo, strip or stamp icon): a re-encoded PNG, base64 in the database. Always
+ * A picture of a program's Wallet pass (logo, strip, stamp icon or lock screen icon): a re-encoded PNG, base64 in the database. Always
  * read through its program, which is already scoped to the restaurant.
  *
  * @property string $id
@@ -23,7 +23,7 @@ class LoyaltyProgramImage extends Model
 {
     use HasUuids;
 
-    public const KINDS = ['logo', 'strip', 'stamp'];
+    public const KINDS = ['logo', 'strip', 'stamp', 'icon'];
 
     protected $fillable = ['program_id', 'kind', 'mime', 'width', 'height', 'data'];
 

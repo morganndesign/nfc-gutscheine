@@ -25,6 +25,8 @@ final class LoyaltyProgramImageService
         // Apple's strip is 1125×369 at @3x, Google's hero 1032×336.
         'strip' => [1600, 200],
         'stamp' => [400, 32],
+        // Lock screen and notifications: Apple draws it at most 87 px, Google's program logo at 660 px.
+        'icon' => [660, 64],
     ];
 
     public function __construct(private readonly AuditLogger $audit) {}

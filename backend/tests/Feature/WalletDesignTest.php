@@ -114,14 +114,17 @@ final class WalletDesignTest extends TestCase
             ->assertJsonPath('data.info_website', null)
             ->assertJsonPath('data.logo_url', null);
 
-        $this->patchJson("/api/v1/loyalty/programs/{$id}", ['logo_scale' => 60])->assertOk()->assertJsonPath('data.logo_scale', 60);
+        $this->patchJson("/api/v1/loyalty/programs/{$id}", ['logo_scale' => 60, 'strip_position' => 0])->assertOk()
+            ->assertJsonPath('data.logo_scale', 60)
+            ->assertJsonPath('data.strip_position', 0);
         $this->patchJson("/api/v1/loyalty/programs/{$id}", [
             'logo_scale' => 20,
+            'strip_position' => 101,
             'text_color' => 'red',
             'info_reservation_url' => 'javascript:alert(1)',
             'info_phone' => 'call me',
             'info_email' => 'nope',
-        ])->assertUnprocessable()->assertJsonValidationErrors(['logo_scale', 'text_color', 'info_reservation_url', 'info_phone', 'info_email']);
+        ])->assertUnprocessable()->assertJsonValidationErrors(['logo_scale', 'strip_position', 'text_color', 'info_reservation_url', 'info_phone', 'info_email']);
 
         // "Automatic" again.
         $this->patchJson("/api/v1/loyalty/programs/{$id}", ['text_color' => null, 'info_phone' => ''])->assertOk()
@@ -150,6 +153,10 @@ final class WalletDesignTest extends TestCase
         $this->assertSame($png, $this->get($join)->assertOk()->getContent());
 
         $this->deleteJson("/api/v1/loyalty/programs/{$id}/images/logo")->assertOk()->assertJsonPath('data.logo_url', null);
+        $this->postJson("/api/v1/loyalty/programs/{$id}/images/icon", ['image' => UploadedFile::fake()->image('icon.png', 40, 40)])
+            ->assertUnprocessable()->assertJsonValidationErrors(['image']);
+        $this->postJson("/api/v1/loyalty/programs/{$id}/images/icon", ['image' => UploadedFile::fake()->image('icon.png', 256, 256)])
+            ->assertOk()->assertJsonPath('data.icon_url', fn (?string $url): bool => is_string($url) && str_contains($url, '/images/icon?v='));
         $this->get("/api/v1/loyalty/programs/{$id}/images/logo")->assertNotFound();
     }
 
@@ -179,6 +186,12 @@ final class WalletDesignTest extends TestCase
         $this->assertNotFalse($icon);
         $this->assertSame([87, 87], [imagesx($icon), imagesy($icon)]);
         $this->assertSame(0xFFFFFF, imagecolorat($icon, 1, 1) & 0xFFFFFF);
+
+        // A square icon of its own replaces the logo there and fills the whole icon.
+        $this->postJson("/api/v1/loyalty/programs/{$id}/images/icon", ['image' => UploadedFile::fake()->image('icon.png', 256, 256)])->assertOk();
+        $icon = imagecreatefromstring($this->unzip(app(AppleWalletPassBuilder::class)->build($card->refresh()))['icon@3x.png']);
+        $this->assertNotFalse($icon);
+        $this->assertNotSame(0xFFFFFF, imagecolorat($icon, 1, 1) & 0xFFFFFF);
         $pass = json_decode($files['pass.json'], true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame('rgb(253, 230, 138)', $pass['foregroundColor']);
         // With a logo the name is left out; without one it shows.
