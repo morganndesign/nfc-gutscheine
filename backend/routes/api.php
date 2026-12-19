@@ -133,6 +133,7 @@ Route::prefix('v1')->group(function (): void {
                 Route::get('stats', [DashboardController::class, 'stats']);
                 Route::get('charts', [DashboardController::class, 'charts']);
                 Route::get('activity', [DashboardController::class, 'activity']);
+                Route::get('loyalty', [DashboardController::class, 'loyalty'])->middleware(['module:loyalty', 'can:loyalty.view']);
             });
 
             // Proof that a voucher's medium is here, now: single use, 60 seconds (architecture §10.1).

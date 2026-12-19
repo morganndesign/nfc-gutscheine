@@ -32,6 +32,14 @@ final class DashboardController extends Controller
         ]]);
     }
 
+    /** Loyalty at a glance for the overview: members, visits, rewards, programs, a daily series, latest stamps. */
+    public function loyalty(Request $request): JsonResponse
+    {
+        $days = in_array($request->integer('days', 30), [7, 30, 90], true) ? $request->integer('days', 30) : 30;
+
+        return response()->json(['data' => $this->dashboard->loyalty($this->tenant()->require(), $days)]);
+    }
+
     public function activity(Request $request): JsonResponse
     {
         $limit = max(1, min(50, $request->integer('limit', 10)));

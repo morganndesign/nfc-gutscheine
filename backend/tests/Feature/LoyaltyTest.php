@@ -349,4 +349,52 @@ final class LoyaltyTest extends TestCase
         $this->expectException(\Throwable::class);
         DB::table('loyalty_events')->update(['amount' => 100]);
     }
+
+    public function test_the_overview_shows_loyalty_members_visits_and_rewards(): void
+    {
+        $restaurant = $this->restaurant();
+        $this->actingAsStaff($restaurant, RoleSlug::Owner);
+        $this->getJson('/api/v1/dashboard/loyalty')->assertForbidden()->assertJsonPath('code', 'MODULE_DISABLED');
+
+        $this->enableLoyalty($restaurant);
+        $coffee = $this->createProgram(['stamps_required' => 3])->json('data');
+        $points = $this->postJson('/api/v1/loyalty/programs', ['type' => 'points', 'name' => 'Points', 'points_per_unit' => 2, 'rewards' => [['name' => 'Dessert', 'cost' => 50]]])
+            ->assertCreated()->json('data');
+
+        // Ana is in both programs (one guest), Ben only in the stamp card.
+        ['qr' => $ana] = $this->join($coffee['join_code'], 'ana@example.com');
+        $this->join($points['join_code'], 'ana@example.com');
+        ['qr' => $ben] = $this->join($coffee['join_code'], 'ben@example.com');
+
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/earn', ['code' => $ana, 'count' => 3])->assertOk();
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/earn', ['code' => $ben, 'count' => 1])->assertOk();
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/redeem', ['code' => $ana, 'reward_id' => $coffee['rewards'][0]['id']])->assertOk();
+
+        $data = $this->getJson('/api/v1/dashboard/loyalty?days=7')->assertOk()->json('data');
+        $this->assertSame(2, $data['members']);
+        $this->assertSame(2, $data['new_members_this_month']);
+        $this->assertSame(2, $data['active_guests']);
+        $this->assertSame(0, $data['inactive_guests']);
+        $this->assertSame(2, $data['visits_today']);
+        $this->assertSame(2, $data['visits_this_month']);
+        $this->assertSame(1, $data['rewards_this_month']);
+        $this->assertCount(7, $data['daily']);
+        $this->assertSame(2, collect($data['daily'])->sum('visits'));
+        $this->assertSame(1, collect($data['daily'])->sum('rewards'));
+        $this->assertSame(3, collect($data['daily'])->sum('joined'));
+
+        $rows = collect($data['programs'])->keyBy('id');
+        $this->assertSame(2, $rows[$coffee['id']]['members']);
+        $this->assertSame(2, $rows[$coffee['id']]['visits_this_month']);
+        $this->assertSame(1, $rows[$coffee['id']]['rewards_this_month']);
+        $this->assertSame(1, $rows[$points['id']]['members']);
+        $this->assertSame('redeem', $data['recent'][0]['type']);
+        $this->assertSame('Ana', $data['recent'][0]['guest']);
+
+        // A waiter sees no overview; a manager does.
+        $this->actingAsStaff($restaurant, RoleSlug::Waiter);
+        $this->getJson('/api/v1/dashboard/loyalty')->assertForbidden();
+        $this->actingAsStaff($restaurant, RoleSlug::Manager);
+        $this->getJson('/api/v1/dashboard/loyalty')->assertOk()->assertJsonPath('data.members', 2);
+    }
 }

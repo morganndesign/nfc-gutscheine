@@ -522,6 +522,45 @@ export interface NotificationTemplate {
   placeholders: string[]
 }
 
+/** Loyalty at a glance for the overview (GET /dashboard/loyalty). Members are guests: one guest in two programs counts once. */
+export interface LoyaltyOverview {
+  members: number
+  new_members_this_month: number
+  new_members_previous_month: number
+  active_guests: number
+  inactive_guests: number
+  returning_guests: number
+  visits_today: number
+  visits_this_month: number
+  visits_previous_month: number
+  rewards_today: number
+  rewards_this_month: number
+  rewards_ready: number
+  programs: {
+    id: string
+    name: string
+    type: LoyaltyProgramType
+    color: string
+    members: number
+    visits_this_month: number
+    rewards_this_month: number
+    /** Guests with enough stamps or points for the cheapest reward. */
+    reward_ready: number
+  }[]
+  daily: { date: string; visits: number; rewards: number; joined: number }[]
+  recent: {
+    id: string
+    type: "welcome" | "earn" | "redeem"
+    amount: number
+    reward_name: string | null
+    created_at: string
+    card_id: string
+    program: { name: string; type: LoyaltyProgramType }
+    guest: string | null
+    staff: string | null
+  }[]
+}
+
 export interface DashboardStats {
   currency: string
   vouchers_sold: number

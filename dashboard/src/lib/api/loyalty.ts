@@ -9,6 +9,7 @@ import type {
   LoyaltyMessage,
   LoyaltyMessageAudience,
   LoyaltyMessages,
+  LoyaltyOverview,
   LoyaltyProgram,
   LoyaltyProgramType,
   LoyaltyReward,
@@ -69,6 +70,17 @@ export interface LoyaltyResult {
   card: LoyaltyCard
   /** One card for everything: all the guest's programs and the money, as they are now; null when off. */
   one_card?: OneCardView | null
+}
+
+/** The overview's loyalty figures; refreshes every minute like the voucher figures. */
+export function useLoyaltyOverview(days: 7 | 30 | 90, enabled = true) {
+  return useQuery({
+    queryKey: [...keys.dashboard, "loyalty", days],
+    queryFn: async () => (await api<{ data: LoyaltyOverview }>("/dashboard/loyalty", { query: { days } })).data,
+    placeholderData: keepPreviousData,
+    refetchInterval: 60_000,
+    enabled,
+  })
 }
 
 export function useLoyaltyPrograms(enabled = true) {

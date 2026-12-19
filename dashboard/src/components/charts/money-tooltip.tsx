@@ -17,11 +17,14 @@ export function MoneyTooltip({
   currency,
   labels,
   labelFormatter,
+  format,
 }: {
   active?: boolean
   payload?: Item[]
   label?: string | number
-  currency: string
+  currency?: string
+  /** Formats a value; defaults to money in `currency` (counts, e.g. visits, pass their own). */
+  format?: (value: number) => string
   labels: Record<string, string>
   labelFormatter?: (label: string) => string
 }) {
@@ -36,7 +39,9 @@ export function MoneyTooltip({
               <span className="size-2.5 rounded-[3px]" style={{ background: item.color }} aria-hidden />
               {labels[String(item.dataKey)] ?? item.name}
             </span>
-            <span className="text-foreground tabular font-medium">{formatMoney(Number(item.value ?? 0), currency)}</span>
+            <span className="text-foreground tabular font-medium">
+              {format ? format(Number(item.value ?? 0)) : formatMoney(Number(item.value ?? 0), currency ?? "EUR")}
+            </span>
           </div>
         ))}
       </div>

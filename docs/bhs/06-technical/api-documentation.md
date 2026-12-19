@@ -331,6 +331,7 @@ Kasa čiji je zahtjev ostao bez odgovora pita ovdje umjesto da ponovo pošalje t
 | GET | `/dashboard/stats` | `currency, vouchers_sold, vouchers_sold_this_month, vouchers_active, vouchers_empty, vouchers_blocked, vouchers_expired, outstanding_balance, outstanding_vouchers, today_transactions, today_redeemed, monthly_revenue, previous_month_revenue, monthly_redeemed, expiring_soon` |
 | GET | `/dashboard/charts?days=7\|30\|90` | `daily[] {date, sold, redeemed, transactions}`, `monthly[] {month, revenue, redeemed}` (12 mjeseci), `status_distribution[] {status, count, balance}` |
 | GET | `/dashboard/activity?limit=10` | Posljednja knjiženja (maks. 50) |
+| GET | `/dashboard/loyalty?days=30` | Pregled lojalnosti: članovi, posjete, nagrade, programi, dnevni tok, posljednji pečati (modul Loyalty, `loyalty.view`) |
 
 ### 8.6 Kupci
 
