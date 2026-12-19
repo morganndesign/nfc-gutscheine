@@ -11,7 +11,7 @@ where they differ.
 | Framework | Flutter 3.47 (Dart 3.13) |
 | Platforms | Android 9+ (API 28), iOS 16+, tablets and iPad |
 | Package / bundle id | `eu.tapredeem.waiter` (neutral id, spec 13 Q10) |
-| API | `POST /auth/token` (device-bound token), `GET /app/config`, `GET /auth/me`, `POST /presentments`, `POST /presentments/cards` (+ `/{authentication}`), `POST /vouchers/{id}/redemptions`, `GET /vouchers/{id}/redemptions/{key}`, `POST /vouchers` (sell), `POST /loyalty/scan`, `/loyalty/earn`, `/loyalty/redeem` (loyalty cards), `GET /devices/current`, `POST /auth/logout` — see [docs/API.md](../docs/API.md) |
+| API | `POST /auth/token` (device-bound token), `GET /app/config`, `GET /auth/me`, `POST /presentments`, `POST /presentments/cards` (+ `/{authentication}`), `POST /vouchers/{id}/redemptions`, `GET /vouchers/{id}/redemptions/{key}`, `POST /vouchers` (sell), `POST /loyalty/scan`, `/loyalty/earn`, `/loyalty/redeem` (loyalty cards), `POST /loyalty/one-card/top-up`, `/pay`, `/add-voucher` (one card for everything), `GET /devices/current`, `POST /auth/logout` — see [docs/API.md](../docs/API.md) |
 | Languages | German, English, Bosnian/Croatian/Serbian (from the master string table in spec 12) |
 
 ## How redeeming works
@@ -75,6 +75,12 @@ characters) or type its 8-digit number → program, guest, stamps or points → 
 bill for points → rewards, each after a confirmation. Rewards need the QR; the typed number gives stamps and points
 only (decision 2026-12-17). A loyalty QR scanned in the voucher scanner (S12) opens S27 directly. A booking without an
 answer is retried with the same Idempotency-Key, so it is never booked twice.
+
+**One card for everything** (trial, decision 2026-12-18, the restaurant's switch on the dashboard's Loyalty page):
+the same scan shows the money on the guest's card and every program. *Pay with the card* (after a confirmation,
+needs the QR and `vouchers.redeem`), *Top up* with cash, card terminal, bank transfer or Loyalty (`vouchers.reload`;
+the typed number is enough), *Add a paper voucher* (scan the printed voucher's QR, needs the guest's QR), and +1/+2/+3
+stamps, points or rewards per program. Switched off, S27 looks exactly as before.
 
 ## Selling (S20)
 

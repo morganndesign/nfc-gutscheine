@@ -1716,6 +1716,94 @@ class AppLocalizationsDe extends AppLocalizations {
       'Keine Antwort vom Server. Erneut versuchen – es wird nichts doppelt gebucht.';
 
   @override
+  String get onecardMoney => 'Geld auf der Karte';
+
+  @override
+  String get onecardNoMoney => 'Noch kein Geld auf der Karte.';
+
+  @override
+  String get onecardAmountLabel => 'Betrag';
+
+  @override
+  String get onecardPay => 'Mit der Karte bezahlen';
+
+  @override
+  String onecardPaySubmit(String amount) {
+    return '$amount bezahlen';
+  }
+
+  @override
+  String onecardPayAll(String amount) {
+    return 'Alles: $amount';
+  }
+
+  @override
+  String onecardPayConfirmTitle(String amount) {
+    return '$amount von der Karte bezahlen?';
+  }
+
+  @override
+  String onecardPayConfirmBody(String balance) {
+    return 'Danach bleiben $balance auf der Karte.';
+  }
+
+  @override
+  String get onecardTopUp => 'Aufladen';
+
+  @override
+  String onecardTopUpSubmit(String amount) {
+    return '$amount aufladen';
+  }
+
+  @override
+  String get onecardAddVoucher => 'Papiergutschein hinzufügen';
+
+  @override
+  String get onecardAddVoucherBody =>
+      'Den QR-Code des gedruckten Gutscheins scannen. Das Geld kommt auf die Karte, der Papiergutschein gilt danach nicht mehr.';
+
+  @override
+  String get onecardAddVoucherScanTitle => 'QR-Code des Gutscheins';
+
+  @override
+  String get onecardPrograms => 'Programme';
+
+  @override
+  String onecardDoneProgram(String program, String done) {
+    return '$program: $done';
+  }
+
+  @override
+  String onecardDonePaid(String amount, String balance) {
+    return '$amount bezahlt · noch $balance';
+  }
+
+  @override
+  String onecardDoneToppedUp(String amount, String balance) {
+    return '$amount aufgeladen · jetzt $balance';
+  }
+
+  @override
+  String onecardDoneVoucherAdded(String number, String balance) {
+    return 'Gutschein $number hinzugefügt · jetzt $balance';
+  }
+
+  @override
+  String get onecardErrorQrRequired =>
+      'Bezahlen und Papiergutscheine nur mit dem QR-Code des Gastes: QR-Code scannen.';
+
+  @override
+  String get onecardErrorNotEnoughMoney => 'Nicht genug Geld auf der Karte.';
+
+  @override
+  String get onecardErrorVoucherNotRecognized =>
+      'Dieser Gutschein ist hier nicht bekannt oder schon auf einer Karte.';
+
+  @override
+  String get onecardErrorVoucherState =>
+      'Dieser Gutschein kann nicht auf die Karte (gesperrt, abgelaufen oder leer).';
+
+  @override
   String get sessionExpired => 'Sitzung abgelaufen';
 
   @override

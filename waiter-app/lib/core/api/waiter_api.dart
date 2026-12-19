@@ -210,7 +210,12 @@ class WaiterApi {
   /// Moves the voucher of card [number] to the tapped stock card; answers the new card.
   /// [surrenderPresentmentId]: the old card's `surrender` presentment when it is at hand; without it only an owner
   /// may replace (lost, stolen).
-  Future<CardInfo> replaceCard(String number, String presentmentId, String reason, {String? surrenderPresentmentId}) async => _parse(
+  Future<CardInfo> replaceCard(
+    String number,
+    String presentmentId,
+    String reason, {
+    String? surrenderPresentmentId,
+  }) async => _parse(
     await _client.send(
       'POST',
       '/cards/${Uri.encodeComponent(number)}/replacement',
@@ -224,15 +229,18 @@ class WaiterApi {
   );
 
   /// Hands out the gift card of an online voucher: its QR (`pickup`) and a stock card (`bind`), both just presented.
-  Future<PickedUpCard> pickUpCard(String voucherId, {required String qrPresentmentId, required String cardPresentmentId}) async =>
-      _parse(
-        await _client.send(
-          'POST',
-          '/vouchers/$voucherId/card-pickup',
-          body: <String, Object?>{'qr_presentment_id': qrPresentmentId, 'presentment_id': cardPresentmentId},
-        ),
-        PickedUpCard.fromJson,
-      );
+  Future<PickedUpCard> pickUpCard(
+    String voucherId, {
+    required String qrPresentmentId,
+    required String cardPresentmentId,
+  }) async => _parse(
+    await _client.send(
+      'POST',
+      '/vouchers/$voucherId/card-pickup',
+      body: <String, Object?>{'qr_presentment_id': qrPresentmentId, 'presentment_id': cardPresentmentId},
+    ),
+    PickedUpCard.fromJson,
+  );
 
   /// Station: the batches waiting for personalisation.
   Future<List<StationBatch>> stationBatches() async {
@@ -336,9 +344,9 @@ class WaiterApi {
   }
 
   /// Loyalty: the guest's member card behind a scanned QR or a typed card number.
-  Future<LoyaltyCardInfo> loyaltyScan(String code) async => _parse(
+  Future<LoyaltyFound> loyaltyScan(String code) async => _parse(
     await _client.send('POST', '/loyalty/scan', body: <String, Object?>{'code': code}, timeout: ApiTimeouts.lookup),
-    LoyaltyCardInfo.fromScan,
+    LoyaltyFound.fromJson,
   );
 
   /// Loyalty: [count] stamps (stamp cards) or points for a bill of [spend] minor units (points programs). The same
@@ -347,12 +355,13 @@ class WaiterApi {
     required String code,
     int? count,
     int? spend,
+    String? programId,
     required String idempotencyKey,
   }) async => _parse(
     await _client.send(
       'POST',
       '/loyalty/earn',
-      body: <String, Object?>{'code': code, 'count': ?count, 'spend': ?spend},
+      body: <String, Object?>{'code': code, 'count': ?count, 'spend': ?spend, 'program_id': ?programId},
       headers: <String, String>{'Idempotency-Key': idempotencyKey},
     ),
     LoyaltyBooking.fromJson,
@@ -362,15 +371,58 @@ class WaiterApi {
   Future<LoyaltyBooking> loyaltyRedeem({
     required String code,
     required String rewardId,
+    String? programId,
     required String idempotencyKey,
   }) async => _parse(
     await _client.send(
       'POST',
       '/loyalty/redeem',
-      body: <String, Object?>{'code': code, 'reward_id': rewardId},
+      body: <String, Object?>{'code': code, 'reward_id': rewardId, 'program_id': ?programId},
       headers: <String, String>{'Idempotency-Key': idempotencyKey},
     ),
     LoyaltyBooking.fromJson,
+  );
+
+  /// One card: puts [amount] minor units on the guest's card, paid with [payment] (the typed number is enough).
+  Future<OneCardBooking> oneCardTopUp({
+    required String code,
+    required int amount,
+    required PaymentInput payment,
+    required String idempotencyKey,
+  }) async => _parse(
+    await _client.send(
+      'POST',
+      '/loyalty/one-card/top-up',
+      body: <String, Object?>{'code': code, 'amount': amount, 'payment': payment.toJson()},
+      headers: <String, String>{'Idempotency-Key': idempotencyKey},
+    ),
+    OneCardBooking.fromJson,
+  );
+
+  /// One card: pays [amount] minor units with the money on the card (needs the guest's QR). Refused as a whole when
+  /// the card does not hold enough.
+  Future<OneCardBooking> oneCardPay({
+    required String code,
+    required int amount,
+    required String idempotencyKey,
+  }) async => _parse(
+    await _client.send(
+      'POST',
+      '/loyalty/one-card/pay',
+      body: <String, Object?>{'code': code, 'amount': amount},
+      headers: <String, String>{'Idempotency-Key': idempotencyKey},
+    ),
+    OneCardBooking.fromJson,
+  );
+
+  /// One card: moves the printed gift voucher behind [voucherCode] onto the guest's card (both QRs at the till).
+  Future<OneCardBooking> oneCardAddVoucher({required String code, required String voucherCode}) async => _parse(
+    await _client.send(
+      'POST',
+      '/loyalty/one-card/add-voucher',
+      body: <String, Object?>{'code': code, 'voucher_code': voucherCode},
+    ),
+    OneCardBooking.fromJson,
   );
 
   /// A 2xx body that does not parse is a server fault (never half a voucher).

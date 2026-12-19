@@ -1712,6 +1712,94 @@ class AppLocalizationsSr extends AppLocalizations {
       'Nema odgovora servera. Pokušajte ponovo – ništa se ne knjiži dvaput.';
 
   @override
+  String get onecardMoney => 'Novac na kartici';
+
+  @override
+  String get onecardNoMoney => 'Na kartici još nema novca.';
+
+  @override
+  String get onecardAmountLabel => 'Iznos';
+
+  @override
+  String get onecardPay => 'Plati karticom';
+
+  @override
+  String onecardPaySubmit(String amount) {
+    return 'Plati $amount';
+  }
+
+  @override
+  String onecardPayAll(String amount) {
+    return 'Sve: $amount';
+  }
+
+  @override
+  String onecardPayConfirmTitle(String amount) {
+    return 'Platiti $amount sa kartice?';
+  }
+
+  @override
+  String onecardPayConfirmBody(String balance) {
+    return 'Na kartici ostaje $balance.';
+  }
+
+  @override
+  String get onecardTopUp => 'Dopuni';
+
+  @override
+  String onecardTopUpSubmit(String amount) {
+    return 'Dopuni $amount';
+  }
+
+  @override
+  String get onecardAddVoucher => 'Dodaj papirni vaučer';
+
+  @override
+  String get onecardAddVoucherBody =>
+      'Skenirajte QR kod papirnog vaučera. Novac prelazi na karticu, a papirni vaučer više ne važi.';
+
+  @override
+  String get onecardAddVoucherScanTitle => 'QR kod vaučera';
+
+  @override
+  String get onecardPrograms => 'Programi';
+
+  @override
+  String onecardDoneProgram(String program, String done) {
+    return '$program: $done';
+  }
+
+  @override
+  String onecardDonePaid(String amount, String balance) {
+    return 'Plaćeno $amount · ostaje $balance';
+  }
+
+  @override
+  String onecardDoneToppedUp(String amount, String balance) {
+    return 'Dopunjeno $amount · sada $balance';
+  }
+
+  @override
+  String onecardDoneVoucherAdded(String number, String balance) {
+    return 'Vaučer $number dodan · sada $balance';
+  }
+
+  @override
+  String get onecardErrorQrRequired =>
+      'Plaćanje i papirni vaučer samo uz QR kod gosta: skenirajte ga.';
+
+  @override
+  String get onecardErrorNotEnoughMoney => 'Na kartici nema dovoljno novca.';
+
+  @override
+  String get onecardErrorVoucherNotRecognized =>
+      'Ovaj vaučer ovdje nije poznat ili je već na kartici.';
+
+  @override
+  String get onecardErrorVoucherState =>
+      'Ovaj vaučer ne može na karticu (blokiran, istekao ili potrošen).';
+
+  @override
   String get sessionExpired => 'Sesija je istekla';
 
   @override

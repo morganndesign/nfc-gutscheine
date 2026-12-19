@@ -2881,6 +2881,138 @@ abstract class AppLocalizations {
   /// **'No answer from the server. Try again – nothing is booked twice.'**
   String get loyaltyErrorNoAnswer;
 
+  /// Spec key: onecard.money (12 §5.16) · Max: 32 · Notes: One card · S27 heading above the balance (one card for everything on, decision 2026-12-18)
+  ///
+  /// In en, this message translates to:
+  /// **'Money on the card'**
+  String get onecardMoney;
+
+  /// Spec key: onecard.noMoney (12 §5.16) · Max: 48 · Notes: One card · balance 0
+  ///
+  /// In en, this message translates to:
+  /// **'No money on the card yet.'**
+  String get onecardNoMoney;
+
+  /// Spec key: onecard.amount.label (12 §5.16) · Max: 24 · Notes: One card · text field, pay and top up
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get onecardAmountLabel;
+
+  /// Spec key: onecard.pay (12 §5.16) · Max: 32 · Notes: One card · section title
+  ///
+  /// In en, this message translates to:
+  /// **'Pay with the card'**
+  String get onecardPay;
+
+  /// Spec key: onecard.pay.submit (12 §5.16) · Max: 32 · Notes: One card · PrimaryButton; {amount} = money
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount}'**
+  String onecardPaySubmit(String amount);
+
+  /// Spec key: onecard.pay.all (12 §5.16) · Max: 32 · Notes: One card · TertiaryButton, puts the whole balance in the field
+  ///
+  /// In en, this message translates to:
+  /// **'All: {amount}'**
+  String onecardPayAll(String amount);
+
+  /// Spec key: onecard.pay.confirmTitle (12 §5.16) · Max: 48 · Notes: One card · dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount} from the card?'**
+  String onecardPayConfirmTitle(String amount);
+
+  /// Spec key: onecard.pay.confirmBody (12 §5.16) · Max: 80 · Notes: One card · dialog body
+  ///
+  /// In en, this message translates to:
+  /// **'{balance} stays on the card afterwards.'**
+  String onecardPayConfirmBody(String balance);
+
+  /// Spec key: onecard.topUp (12 §5.16) · Max: 24 · Notes: One card · section title
+  ///
+  /// In en, this message translates to:
+  /// **'Top up'**
+  String get onecardTopUp;
+
+  /// Spec key: onecard.topUp.submit (12 §5.16) · Max: 32 · Notes: One card · SecondaryButton
+  ///
+  /// In en, this message translates to:
+  /// **'Top up {amount}'**
+  String onecardTopUpSubmit(String amount);
+
+  /// Spec key: onecard.addVoucher (12 §5.16) · Max: 32 · Notes: One card · section title and SecondaryButton
+  ///
+  /// In en, this message translates to:
+  /// **'Add a paper voucher'**
+  String get onecardAddVoucher;
+
+  /// Spec key: onecard.addVoucher.body (12 §5.16) · Max: 140 · Notes: One card · section text
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the printed voucher\'s QR code. The money goes onto the card and the paper voucher stops working.'**
+  String get onecardAddVoucherBody;
+
+  /// Spec key: onecard.addVoucher.scanTitle (12 §5.16) · Max: 28 · Notes: One card · camera TopBar
+  ///
+  /// In en, this message translates to:
+  /// **'Voucher QR code'**
+  String get onecardAddVoucherScanTitle;
+
+  /// Spec key: onecard.programs (12 §5.16) · Max: 24 · Notes: One card · section title above the guest's programs
+  ///
+  /// In en, this message translates to:
+  /// **'Programs'**
+  String get onecardPrograms;
+
+  /// Spec key: onecard.done.program (12 §5.16) · Max: 80 · Notes: One card · success banner of a stamp or reward; {done} = loyalty.done.earned or loyalty.done.redeemed
+  ///
+  /// In en, this message translates to:
+  /// **'{program}: {done}'**
+  String onecardDoneProgram(String program, String done);
+
+  /// Spec key: onecard.done.paid (12 §5.16) · Max: 64 · Notes: One card · success banner
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {amount} · {balance} left'**
+  String onecardDonePaid(String amount, String balance);
+
+  /// Spec key: onecard.done.toppedUp (12 §5.16) · Max: 64 · Notes: One card · success banner
+  ///
+  /// In en, this message translates to:
+  /// **'Topped up {amount} · now {balance}'**
+  String onecardDoneToppedUp(String amount, String balance);
+
+  /// Spec key: onecard.done.voucherAdded (12 §5.16) · Max: 64 · Notes: One card · success banner
+  ///
+  /// In en, this message translates to:
+  /// **'Voucher {number} added · now {balance}'**
+  String onecardDoneVoucherAdded(String number, String balance);
+
+  /// Spec key: onecard.error.qrRequired (12 §5.16) · Max: 100 · Notes: One card · typed number; LOYALTY_QR_REQUIRED (a top-up works with the typed number too)
+  ///
+  /// In en, this message translates to:
+  /// **'Paying and paper vouchers need the guest\'s QR code: scan it.'**
+  String get onecardErrorQrRequired;
+
+  /// Spec key: onecard.error.notEnoughMoney (12 §5.16) · Max: 60 · Notes: One card · INSUFFICIENT_BALANCE
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough money on the card.'**
+  String get onecardErrorNotEnoughMoney;
+
+  /// Spec key: onecard.error.voucherNotRecognized (12 §5.16) · Max: 80 · Notes: One card · MEDIUM_NOT_RECOGNIZED
+  ///
+  /// In en, this message translates to:
+  /// **'This voucher is not known here or is already on a card.'**
+  String get onecardErrorVoucherNotRecognized;
+
+  /// Spec key: onecard.error.voucherState (12 §5.16) · Max: 80 · Notes: One card · INVALID_VOUCHER_STATE
+  ///
+  /// In en, this message translates to:
+  /// **'This voucher cannot go on the card (blocked, expired or used up).'**
+  String get onecardErrorVoucherState;
+
   /// Spec key: session.expired (12 §5.17) · Max: 28 · Notes: B · A01
   ///
   /// In en, this message translates to:

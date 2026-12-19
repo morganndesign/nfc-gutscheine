@@ -1705,6 +1705,94 @@ class AppLocalizationsEn extends AppLocalizations {
       'No answer from the server. Try again – nothing is booked twice.';
 
   @override
+  String get onecardMoney => 'Money on the card';
+
+  @override
+  String get onecardNoMoney => 'No money on the card yet.';
+
+  @override
+  String get onecardAmountLabel => 'Amount';
+
+  @override
+  String get onecardPay => 'Pay with the card';
+
+  @override
+  String onecardPaySubmit(String amount) {
+    return 'Pay $amount';
+  }
+
+  @override
+  String onecardPayAll(String amount) {
+    return 'All: $amount';
+  }
+
+  @override
+  String onecardPayConfirmTitle(String amount) {
+    return 'Pay $amount from the card?';
+  }
+
+  @override
+  String onecardPayConfirmBody(String balance) {
+    return '$balance stays on the card afterwards.';
+  }
+
+  @override
+  String get onecardTopUp => 'Top up';
+
+  @override
+  String onecardTopUpSubmit(String amount) {
+    return 'Top up $amount';
+  }
+
+  @override
+  String get onecardAddVoucher => 'Add a paper voucher';
+
+  @override
+  String get onecardAddVoucherBody =>
+      'Scan the printed voucher\'s QR code. The money goes onto the card and the paper voucher stops working.';
+
+  @override
+  String get onecardAddVoucherScanTitle => 'Voucher QR code';
+
+  @override
+  String get onecardPrograms => 'Programs';
+
+  @override
+  String onecardDoneProgram(String program, String done) {
+    return '$program: $done';
+  }
+
+  @override
+  String onecardDonePaid(String amount, String balance) {
+    return 'Paid $amount · $balance left';
+  }
+
+  @override
+  String onecardDoneToppedUp(String amount, String balance) {
+    return 'Topped up $amount · now $balance';
+  }
+
+  @override
+  String onecardDoneVoucherAdded(String number, String balance) {
+    return 'Voucher $number added · now $balance';
+  }
+
+  @override
+  String get onecardErrorQrRequired =>
+      'Paying and paper vouchers need the guest\'s QR code: scan it.';
+
+  @override
+  String get onecardErrorNotEnoughMoney => 'Not enough money on the card.';
+
+  @override
+  String get onecardErrorVoucherNotRecognized =>
+      'This voucher is not known here or is already on a card.';
+
+  @override
+  String get onecardErrorVoucherState =>
+      'This voucher cannot go on the card (blocked, expired or used up).';
+
+  @override
   String get sessionExpired => 'Session expired';
 
   @override

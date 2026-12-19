@@ -41,8 +41,8 @@ void main() {
     }
   });
 
-  test('key count: 518 table keys (12 §5.22) = 515 ARB + 3 OS strings', () {
-    expect(messageKeys(template).length, 515);
+  test('key count: 540 table keys (12 §5.22) = 537 ARB + 3 OS strings', () {
+    expect(messageKeys(template).length, 537);
     final Set<String> plistKeys = <String>{};
     final String strings = File(
       'ios/Runner/en.lproj/InfoPlist.strings',
@@ -166,12 +166,15 @@ void main() {
         'envBadgeStaging',
         // A pure placeholder pattern: "{batch} · {cards}".
         'readyDeliveryBody',
+        // A pure placeholder pattern: "{program}: {done}".
+        'onecardDoneProgram',
         // "Loyalty" is the product word in every language (2026-10-05).
         'salePaymentComplimentary',
       },
       'bs': <String>{
         'appName',
         'readyDeliveryBody',
+        'onecardDoneProgram',
         'salePaymentComplimentary',
         'signInEmailLabel',
         'balanceCardMasked',
