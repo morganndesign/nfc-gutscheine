@@ -80,4 +80,43 @@ final class WaiterAppLoyaltyTest extends TestCase
         $app()->postJson('/api/v1/loyalty/scan', ['code' => $qr])->assertForbidden()->assertJsonPath('code', 'MODULE_DISABLED');
         $this->assertNotContains('loyalty', $app()->getJson('/api/v1/auth/me')->assertOk()->json('data.modules'));
     }
+
+    public function test_one_card_the_app_pays_and_stamps_every_program_and_tops_up_only_when_the_role_may(): void
+    {
+        $restaurant = $this->restaurant();
+        $this->enableLoyalty($restaurant);
+        $this->actingAsStaff($restaurant, RoleSlug::Owner);
+        $coffee = $this->postJson('/api/v1/loyalty/programs', ['type' => 'stamps', 'name' => 'Coffee', 'stamps_required' => 10])->assertCreated()->json('data');
+        $beer = $this->postJson('/api/v1/loyalty/programs', ['type' => 'stamps', 'name' => 'Beer', 'stamps_required' => 8])->assertCreated()->json('data');
+        $this->putJson('/api/v1/loyalty/one-card', ['enabled' => true])->assertOk();
+        ['qr' => $qr] = $this->join($coffee['join_code']);
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/one-card/top-up', ['code' => $qr, 'amount' => 3000, 'payment' => ['method' => 'cash']])
+            ->assertCreated();
+
+        $device = 'c1a2c3d4-e5f6-4711-8899-aabbccddeeff';
+        $this->staff($restaurant, RoleSlug::Waiter, ['email' => 'anna@example.com']);
+        $token = (string) $this->appSignIn([
+            'email' => 'anna@example.com',
+            'password' => 'Password123!',
+            'device_id' => $device,
+            'device_name' => 'Pixel 7',
+            'platform' => 'android',
+        ])->assertCreated()->json('data.token');
+        $this->app['auth']->forgetGuards();
+        $app = fn (): self => $this->withHeaders(['Authorization' => 'Bearer '.$token, 'X-Device-Id' => $device]);
+
+        $app()->postJson('/api/v1/loyalty/scan', ['code' => $qr])->assertOk()
+            ->assertJsonCount(2, 'one_card.cards')->assertJsonPath('one_card.money.balance', 3000);
+        $app()->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/earn', ['code' => $qr, 'count' => 1, 'program_id' => $beer['id']])
+            ->assertOk()->assertJsonPath('card.program.id', $beer['id']);
+        $app()->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/one-card/pay', ['code' => $qr, 'amount' => 1200])
+            ->assertCreated()->assertJsonPath('one_card.money.balance', 1800);
+        // A waiter does not top up (vouchers.reload is the manager's and owner's).
+        $app()->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/one-card/top-up', ['code' => $qr, 'amount' => 500, 'payment' => ['method' => 'cash']])
+            ->assertForbidden();
+        $app()->postJson('/api/v1/loyalty/one-card/add-voucher', ['code' => $qr, 'voucher_code' => 'GCPV1.unknown'])
+            ->assertStatus(422)->assertJsonPath('code', 'MEDIUM_NOT_RECOGNIZED');
+        // The owner's switch stays in the dashboard.
+        $app()->putJson('/api/v1/loyalty/one-card', ['enabled' => false])->assertForbidden();
+    }
 }

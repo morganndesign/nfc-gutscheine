@@ -87,6 +87,7 @@ Send the token as `Authorization: Bearer …` together with the same `X-Device-I
   | POST | `/vouchers` (sale; needs `vouchers.sell`) |
   | POST | `/presentments/cards`, `/presentments/cards/{authentication}` |
   | POST | `/loyalty/scan`, `/loyalty/earn`, `/loyalty/redeem` (loyalty cards at the till; needs `loyalty.stamp`) |
+  | POST | `/loyalty/one-card/top-up` (needs `vouchers.reload`), `/loyalty/one-card/pay`, `/loyalty/one-card/add-voucher` (one card for everything; need `vouchers.redeem`) |
   | GET | `/admin/station/batches` (station) |
   | POST | `/admin/card-batches/{batch}/personalizations`, `/admin/personalizations/{id}` (station) |
 

@@ -66,6 +66,10 @@ final class EnforceDeviceToken
         ['POST', 'api/v1/loyalty/scan'],
         ['POST', 'api/v1/loyalty/earn'],
         ['POST', 'api/v1/loyalty/redeem'],
+        // One card for everything (decision 2026-12-18): money on the guest's card at the till; the role decides.
+        ['POST', 'api/v1/loyalty/one-card/top-up'],
+        ['POST', 'api/v1/loyalty/one-card/pay'],
+        ['POST', 'api/v1/loyalty/one-card/add-voucher'],
         // Platform staff: the personalisation station.
         ['GET', 'api/v1/admin/station/batches'],
         ['POST', 'api/v1/admin/card-batches/*/personalizations'],

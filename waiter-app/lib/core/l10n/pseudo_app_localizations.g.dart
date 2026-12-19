@@ -1632,6 +1632,102 @@ class PseudoAppLocalizations extends AppLocalizations {
   String get loyaltyErrorNoAnswer => pseudoLocalize(base.loyaltyErrorNoAnswer);
 
   @override
+  String get onecardMoney => pseudoLocalize(base.onecardMoney);
+
+  @override
+  String get onecardNoMoney => pseudoLocalize(base.onecardNoMoney);
+
+  @override
+  String get onecardAmountLabel => pseudoLocalize(base.onecardAmountLabel);
+
+  @override
+  String get onecardPay => pseudoLocalize(base.onecardPay);
+
+  @override
+  String onecardPaySubmit(String amount) =>
+      pseudoLocalize(base.onecardPaySubmit(pseudoMarker(0)), <String>[amount]);
+
+  @override
+  String onecardPayAll(String amount) =>
+      pseudoLocalize(base.onecardPayAll(pseudoMarker(0)), <String>[amount]);
+
+  @override
+  String onecardPayConfirmTitle(String amount) => pseudoLocalize(
+    base.onecardPayConfirmTitle(pseudoMarker(0)),
+    <String>[amount],
+  );
+
+  @override
+  String onecardPayConfirmBody(String balance) => pseudoLocalize(
+    base.onecardPayConfirmBody(pseudoMarker(0)),
+    <String>[balance],
+  );
+
+  @override
+  String get onecardTopUp => pseudoLocalize(base.onecardTopUp);
+
+  @override
+  String onecardTopUpSubmit(String amount) => pseudoLocalize(
+    base.onecardTopUpSubmit(pseudoMarker(0)),
+    <String>[amount],
+  );
+
+  @override
+  String get onecardAddVoucher => pseudoLocalize(base.onecardAddVoucher);
+
+  @override
+  String get onecardAddVoucherBody =>
+      pseudoLocalize(base.onecardAddVoucherBody);
+
+  @override
+  String get onecardAddVoucherScanTitle =>
+      pseudoLocalize(base.onecardAddVoucherScanTitle);
+
+  @override
+  String get onecardPrograms => pseudoLocalize(base.onecardPrograms);
+
+  @override
+  String onecardDoneProgram(String program, String done) => pseudoLocalize(
+    base.onecardDoneProgram(pseudoMarker(0), pseudoMarker(1)),
+    <String>[program, done],
+  );
+
+  @override
+  String onecardDonePaid(String amount, String balance) => pseudoLocalize(
+    base.onecardDonePaid(pseudoMarker(0), pseudoMarker(1)),
+    <String>[amount, balance],
+  );
+
+  @override
+  String onecardDoneToppedUp(String amount, String balance) => pseudoLocalize(
+    base.onecardDoneToppedUp(pseudoMarker(0), pseudoMarker(1)),
+    <String>[amount, balance],
+  );
+
+  @override
+  String onecardDoneVoucherAdded(String number, String balance) =>
+      pseudoLocalize(
+        base.onecardDoneVoucherAdded(pseudoMarker(0), pseudoMarker(1)),
+        <String>[number, balance],
+      );
+
+  @override
+  String get onecardErrorQrRequired =>
+      pseudoLocalize(base.onecardErrorQrRequired);
+
+  @override
+  String get onecardErrorNotEnoughMoney =>
+      pseudoLocalize(base.onecardErrorNotEnoughMoney);
+
+  @override
+  String get onecardErrorVoucherNotRecognized =>
+      pseudoLocalize(base.onecardErrorVoucherNotRecognized);
+
+  @override
+  String get onecardErrorVoucherState =>
+      pseudoLocalize(base.onecardErrorVoucherState);
+
+  @override
   String get sessionExpired => pseudoLocalize(base.sessionExpired);
 
   @override

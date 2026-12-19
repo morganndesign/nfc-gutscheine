@@ -20,6 +20,7 @@ enum LoyaltyProgramType { stamps, points }
 class LoyaltyCardInfo {
   const LoyaltyCardInfo({
     required this.id,
+    this.programId,
     required this.number,
     required this.blocked,
     required this.balance,
@@ -39,6 +40,7 @@ class LoyaltyCardInfo {
     final Object? rewards = json['available_rewards'];
     return LoyaltyCardInfo(
       id: _string(json, 'id'),
+      programId: program['id'] as String?,
       number: _string(json, 'number'),
       blocked: json['status'] == 'blocked',
       balance: _int(json, 'balance'),
@@ -50,15 +52,18 @@ class LoyaltyCardInfo {
       pointsPerUnit: _intOrNull(program, 'points_per_unit'),
       guestName: customer is Map ? customer['full_name'] as String? : null,
       rewards: rewards is List
-          ? rewards.whereType<Map<Object?, Object?>>().map((Map<Object?, Object?> r) => LoyaltyReward.fromJson(r.cast<String, Object?>())).toList()
+          ? rewards
+                .whereType<Map<Object?, Object?>>()
+                .map((Map<Object?, Object?> r) => LoyaltyReward.fromJson(r.cast<String, Object?>()))
+                .toList()
           : const <LoyaltyReward>[],
     );
   }
 
-  /// `data` of `POST /loyalty/scan`.
-  static LoyaltyCardInfo fromScan(Map<String, Object?> json) => LoyaltyCardInfo.fromJson(_map(json['data'], 'data'));
-
   final String id;
+
+  /// The program the card belongs to (one card for everything books a program through it).
+  final String? programId;
 
   /// 8 digits, printed on the guest's card.
   final String number;
@@ -115,7 +120,7 @@ class LoyaltyReward {
 /// The answer of `POST /loyalty/earn` and `POST /loyalty/redeem`: what was booked and the card afterwards.
 @immutable
 class LoyaltyBooking {
-  const LoyaltyBooking({required this.amount, required this.rewardName, required this.card});
+  const LoyaltyBooking({required this.amount, required this.rewardName, required this.card, this.oneCard});
 
   factory LoyaltyBooking.fromJson(Map<String, Object?> json) {
     final Map<String, Object?> data = _map(json['data'], 'data');
@@ -123,13 +128,99 @@ class LoyaltyBooking {
       amount: _int(data, 'amount'),
       rewardName: data['reward_name'] as String?,
       card: LoyaltyCardInfo.fromJson(_map(json['card'], 'card')),
+      oneCard: OneCardView.fromAnswer(json),
     );
   }
 
   /// Stamps or points added (positive) or taken by a reward (negative).
   final int amount;
   final String? rewardName;
+
+  /// The card that was booked (with one card on, maybe another program than the scanned one).
   final LoyaltyCardInfo card;
+
+  /// One card for everything: the guest's programs and money afterwards; null when the restaurant has it off.
+  final OneCardView? oneCard;
+}
+
+/// The answer of `POST /loyalty/scan`: the scanned card, and with one card on, everything else on it.
+@immutable
+class LoyaltyFound {
+  const LoyaltyFound({required this.card, this.oneCard});
+
+  factory LoyaltyFound.fromJson(Map<String, Object?> json) =>
+      LoyaltyFound(card: LoyaltyCardInfo.fromJson(_map(json['data'], 'data')), oneCard: OneCardView.fromAnswer(json));
+
+  final LoyaltyCardInfo card;
+  final OneCardView? oneCard;
+}
+
+/// One card for everything (decision 2026-12-18, the restaurant's switch): every program of the guest on one card,
+/// and the money on it (`one_card` of every loyalty answer for staff).
+@immutable
+class OneCardView {
+  const OneCardView({required this.cards, required this.money});
+
+  /// `one_card` of [json], or null when the restaurant has one card off.
+  static OneCardView? fromAnswer(Map<String, Object?> json) {
+    final Object? value = json['one_card'];
+    if (value is! Map) return null;
+    final Map<String, Object?> v = value.cast<String, Object?>();
+    final Object? cards = v['cards'];
+    final Object? money = v['money'];
+    return OneCardView(
+      cards: cards is List
+          ? cards
+                .whereType<Map<Object?, Object?>>()
+                .map((Map<Object?, Object?> c) => LoyaltyCardInfo.fromJson(c.cast<String, Object?>()))
+                .toList()
+          : const <LoyaltyCardInfo>[],
+      money: money is Map ? OneCardMoney.fromJson(money.cast<String, Object?>()) : null,
+    );
+  }
+
+  /// The guest's open programs, one card each.
+  final List<LoyaltyCardInfo> cards;
+
+  /// Null when the restaurant has vouchers off (stamps only).
+  final OneCardMoney? money;
+
+  /// The guest's name, from any of the cards.
+  String? get guestName {
+    for (final LoyaltyCardInfo c in cards) {
+      if (c.guestName != null && c.guestName!.trim().isNotEmpty) return c.guestName;
+    }
+    return null;
+  }
+}
+
+/// The money on a guest's card: the vouchers it carries, added up.
+@immutable
+class OneCardMoney {
+  const OneCardMoney({required this.balance, required this.currency});
+
+  factory OneCardMoney.fromJson(Map<String, Object?> json) =>
+      OneCardMoney(balance: _int(json, 'balance'), currency: (json['currency'] as String?) ?? 'EUR');
+
+  /// Minor units (cents).
+  final int balance;
+  final String currency;
+}
+
+/// What a money booking on one card did (`POST /loyalty/one-card/top-up|pay|add-voucher`), and the card afterwards.
+@immutable
+class OneCardBooking {
+  const OneCardBooking({required this.data, required this.oneCard});
+
+  factory OneCardBooking.fromJson(Map<String, Object?> json) =>
+      OneCardBooking(data: _map(json['data'], 'data'), oneCard: OneCardView.fromAnswer(json));
+
+  /// `amount` (top-up), `paid` (pay) or `voucher_number` and `balance` (paper voucher).
+  final Map<String, Object?> data;
+  final OneCardView? oneCard;
+
+  int get amount => _intOrNull(data, 'amount') ?? _intOrNull(data, 'paid') ?? _intOrNull(data, 'balance') ?? 0;
+  String? get voucherNumber => data['voucher_number']?.toString();
 }
 
 Map<String, Object?> _map(Object? value, String key) {
@@ -143,7 +234,8 @@ String _string(Map<String, Object?> json, String key) {
   throw FormatException('Expected a string for "$key".');
 }
 
-int _int(Map<String, Object?> json, String key) => _intOrNull(json, key) ?? (throw FormatException('Expected a number for "$key".'));
+int _int(Map<String, Object?> json, String key) =>
+    _intOrNull(json, key) ?? (throw FormatException('Expected a number for "$key".'));
 
 int? _intOrNull(Map<String, Object?> json, String key) {
   final Object? value = json[key];

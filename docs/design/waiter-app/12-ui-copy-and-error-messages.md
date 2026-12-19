@@ -959,6 +959,28 @@ Card desk (managers and owners): confirming a delivery, looking up, suspending a
 | `loyalty.error.throttled` | Zu viele unbekannte Codes. Ein paar Minuten warten. | Too many unknown codes. Wait a few minutes. | Previše nepoznatih kodova. Sačekajte nekoliko minuta. | 80 | Loyalty · PRESENTMENT_THROTTLED |
 | `loyalty.error.off` | Treuekarten sind für dieses Restaurant oder diese Anmeldung ausgeschaltet. | Loyalty cards are switched off for this restaurant or this sign-in. | Kartice vjernosti su isključene za ovaj restoran ili ovu prijavu. | 100 | Loyalty · MODULE_DISABLED, 403 |
 | `loyalty.error.noAnswer` | Keine Antwort vom Server. Erneut versuchen – es wird nichts doppelt gebucht. | No answer from the server. Try again – nothing is booked twice. | Nema odgovora servera. Pokušajte ponovo – ništa se ne knjiži dvaput. | 100 | Loyalty · offline, timeout, server error (the retry reuses the Idempotency-Key) |
+| `onecard.money` | Geld auf der Karte | Money on the card | Novac na kartici | 32 | One card · S27 heading above the balance (one card for everything on, decision 2026-12-18) |
+| `onecard.noMoney` | Noch kein Geld auf der Karte. | No money on the card yet. | Na kartici još nema novca. | 48 | One card · balance 0 |
+| `onecard.amount.label` | Betrag | Amount | Iznos | 24 | One card · text field, pay and top up |
+| `onecard.pay` | Mit der Karte bezahlen | Pay with the card | Plati karticom | 32 | One card · section title |
+| `onecard.pay.submit` | {amount} bezahlen | Pay {amount} | Plati {amount} | 32 | One card · PrimaryButton; `{amount}` = money |
+| `onecard.pay.all` | Alles: {amount} | All: {amount} | Sve: {amount} | 32 | One card · TertiaryButton, puts the whole balance in the field |
+| `onecard.pay.confirmTitle` | {amount} von der Karte bezahlen? | Pay {amount} from the card? | Platiti {amount} sa kartice? | 48 | One card · dialog title |
+| `onecard.pay.confirmBody` | Danach bleiben {balance} auf der Karte. | {balance} stays on the card afterwards. | Na kartici ostaje {balance}. | 80 | One card · dialog body |
+| `onecard.topUp` | Aufladen | Top up | Dopuni | 24 | One card · section title |
+| `onecard.topUp.submit` | {amount} aufladen | Top up {amount} | Dopuni {amount} | 32 | One card · SecondaryButton |
+| `onecard.addVoucher` | Papiergutschein hinzufügen | Add a paper voucher | Dodaj papirni vaučer | 32 | One card · section title and SecondaryButton |
+| `onecard.addVoucher.body` | Den QR-Code des gedruckten Gutscheins scannen. Das Geld kommt auf die Karte, der Papiergutschein gilt danach nicht mehr. | Scan the printed voucher's QR code. The money goes onto the card and the paper voucher stops working. | Skenirajte QR kod papirnog vaučera. Novac prelazi na karticu, a papirni vaučer više ne važi. | 140 | One card · section text |
+| `onecard.addVoucher.scanTitle` | QR-Code des Gutscheins | Voucher QR code | QR kod vaučera | 28 | One card · camera TopBar |
+| `onecard.programs` | Programme | Programs | Programi | 24 | One card · section title above the guest's programs |
+| `onecard.done.program` | {program}: {done} | {program}: {done} | {program}: {done} | 80 | One card · success banner of a stamp or reward; `{done}` = `loyalty.done.earned` or `loyalty.done.redeemed` |
+| `onecard.done.paid` | {amount} bezahlt · noch {balance} | Paid {amount} · {balance} left | Plaćeno {amount} · ostaje {balance} | 64 | One card · success banner |
+| `onecard.done.toppedUp` | {amount} aufgeladen · jetzt {balance} | Topped up {amount} · now {balance} | Dopunjeno {amount} · sada {balance} | 64 | One card · success banner |
+| `onecard.done.voucherAdded` | Gutschein {number} hinzugefügt · jetzt {balance} | Voucher {number} added · now {balance} | Vaučer {number} dodan · sada {balance} | 64 | One card · success banner |
+| `onecard.error.qrRequired` | Bezahlen und Papiergutscheine nur mit dem QR-Code des Gastes: QR-Code scannen. | Paying and paper vouchers need the guest's QR code: scan it. | Plaćanje i papirni vaučer samo uz QR kod gosta: skenirajte ga. | 100 | One card · typed number; LOYALTY_QR_REQUIRED (a top-up works with the typed number too) |
+| `onecard.error.notEnoughMoney` | Nicht genug Geld auf der Karte. | Not enough money on the card. | Na kartici nema dovoljno novca. | 60 | One card · INSUFFICIENT_BALANCE |
+| `onecard.error.voucherNotRecognized` | Dieser Gutschein ist hier nicht bekannt oder schon auf einer Karte. | This voucher is not known here or is already on a card. | Ovaj vaučer ovdje nije poznat ili je već na kartici. | 80 | One card · MEDIUM_NOT_RECOGNIZED |
+| `onecard.error.voucherState` | Dieser Gutschein kann nicht auf die Karte (gesperrt, abgelaufen oder leer). | This voucher cannot go on the card (blocked, expired or used up). | Ovaj vaučer ne može na karticu (blokiran, istekao ili potrošen). | 80 | One card · INVALID_VOUCHER_STATE |
 
 ### 5.17 S15 Session and account states
 
@@ -1052,7 +1074,7 @@ Delivered through the platforms' own localisation files (iOS `InfoPlist.strings`
 
 ### 5.22 Key count and alias register
 
-The table holds **518 keys** (§5.1–5.21) — the single list to implement. Aliases below exist in screen documents and resolve to the master key; they are not separate strings.
+The table holds **540 keys** (§5.1–5.21) — the single list to implement. Aliases below exist in screen documents and resolve to the master key; they are not separate strings.
 
 | Alias (document) | Master key |
 |---|---|
