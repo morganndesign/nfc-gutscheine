@@ -7,6 +7,9 @@
   (Redeem), API and NFC cards. Switched off, its menu entry and settings tab disappear for everyone; the feature, its
   API and its data stay, and switching it on brings it back. Settings `hidden.<feature>`, listed in
   `GET /auth/me` as `platform.hidden_features`. The owner chose to hide all six.
+- **Fix: hidden features showed anyway.** The switches were inserted by a migration that left the settings cache
+  (kept forever in Redis) stale, so the server answered as if they did not exist. A follow-up migration drops the
+  cache; migrations that write `system_settings` now forget it themselves.
 - **Automatic "we miss you" message:** on a program's *Automatisch* tab the owner writes a message and picks after how
   many days without a visit it goes out (7–365, default 30). Every morning at 11:05 it lands on the Wallet pass of each
   guest who has been away that long, once per absence (again only after a new visit and another absence);

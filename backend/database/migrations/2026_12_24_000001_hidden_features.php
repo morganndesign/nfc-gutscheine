@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Models\SystemSetting;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -39,10 +41,12 @@ return new class extends Migration
                 'updated_at' => now(),
             ]);
         }
+        Cache::forget(SystemSetting::CACHE_KEY);
     }
 
     public function down(): void
     {
         DB::table('system_settings')->whereIn('key', array_keys($this->settings))->delete();
+        Cache::forget(SystemSetting::CACHE_KEY);
     }
 };
