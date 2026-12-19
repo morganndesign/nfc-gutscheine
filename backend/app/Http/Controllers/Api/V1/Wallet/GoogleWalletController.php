@@ -54,7 +54,7 @@ final class GoogleWalletController extends Controller
         abort_if($model === null || ! $this->credentials->configured(), 404);
         $design = WalletDesign::for($model);
 
-        return $this->png(WalletImages::squareLogo($design->background, $design->logo, 660, $design->foreground));
+        return $this->png(WalletImages::squareLogo($design->background, $design->icon ?? $design->logo, 660, $design->foreground));
     }
 
     public function hero(string $card): Response

@@ -32,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $logo_version
  * @property string|null $strip_version
  * @property string|null $stamp_version
+ * @property string|null $icon_version
  * @property string|null $info_reservation_url
  * @property string|null $info_phone
  * @property string|null $info_email
@@ -65,7 +66,7 @@ class LoyaltyProgram extends Model
     /** What guests find on the back of the pass. */
     public const INFO = ['info_reservation_url', 'info_phone', 'info_email', 'info_website', 'info_address', 'info_hours', 'info_privacy_url'];
 
-    protected $guarded = ['id', 'restaurant_id', 'join_code', 'status', 'logo_version', 'strip_version', 'stamp_version'];
+    protected $guarded = ['id', 'restaurant_id', 'join_code', 'status', 'logo_version', 'strip_version', 'stamp_version', 'icon_version'];
 
     protected $attributes = [
         'welcome_bonus' => 0,
@@ -124,7 +125,7 @@ class LoyaltyProgram extends Model
     {
         // Name, design, rule, status and location are on every pass of the program.
         static::updated(static function (LoyaltyProgram $program): void {
-            if ($program->wasChanged(['name', 'color', 'text_color', 'stamp_color', 'show_name', 'logo_scale', 'strip_position', 'logo_version', 'strip_version', 'stamp_version', ...self::INFO, 'stamps_required', 'points_per_unit', 'terms', 'status', 'location_lat', 'location_lng', 'location_text'])) {
+            if ($program->wasChanged(['name', 'color', 'text_color', 'stamp_color', 'show_name', 'logo_scale', 'strip_position', 'logo_version', 'strip_version', 'stamp_version', 'icon_version', ...self::INFO, 'stamps_required', 'points_per_unit', 'terms', 'status', 'location_lat', 'location_lng', 'location_text'])) {
                 WalletUpdates::programChanged((string) $program->getKey());
             }
         });

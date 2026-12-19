@@ -700,6 +700,8 @@ export interface LoyaltyProgram {
   logo_url: string | null
   strip_url: string | null
   stamp_url: string | null
+  /** Lock screen and notification icon; without it the logo is used. */
+  icon_url: string | null
   /** The restaurant's logo, used on the pass when the program has none of its own. */
   restaurant_logo_url: string | null
   /** The back of the pass. */

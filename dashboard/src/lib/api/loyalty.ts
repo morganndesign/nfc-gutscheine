@@ -91,7 +91,7 @@ export function useSaveProgram() {
   })
 }
 
-export type ProgramImageKind = "logo" | "strip" | "stamp"
+export type ProgramImageKind = "logo" | "strip" | "stamp" | "icon"
 
 /** Upload (a PNG or JPEG file) or remove (null) a picture of the program's Wallet pass. */
 export function useProgramImage() {

@@ -42,6 +42,7 @@ final class LoyaltyProgramResource extends JsonResource
             'logo_url' => self::image($p, 'logo'),
             'strip_url' => self::image($p, 'strip'),
             'stamp_url' => self::image($p, 'stamp'),
+            'icon_url' => self::image($p, 'icon'),
             // Used on the pass when the program has no logo of its own.
             'restaurant_logo_url' => self::restaurantLogo($p),
             'info_reservation_url' => $p->info_reservation_url,

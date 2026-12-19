@@ -69,6 +69,7 @@ export function WalletDesign({ program }: { program: LoyaltyProgram }) {
   const logo = useLogoImage(program.logo_url ?? program.restaurant_logo_url)
   const strip = useLogoImage(program.strip_url)
   const stamp = useLogoImage(program.stamp_url)
+  const icon = useLogoImage(program.icon_url)
 
   const text = textAuto ? autoText(color) : textColor
   const stampFill = stampAuto ? text : stampColor
@@ -188,6 +189,7 @@ export function WalletDesign({ program }: { program: LoyaltyProgram }) {
                 <p className="text-muted-foreground text-xs">{t("wallet.design.logoSizeHint")}</p>
               </div>
             ) : null}
+            <ImageField program={program} kind="icon" label={t("wallet.design.icon")} hint={t("wallet.design.iconHint")} preview={icon.data} />
             <ImageField
               program={program}
               kind="strip"
@@ -441,7 +443,8 @@ function ImageField({
   const t = useT()
   const mutation = useProgramImage()
   const file = useRef<HTMLInputElement>(null)
-  const has = (kind === "logo" ? program.logo_url : kind === "strip" ? program.strip_url : program.stamp_url) !== null
+  const urls: Record<ProgramImageKind, string | null> = { logo: program.logo_url, strip: program.strip_url, stamp: program.stamp_url, icon: program.icon_url }
+  const has = urls[kind] !== null
 
   const run = async (picked: File | null) => {
     if (picked && picked.size > 4 * 1024 * 1024) {
