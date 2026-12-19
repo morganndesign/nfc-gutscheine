@@ -6,9 +6,11 @@ namespace App\Services\Loyalty;
 
 use App\Enums\LoyaltyProgramType;
 use App\Exceptions\Domain\LoyaltyProgramUnavailableException;
+use App\Models\LoyaltyCard;
 use App\Models\LoyaltyProgram;
 use App\Models\LoyaltyReward;
 use App\Services\Audit\AuditLogger;
+use App\Services\Wallet\WalletUpdates;
 use App\Support\Actor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -81,6 +83,12 @@ final class LoyaltyProgramService
             $program->status = LoyaltyProgram::STATUS_ARCHIVED;
             $program->save();
             $this->audit->log('loyalty.program_archived', $actor, $program, ['status' => LoyaltyProgram::STATUS_ACTIVE], ['status' => LoyaltyProgram::STATUS_ARCHIVED]);
+            // Every pass of the restaurant: the program's own passes go grey, and with one card on it drops off the
+            // guests' combined cards (person, 2026-12-19).
+            LoyaltyCard::query()->withoutGlobalScopes()->where('restaurant_id', $program->restaurant_id)->select('id')
+                ->chunkById(200, static function ($cards): void {
+                    WalletUpdates::cardsChanged(array_values($cards->map(static fn (LoyaltyCard $c): string => (string) $c->getKey())->all()));
+                });
         }
 
         return $program->load('rewards');

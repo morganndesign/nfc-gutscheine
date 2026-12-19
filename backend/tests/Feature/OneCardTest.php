@@ -13,6 +13,8 @@ use App\Models\Restaurant;
 use App\Models\SystemSetting;
 use App\Models\Voucher;
 use App\Services\Loyalty\LoyaltyQr;
+use App\Services\Loyalty\OneCard;
+use App\Services\Wallet\OneCardPass;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -139,5 +141,27 @@ final class OneCardTest extends TestCase
         $this->postJson("/api/v1/loyalty-join/{$beer['join_code']}", ['first_name' => 'Ana', 'email' => 'GAST@example.com', 'accept_terms' => true])
             ->assertStatus(202)->assertJsonPath('data.status', 'link_sent');
         $this->assertSame(2, LoyaltyCard::query()->count());
+    }
+
+    public function test_an_archived_program_drops_off_the_wallet_card(): void
+    {
+        $restaurant = $this->restaurant();
+        ['coffee' => $coffee, 'beer' => $beer] = $this->setUpRestaurant($restaurant, true);
+        $qr = $this->join($coffee['join_code']);
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/earn', ['code' => $qr, 'count' => 3, 'program_id' => $beer['id']])->assertOk();
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/earn', ['code' => $qr, 'count' => 1, 'program_id' => $coffee['id']])->assertOk();
+        $home = LoyaltyCard::query()->where('qr_hash', LoyaltyQr::hashOf($qr))->firstOrFail();
+        $beerCard = LoyaltyCard::query()->where('program_id', $beer['id'])->firstOrFail();
+
+        $this->postJson("/api/v1/loyalty/programs/{$beer['id']}/archive")->assertOk();
+
+        // The coffee pass no longer lists beer; the beer pass shows coffee in its place, with its own QR.
+        $locale = 'de';
+        $this->assertSame([], OneCardPass::for($home->refresh(), $restaurant, $locale)?->programs);
+        $shown = OneCard::shown($beerCard->refresh());
+        $this->assertSame($coffee['id'], $shown->program_id);
+        $this->assertSame(1, $shown->balance);
+        $this->assertSame($beerCard->qr_hash, $shown->qr_hash);
+        $this->assertSame(3, $beerCard->refresh()->balance);
     }
 }

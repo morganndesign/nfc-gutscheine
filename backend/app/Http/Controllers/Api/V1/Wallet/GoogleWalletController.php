@@ -12,6 +12,7 @@ use App\Models\LoyaltyCard;
 use App\Models\LoyaltyProgram;
 use App\Models\Restaurant;
 use App\Services\Loyalty\LoyaltyCardService;
+use App\Services\Loyalty\OneCard;
 use App\Services\Modules\ModuleService;
 use App\Services\Wallet\GoogleWalletCredentials;
 use App\Services\Wallet\GoogleWalletPassBuilder;
@@ -60,6 +61,7 @@ final class GoogleWalletController extends Controller
     public function hero(string $card): Response
     {
         $model = LoyaltyCard::query()->withoutGlobalScopes()->find($card);
+        $model = $model === null ? null : OneCard::shown($model);
         $program = $model === null ? null : LoyaltyProgram::query()->withoutGlobalScopes()->find($model->program_id);
         abort_if($model === null || $program === null || ! $this->credentials->configured(), 404);
         $required = $program->type === LoyaltyProgramType::Stamps ? (int) $program->stamps_required : null;

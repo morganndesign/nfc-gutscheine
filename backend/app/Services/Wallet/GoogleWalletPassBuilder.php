@@ -10,6 +10,7 @@ use App\Models\LoyaltyCard;
 use App\Models\LoyaltyProgram;
 use App\Models\LoyaltyReward;
 use App\Models\Restaurant;
+use App\Services\Loyalty\OneCard;
 use Illuminate\Support\Facades\URL;
 
 /**
@@ -72,6 +73,13 @@ final class GoogleWalletPassBuilder
     /** @return array<string, mixed> */
     public function loyaltyObject(LoyaltyCard $card, ?LoyaltyProgram $program = null, ?Restaurant $restaurant = null): array
     {
+        // A saved object keeps its class; with its program archived (one card on) it shows the guest's active one.
+        $classId = $this->classId((string) $card->program_id);
+        $shown = OneCard::shown($card);
+        if ($shown !== $card) {
+            $card = $shown;
+            $program = null;
+        }
         if ($program === null || $restaurant === null) {
             [$program, $restaurant] = $this->context($card);
         }
@@ -88,7 +96,7 @@ final class GoogleWalletPassBuilder
 
         $object = [
             'id' => $this->objectId((string) $card->getKey()),
-            'classId' => $this->classId((string) $program->getKey()),
+            'classId' => $classId,
             'state' => $card->status === LoyaltyCardStatus::Blocked || ! $program->isActive() ? 'INACTIVE' : 'ACTIVE',
             'accountId' => $card->number,
             'accountName' => $firstName !== '' ? $firstName : $card->number,

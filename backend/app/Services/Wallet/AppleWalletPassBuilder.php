@@ -10,6 +10,7 @@ use App\Models\LoyaltyCard;
 use App\Models\LoyaltyProgram;
 use App\Models\LoyaltyReward;
 use App\Models\Restaurant;
+use App\Services\Loyalty\OneCard;
 use RuntimeException;
 use ZipArchive;
 
@@ -24,6 +25,8 @@ final class AppleWalletPassBuilder
 
     public function build(LoyaltyCard $card): string
     {
+        // One card on and this card's program archived: the pass shows the guest's active program instead.
+        $card = OneCard::shown($card);
         /** @var LoyaltyProgram $program */
         $program = LoyaltyProgram::query()->withoutGlobalScopes()->with('rewards')->findOrFail($card->program_id);
         /** @var Restaurant $restaurant */
