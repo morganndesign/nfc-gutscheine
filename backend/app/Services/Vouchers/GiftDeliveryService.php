@@ -108,7 +108,7 @@ final class GiftDeliveryService
     {
         $count = 0;
         GiftDelivery::query()->withoutGlobalScopes()->where('status', GiftDelivery::PENDING)
-            ->where(static fn ($q) => $q->whereNull('send_on')->orWhere('send_on', '<=', Carbon::now(self::zone())->toDateString()))
+            ->where(static fn ($q) => $q->whereNull('send_on')->orWhereDate('send_on', '<=', Carbon::now(self::zone())->toDateString()))
             ->select('id')->chunkById(200, static function ($rows) use (&$count): void {
                 foreach ($rows as $row) {
                     SendGiftDelivery::dispatch((string) $row->id);

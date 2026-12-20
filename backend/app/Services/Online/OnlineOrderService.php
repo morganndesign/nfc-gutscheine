@@ -25,7 +25,6 @@ use App\Services\Security\SecurityEventRecorder;
 use App\Services\Vouchers\GiftDeliveryService;
 use App\Services\Vouchers\VoucherService;
 use App\Support\Actor;
-use App\Support\HiddenFeatures;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
@@ -97,8 +96,7 @@ final class OnlineOrderService
             'gift_message' => self::text($input['gift_message'] ?? null),
             'recipient_email' => $recipientEmail,
             'send_on' => $recipientEmail !== null ? self::text($input['send_on'] ?? null) : null,
-            'card_pickup' => $shop->card_pickup && (bool) ($input['card_pickup'] ?? false)
-                && ! in_array(HiddenFeatures::NFC_CARDS, HiddenFeatures::hidden(), true),
+            'card_pickup' => $shop->card_pickup && (bool) ($input['card_pickup'] ?? false),
             'locale' => $locale,
             'status_token_hash' => hash('sha256', $token),
             'provider' => $account->provider,
