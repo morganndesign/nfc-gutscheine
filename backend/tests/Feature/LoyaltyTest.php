@@ -237,6 +237,7 @@ final class LoyaltyTest extends TestCase
         $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/earn', ['code' => $qr, 'count' => 2])->assertOk();
         $this->travelTo(Carbon::parse('2026-12-05 12:00:00', 'UTC'));
         $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/earn', ['code' => $qr, 'count' => 2])->assertOk();
+        // Four stamps on a card of three: the row shows the three oldest, the ones the reward takes.
         $this->postJson('/api/v1/loyalty-card', ['token' => $token])->assertOk()
             ->assertJsonPath('data.card.stamp_dates', ['2026-12-01', '2026-12-01', '2026-12-05']);
 
@@ -248,7 +249,7 @@ final class LoyaltyTest extends TestCase
             ->assertJsonPath('data.card.stamp_dates', ['2026-12-05', '2026-12-20']);
         $card = LoyaltyCard::query()->withoutGlobalScopes()->where('qr_hash', LoyaltyQr::hashOf($qr))->firstOrFail();
         $this->assertSame(['5.12.', '20.12.'], StampDates::labels($card, 3));
-        $this->assertSame(['20.12.'], StampDates::labels($card, 1));
+        $this->assertSame(['5.12.'], StampDates::labels($card, 1));
     }
 
     public function test_earning_needs_the_card_and_limits_stamps(): void
