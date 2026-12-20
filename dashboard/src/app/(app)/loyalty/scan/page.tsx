@@ -10,6 +10,7 @@ import { RequirePermission } from "@/components/layout/auth-guard"
 import { OneCardTill } from "@/components/loyalty/one-card-till"
 import { loyaltyAmount, pointsFor } from "@/components/loyalty/units"
 import { QrScanner } from "@/components/waiter/qr-scanner"
+import { WaiterTerminal } from "@/components/waiter/terminal"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -17,15 +18,25 @@ import { Label } from "@/components/ui/label"
 import { errorMessage, newIdempotencyKey } from "@/lib/api/client"
 import { useEarn, useRedeemReward, useScanCard } from "@/lib/api/loyalty"
 import type { LoyaltyCard, OneCardView } from "@/lib/api/types"
+import { useAuth } from "@/lib/auth"
 import { useT } from "@/lib/i18n"
 import { parseMoneyInput } from "@/lib/money"
+
+/** The printed QR of a gift voucher (PrintableQrService::PREFIX). */
+const PAPER_VOUCHER_PREFIX = "GCPV1."
 
 /**
  * The till for loyalty cards: scan the QR on the guest's phone, then book stamps, points or a reward. Every booking
  * carries an idempotency key that is kept until it succeeds, so a retry after a network error never books twice.
+ *
+ * A printed gift voucher scanned here is redeemed here too (the separate web till may be hidden, decision
+ * 2026-12-19), so one screen takes every QR a guest brings.
  */
 function ScanContent() {
   const t = useT()
+  const { user, can } = useAuth()
+  const canRedeemPaper = can("vouchers.redeem") && !!user?.modules.includes("vouchers")
+  const [paperVoucher, setPaperVoucher] = useState<string | null>(null)
   const confirm = useConfirm()
   const scan = useScanCard()
   const earn = useEarn()
@@ -49,6 +60,13 @@ function ScanContent() {
     const trimmed = value.trim()
     if (!trimmed) return
     setDone(null)
+    if (trimmed.startsWith(PAPER_VOUCHER_PREFIX)) {
+      setCard(null)
+      setOneCard(null)
+      if (canRedeemPaper) setPaperVoucher(trimmed)
+      else toast.error(t("loyalty.scan.paperVoucherNotAllowed"))
+      return
+    }
     try {
       const r = await scan.mutateAsync(trimmed)
       setCode(trimmed)
@@ -64,6 +82,7 @@ function ScanContent() {
   }
 
   const reset = () => {
+    setPaperVoucher(null)
     setCode("")
     setCard(null)
     setOneCard(null)
@@ -97,7 +116,14 @@ function ScanContent() {
     <div className="mx-auto max-w-xl space-y-6">
       <PageHeader title={t("nav.loyaltyScan")} description={t("loyalty.scan.description")} />
 
-      {camera ? (
+      {paperVoucher ? (
+        <div className="flex min-h-[32rem] flex-col gap-4">
+          <WaiterTerminal initialCredential={paperVoucher} onExit={reset} />
+          <Button variant="outline" size="lg" className="h-12 w-full rounded-2xl" onClick={reset}>
+            {t("loyalty.scan.backToCards")}
+          </Button>
+        </div>
+      ) : camera ? (
         <div className="space-y-3">
           <QrScanner
             onResult={(value) => {

@@ -127,6 +127,8 @@ function VoucherDetail({ voucher }: { voucher: Voucher }) {
 
   const activeQr = voucher.media?.find((m) => m.type === "printable_qr" && m.status === "active")
   const activeCard = voucher.media?.find((m) => m.type === "nfc_card" && m.status === "active")
+  // One card for everything: the money sits on the guest's Wallet card instead of a printed QR.
+  const onWalletCard = voucher.media?.find((m) => m.type === "wallet" && m.status === "active")
   const earlierCards = voucher.media?.filter((m) => m.type === "nfc_card" && m.status === "revoked") ?? []
 
   return (
@@ -146,7 +148,11 @@ function VoucherDetail({ voucher }: { voucher: Voucher }) {
             {voucher.card_pickup ? (
               <span className="text-muted-foreground text-sm">
                 {voucher.card_pickup.open
-                  ? t("online.voucher.pickupOpen", { date: voucher.card_pickup.from ? new Date(voucher.card_pickup.from).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) : "" })
+                  ? t("online.voucher.pickupOpen", {
+                      date: voucher.card_pickup.from
+                        ? new Date(voucher.card_pickup.from).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" })
+                        : "",
+                    })
                   : t("online.voucher.pickupDone")}
               </span>
             ) : null}
@@ -267,7 +273,19 @@ function VoucherDetail({ voucher }: { voucher: Voucher }) {
                 <Detail label={t("vouchers.detail.kind")}>{voucher.kind === "digital" ? t("vouchers.detail.kindDigital") : t("vouchers.detail.card")}</Detail>
                 {voucher.kind === "digital" ? (
                   <Detail label={t("vouchers.detail.qrCode")}>
-                    {activeQr ? t("vouchers.detail.qrActiveSince", { date: formatDate(activeQr.created_at) }) : t("vouchers.detail.noActiveQr")}
+                    {onWalletCard ? (
+                      onWalletCard.loyalty_card_id && can("loyalty.view") ? (
+                        <Link href={`/loyalty/cards/${onWalletCard.loyalty_card_id}`} className="underline-offset-4 hover:underline">
+                          {t("vouchers.detail.onWalletCard")}
+                        </Link>
+                      ) : (
+                        t("vouchers.detail.onWalletCard")
+                      )
+                    ) : activeQr ? (
+                      t("vouchers.detail.qrActiveSince", { date: formatDate(activeQr.created_at) })
+                    ) : (
+                      t("vouchers.detail.noActiveQr")
+                    )}
                   </Detail>
                 ) : (
                   <Detail label={t("vouchers.detail.card")}>
@@ -378,7 +396,12 @@ function VoucherDetail({ voucher }: { voucher: Voucher }) {
             return
           }
           try {
-            await cancelSale.mutateAsync({ voucherId: voucher.id, reason, reference: needsStornoReference ? stornoReference.trim() : null, idempotencyKey: cancelKey })
+            await cancelSale.mutateAsync({
+              voucherId: voucher.id,
+              reason,
+              reference: needsStornoReference ? stornoReference.trim() : null,
+              idempotencyKey: cancelKey,
+            })
             forgetPendingKey(cancelScope)
             setCancelUncertain(false)
             toast.success(t("vouchers.cancelSale.done"))

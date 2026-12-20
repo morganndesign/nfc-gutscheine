@@ -26,7 +26,8 @@ export const vouchers = defineMessages({
     "payment.bankReference": "Bank reference",
     "payment.complimentaryReason": "For whom, and why?",
     "payment.complimentaryPlaceholder": "e.g. regular guest, friend of the house, October",
-    "payment.complimentaryHint": "Only on a new voucher or a loyalty voucher (which takes Loyalty only). Loyalty value is not revenue, is never paid out and is listed separately in reports.",
+    "payment.complimentaryHint":
+      "Only on a new voucher or a loyalty voucher (which takes Loyalty only). Loyalty value is not revenue, is never paid out and is listed separately in reports.",
     "payment.loyaltyOnly": "Loyalty voucher: topped up with Loyalty only – no payment, not revenue. Just give the reason.",
     "payment.loyaltyOnlyDenied": "This voucher is topped up with Loyalty only, and you may not give Loyalty. The owner can allow it.",
 
@@ -98,6 +99,8 @@ export const vouchers = defineMessages({
     "vouchers.reissue.shownOnce": "The QR code is shown only once. To send it by e-mail, choose “Save as PDF” in the print dialog.",
     "vouchers.reissue.reasonPlaceholder": "e.g. guest lost the voucher",
     "vouchers.reissue.submit": "Issue new QR code",
+    "vouchers.reissue.offWalletCard":
+      "This money is on the guest's Wallet card. A new printed QR takes it off the card: the guest can then pay only with the paper.",
     "vouchers.reissue.unprintedTitle": "Close without printing?",
     "vouchers.reissue.unprintedDescription": "The new QR code has not been printed. It cannot be shown again.",
     "vouchers.reissue.unprintedConfirm": "Close anyway",
@@ -154,6 +157,7 @@ export const vouchers = defineMessages({
     "vouchers.detail.qrCode": "QR code",
     "vouchers.detail.qrActiveSince": "Active since {date}",
     "vouchers.detail.noActiveQr": "No active QR",
+    "vouchers.detail.onWalletCard": "On the guest's Wallet card",
     "vouchers.detail.noActiveCard": "No active card",
     "vouchers.detail.replaced": "Replaced: {cards}",
     "vouchers.detail.validUntil": "Valid until",
@@ -169,7 +173,8 @@ export const vouchers = defineMessages({
     "vouchers.cancelSale.descriptionComplimentary": "The voucher is closed and {amount} goes back the way it was paid (loyalty: nothing is paid out).",
     "vouchers.cancelSale.referenceMissing": "Enter the cancellation receipt or bank reference.",
     "vouchers.cancelSale.done": "Sale cancelled · voucher closed",
-    "vouchers.cancelSale.uncertain": "No answer: it is not clear whether the sale was cancelled. Confirm again with the same reason — it is never booked twice.",
+    "vouchers.cancelSale.uncertain":
+      "No answer: it is not clear whether the sale was cancelled. Confirm again with the same reason — it is never booked twice.",
     "vouchers.cancelSale.terminalReceipt": "Terminal cancellation receipt",
     "vouchers.cancelSale.bankReference": "Bank reference of the repayment",
     "vouchers.block.description": "A blocked voucher cannot be redeemed or reloaded until it is unblocked. Its balance is kept.",
@@ -205,7 +210,8 @@ export const vouchers = defineMessages({
     "vouchers.sale.paymentDescription": "How the guest paid. Every sale is recorded with its payment.",
     "vouchers.sale.customerDescription":
       "Optional. With an e-mail address the customer receives the voucher as a PDF with its QR code, together with the receipt.",
-    "vouchers.sale.customerDescriptionNoMail": "Optional. Guest e-mails are switched off in Settings → Vouchers: nothing is sent; hand over the printed voucher.",
+    "vouchers.sale.customerDescriptionNoMail":
+      "Optional. Guest e-mails are switched off in Settings → Vouchers: nothing is sent; hand over the printed voucher.",
     "vouchers.sale.customerExisting": "Existing",
     "vouchers.sale.customerNew": "New",
     "vouchers.sale.searchCustomers": "Search customers …",
@@ -247,7 +253,8 @@ export const vouchers = defineMessages({
     "payment.bankReference": "Zahlungsreferenz",
     "payment.complimentaryReason": "Für wen und warum?",
     "payment.complimentaryPlaceholder": "z. B. Stammgast, Freund des Hauses, Oktober",
-    "payment.complimentaryHint": "Nur bei einem neuen Gutschein oder einem Loyalty-Gutschein (der nur mit Loyalty aufgeladen wird). Loyalty-Guthaben ist kein Umsatz, wird nie ausbezahlt und in Berichten gesondert ausgewiesen.",
+    "payment.complimentaryHint":
+      "Nur bei einem neuen Gutschein oder einem Loyalty-Gutschein (der nur mit Loyalty aufgeladen wird). Loyalty-Guthaben ist kein Umsatz, wird nie ausbezahlt und in Berichten gesondert ausgewiesen.",
     "payment.loyaltyOnly": "Loyalty-Gutschein: nur mit Loyalty aufladen – ohne Zahlung, kein Umsatz. Nur den Grund angeben.",
     "payment.loyaltyOnlyDenied": "Dieser Gutschein wird nur mit Loyalty aufgeladen, und Sie dürfen kein Loyalty vergeben. Der Inhaber kann es erlauben.",
 
@@ -320,6 +327,8 @@ export const vouchers = defineMessages({
     "vouchers.reissue.shownOnce": "Der QR-Code wird nur einmal angezeigt. Um ihn per E-Mail zu senden, wählen Sie im Druckdialog „Als PDF speichern“.",
     "vouchers.reissue.reasonPlaceholder": "z. B. Gast hat den Gutschein verloren",
     "vouchers.reissue.submit": "Neuen QR-Code ausstellen",
+    "vouchers.reissue.offWalletCard":
+      "Dieses Guthaben liegt auf der Wallet-Karte des Gastes. Ein neuer gedruckter QR-Code nimmt es von der Karte: Der Gast kann dann nur noch mit dem Papier zahlen.",
     "vouchers.reissue.unprintedTitle": "Ohne Drucken schließen?",
     "vouchers.reissue.unprintedDescription": "Der neue QR-Code wurde noch nicht gedruckt. Er kann nicht erneut angezeigt werden.",
     "vouchers.reissue.unprintedConfirm": "Trotzdem schließen",
@@ -377,6 +386,7 @@ export const vouchers = defineMessages({
     "vouchers.detail.qrCode": "QR-Code",
     "vouchers.detail.qrActiveSince": "Aktiv seit {date}",
     "vouchers.detail.noActiveQr": "Kein aktiver QR-Code",
+    "vouchers.detail.onWalletCard": "Auf der Wallet-Karte des Gastes",
     "vouchers.detail.noActiveCard": "Keine aktive Karte",
     "vouchers.detail.replaced": "Ersetzt: {cards}",
     "vouchers.detail.validUntil": "Gültig bis",
@@ -392,7 +402,8 @@ export const vouchers = defineMessages({
     "vouchers.cancelSale.descriptionComplimentary": "Der Gutschein wird geschlossen und {amount} werden storniert (Loyalty: es wird nichts ausbezahlt).",
     "vouchers.cancelSale.referenceMissing": "Geben Sie den Stornobeleg oder die Zahlungsreferenz ein.",
     "vouchers.cancelSale.done": "Verkauf storniert · Gutschein geschlossen",
-    "vouchers.cancelSale.uncertain": "Keine Antwort: Es ist unklar, ob storniert wurde. Bitte mit derselben Begründung erneut bestätigen — es wird nie doppelt gebucht.",
+    "vouchers.cancelSale.uncertain":
+      "Keine Antwort: Es ist unklar, ob storniert wurde. Bitte mit derselben Begründung erneut bestätigen — es wird nie doppelt gebucht.",
     "vouchers.cancelSale.terminalReceipt": "Stornobeleg des Kartenterminals",
     "vouchers.cancelSale.bankReference": "Zahlungsreferenz der Rücküberweisung",
     "vouchers.block.description": "Ein gesperrter Gutschein kann bis zur Entsperrung weder eingelöst noch aufgeladen werden. Das Guthaben bleibt erhalten.",
@@ -430,7 +441,8 @@ export const vouchers = defineMessages({
     "vouchers.sale.noExpiryHint": "Gültig ohne Ablaufdatum.",
     "vouchers.sale.paymentDescription": "Wie der Gast bezahlt hat. Jeder Verkauf wird mit seiner Zahlung erfasst.",
     "vouchers.sale.customerDescription": "Optional. Mit E-Mail-Adresse erhält der Kunde den Gutschein als PDF mit QR-Code, zusammen mit der Bestätigung.",
-    "vouchers.sale.customerDescriptionNoMail": "Optional. Gäste-E-Mails sind unter Einstellungen → Gutscheine ausgeschaltet: Es wird nichts gesendet; den gedruckten Gutschein übergeben.",
+    "vouchers.sale.customerDescriptionNoMail":
+      "Optional. Gäste-E-Mails sind unter Einstellungen → Gutscheine ausgeschaltet: Es wird nichts gesendet; den gedruckten Gutschein übergeben.",
     "vouchers.sale.customerExisting": "Bestehend",
     "vouchers.sale.customerNew": "Neu",
     "vouchers.sale.searchCustomers": "Kunden suchen …",
@@ -472,7 +484,8 @@ export const vouchers = defineMessages({
     "payment.bankReference": "Referenca uplate",
     "payment.complimentaryReason": "Za koga i zašto?",
     "payment.complimentaryPlaceholder": "npr. stalni gost, prijatelj kuće, oktobar",
-    "payment.complimentaryHint": "Samo na novom vaučeru ili loyalty vaučeru (koji se dopunjava samo Loyalty-jem). Loyalty vrijednost nije prihod, nikad se ne isplaćuje i u izvještajima se vodi odvojeno.",
+    "payment.complimentaryHint":
+      "Samo na novom vaučeru ili loyalty vaučeru (koji se dopunjava samo Loyalty-jem). Loyalty vrijednost nije prihod, nikad se ne isplaćuje i u izvještajima se vodi odvojeno.",
     "payment.loyaltyOnly": "Loyalty vaučer: dopuna samo Loyalty-jem – bez plaćanja, nije prihod. Samo upišite razlog.",
     "payment.loyaltyOnlyDenied": "Ovaj vaučer se dopunjava samo Loyalty-jem, a vi ne smijete davati Loyalty. Vlasnik to može dozvoliti.",
 
@@ -544,6 +557,7 @@ export const vouchers = defineMessages({
     "vouchers.reissue.shownOnce": "QR kod se prikazuje samo jednom. Da ga pošaljete e-mailom, u dijalogu za štampanje odaberite „Sačuvaj kao PDF“.",
     "vouchers.reissue.reasonPlaceholder": "npr. gost je izgubio vaučer",
     "vouchers.reissue.submit": "Izdaj novi QR kod",
+    "vouchers.reissue.offWalletCard": "Ovaj novac je na Wallet kartici gosta. Novi štampani QR ga skida s kartice: gost tada može platiti samo papirom.",
     "vouchers.reissue.unprintedTitle": "Zatvoriti bez štampanja?",
     "vouchers.reissue.unprintedDescription": "Novi QR kod još nije odštampan. Ne može se ponovo prikazati.",
     "vouchers.reissue.unprintedConfirm": "Ipak zatvori",
@@ -600,6 +614,7 @@ export const vouchers = defineMessages({
     "vouchers.detail.qrCode": "QR kod",
     "vouchers.detail.qrActiveSince": "Aktivan od {date}",
     "vouchers.detail.noActiveQr": "Nema aktivnog QR koda",
+    "vouchers.detail.onWalletCard": "Na Wallet kartici gosta",
     "vouchers.detail.noActiveCard": "Nema aktivne kartice",
     "vouchers.detail.replaced": "Zamijenjene: {cards}",
     "vouchers.detail.validUntil": "Vrijedi do",
