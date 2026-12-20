@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Loyalty;
 
+use App\Enums\LoyaltyProgramType;
 use App\Enums\Module;
 use App\Enums\RestaurantStatus;
 use App\Exceptions\Domain\LoyaltyAlreadyMemberException;
@@ -19,6 +20,7 @@ use App\Models\Restaurant;
 use App\Models\RestaurantLogo;
 use App\Services\Loyalty\LoyaltyCardService;
 use App\Services\Loyalty\OneCard;
+use App\Services\Loyalty\StampDates;
 use App\Services\Modules\ModuleService;
 use App\Services\Vouchers\GiftService;
 use App\Services\Vouchers\QrCodeService;
@@ -29,6 +31,7 @@ use App\Support\Actor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 
 /**
  * The public side of loyalty: a program's join page (/l/{code}), joining, and the guest's own card page. No sign-in.
@@ -138,6 +141,10 @@ final class LoyaltyJoinController extends Controller
                 'status' => $card->status->value,
                 'balance' => $card->balance,
                 'visits' => $card->visits,
+                // The day each stamp now on the card was given, oldest first (shown under the circles).
+                'stamp_dates' => $program->type === LoyaltyProgramType::Stamps
+                    ? array_map(static fn (Carbon $d): string => $d->toDateString(), StampDates::for($card, min($card->balance, (int) $program->stamps_required), (string) $restaurant->timezone))
+                    : [],
                 'qr' => $card->qr_secret,
                 'qr_svg' => app(QrCodeService::class)->svg($card->qr_secret, 280),
                 'first_name' => $card->customer()->withoutGlobalScopes()->value('first_name'),

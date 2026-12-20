@@ -76,13 +76,18 @@ export default function GuestCardPage() {
                 : loyaltyAmount(t, program.type, card.balance)}
             </p>
             {program.type === "stamps" && required > 0 ? (
-              <div className="mt-3 flex flex-wrap gap-1.5" aria-hidden>
-                {Array.from({ length: required }).map((_, i) => (
-                  <span
-                    key={i}
-                    className={i < card.balance ? "size-5 rounded-full border-2 border-white bg-white" : "size-5 rounded-full border-2 border-white/60"}
-                  />
-                ))}
+              <div className="mt-3 flex flex-wrap gap-x-1.5 gap-y-2" aria-hidden>
+                {Array.from({ length: required }).map((_, i) => {
+                  const date = i < card.balance ? shortDate(card.stamp_dates?.[i]) : null
+                  return (
+                    <span key={i} className="flex w-8 flex-col items-center gap-0.5">
+                      <span
+                        className={i < card.balance ? "size-5 rounded-full border-2 border-white bg-white" : "size-5 rounded-full border-2 border-white/60"}
+                      />
+                      {card.stamp_dates?.length ? <span className="h-3 text-[10px] leading-3 tabular-nums opacity-90">{date}</span> : null}
+                    </span>
+                  )
+                })}
               </div>
             ) : null}
             <p className="mt-3 text-xs opacity-80">{t("loyalty.guestCard.visits", { count: card.visits })}</p>
@@ -227,4 +232,10 @@ function WalletButton({ label, path, token }: { label: string; path: string; tok
       {label}
     </button>
   )
+}
+
+/** "2026-12-20" → "20.12." (the date under a stamp). */
+function shortDate(day: string | undefined): string | null {
+  const m = day ? /^\d{4}-(\d{2})-(\d{2})$/.exec(day) : null
+  return m ? `${Number(m[2])}.${Number(m[1])}.` : null
 }
