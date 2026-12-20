@@ -186,4 +186,10 @@ class Voucher extends Model
     {
         return $query->where('balance', '>', 0);
     }
+
+    /** @return HasMany<GiftDelivery, $this> */
+    public function giftDeliveries(): HasMany
+    {
+        return $this->hasMany(GiftDelivery::class);
+    }
 }

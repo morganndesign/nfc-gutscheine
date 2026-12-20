@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Enums\Permission;
 use App\Enums\VoucherStatus;
+use App\Models\GiftDelivery;
 use App\Models\Medium;
 use App\Models\OnlineOrder;
 use App\Models\User;
@@ -65,6 +66,13 @@ final class VoucherResource extends JsonResource
                 'loyalty_card_id' => $m->loyalty_card_id,
                 'created_at' => $m->created_at->toIso8601String(),
                 'revoked_at' => $m->revoked_at?->toIso8601String(),
+            ])->values()->all()),
+            // Gifts e-mailed to the recipient (decision 2026-12-20): to whom, when, and whether it went out.
+            'gift_deliveries' => $this->whenLoaded('giftDeliveries', static fn (): array => $voucher->giftDeliveries->sortBy('created_at')->map(static fn (GiftDelivery $d): array => [
+                'email' => $d->email,
+                'send_on' => $d->send_on?->toDateString(),
+                'status' => $d->status,
+                'sent_at' => $d->sent_at?->toIso8601String(),
             ])->values()->all()),
             'payments' => $this->whenLoaded('payments', static fn () => PaymentResource::collection($voucher->payments)->resolve()),
             // What a refund would pay back now (detail view, for those who may refund).

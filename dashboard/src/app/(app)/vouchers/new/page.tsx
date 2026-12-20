@@ -13,6 +13,7 @@ import { Segmented } from "@/components/common/segmented"
 import { RequirePermission } from "@/components/layout/auth-guard"
 import { PAYMENT_METHOD_LABELS, PaymentFields, paymentComplete } from "@/components/vouchers/payment-fields"
 import { PrintableVoucherSheet, useVoucherLook } from "@/components/vouchers/printable-voucher-sheet"
+import { GiftLinkShare, GiftSendFields, type GiftSend, validGiftEmail } from "@/components/gift/gift-link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -22,6 +23,7 @@ import { type PaymentInput, type SaleResult, useCustomers, useSellVoucher } from
 import { ApiError, errorMessage, newIdempotencyKey } from "@/lib/api/client"
 import { useAuth } from "@/lib/auth"
 import { useDebounce } from "@/hooks/use-debounce"
+import { formatDate } from "@/lib/format"
 import { centsToInput, formatMoney, formatMoneyShort, parseMoneyInput } from "@/lib/money"
 import { SALE_CODES, forgetPendingKey, isUncertainOutcome, pendingKey, rememberPendingKey } from "@/lib/outcome"
 import { useT } from "@/lib/i18n"
@@ -29,7 +31,7 @@ import { cn } from "@/lib/utils"
 
 const PRESETS = [2500, 5000, 7500, 10000, 15000]
 
-function SaleComplete({ sale, onNext }: { sale: SaleResult; onNext: () => void }) {
+function SaleComplete({ sale, sent, onNext }: { sale: SaleResult; sent: GiftSend | null; onNext: () => void }) {
   const t = useT()
   const [printed, setPrinted] = useState(false)
   const { ready } = useVoucherLook()
@@ -63,6 +65,14 @@ function SaleComplete({ sale, onNext }: { sale: SaleResult; onNext: () => void }
             currency={sale.data.currency}
           />
           <div className="space-y-4">
+            {sent ? (
+              <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200" role="status">
+                {sent.sendOn
+                  ? t("gift.sale.scheduled", { email: sent.email.trim(), date: formatDate(sent.sendOn) })
+                  : t("gift.sale.sent", { email: sent.email.trim() })}
+              </p>
+            ) : null}
+            {printable.gift_url ? <GiftLinkShare url={printable.gift_url} /> : null}
             <div className="flex items-start gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>{t("vouchers.sale.printWarning")}</span>
@@ -120,6 +130,9 @@ function SellVoucherContent() {
   const [uncertain, setUncertain] = useState(false)
   const [customerMode, setCustomerMode] = useState<"none" | "existing" | "new">("none")
   const [customerSearch, setCustomerSearch] = useState("")
+  // A gift e-mailed to the recipient (decision 2026-12-20), now or on a chosen day.
+  const [giftSend, setGiftSend] = useState<GiftSend>({ email: "", sendOn: "", from: "" })
+  const [sentGift, setSentGift] = useState<GiftSend | null>(null)
   const customers = useCustomers(useDebounce(customerSearch), 1)
   const min = settings?.min_voucher_value ?? 1
   const max = settings?.max_voucher_balance ?? 100_000_000
@@ -160,6 +173,10 @@ function SellVoucherContent() {
   }, [uncertain])
 
   const onSubmit = form.handleSubmit(async (v) => {
+    if (!validGiftEmail(giftSend)) {
+      form.setError("root", { message: t("gift.send.invalidEmail") })
+      return
+    }
     if (!paymentComplete(payment)) {
       form.setError("root", { message: t("vouchers.sale.completePayment") })
       return
@@ -183,8 +200,12 @@ function SellVoucherContent() {
           recipient_name: v.recipient_name || null,
           gift_message: v.gift_message?.trim() || null,
           notes: v.notes || null,
+          gift_email: giftSend.email.trim() || null,
+          gift_send_on: giftSend.email.trim() && giftSend.sendOn ? giftSend.sendOn : null,
+          gift_from: giftSend.email.trim() && giftSend.from.trim() ? giftSend.from.trim() : null,
         },
       })
+      setSentGift(giftSend.email.trim() && result.printable ? giftSend : null)
       forgetPendingKey(scope)
       setUncertain(false)
       setSale(result)
@@ -219,8 +240,11 @@ function SellVoucherContent() {
     return (
       <SaleComplete
         sale={sale}
+        sent={sentGift}
         onNext={() => {
           setSale(null)
+          setGiftSend({ email: "", sendOn: "", from: "" })
+          setSentGift(null)
           setPayment({ method: "cash" })
           idempotencyKey.current = newIdempotencyKey()
           form.reset({
@@ -298,7 +322,9 @@ function SellVoucherContent() {
           <CardHeader>
             <CardTitle>{t("vouchers.col.customer")}</CardTitle>
             {/* The PDF goes out only when guest e-mails are on (audit T3). */}
-            <CardDescription>{t(settings?.send_customer_emails === false ? "vouchers.sale.customerDescriptionNoMail" : "vouchers.sale.customerDescription")}</CardDescription>
+            <CardDescription>
+              {t(settings?.send_customer_emails === false ? "vouchers.sale.customerDescriptionNoMail" : "vouchers.sale.customerDescription")}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Segmented
@@ -380,6 +406,13 @@ function SellVoucherContent() {
               <p id="gift_message_hint" className="text-muted-foreground text-xs">
                 {t("vouchers.sale.giftMessageHint")}
               </p>
+            </div>
+            <div className="space-y-3 rounded-2xl border p-4">
+              <div>
+                <p className="text-sm font-medium">{t("gift.send.title")}</p>
+                <p className="text-muted-foreground text-xs">{t("gift.send.text")}</p>
+              </div>
+              <GiftSendFields value={giftSend} onChange={setGiftSend} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="notes">{t("vouchers.field.notes")}</Label>

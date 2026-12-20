@@ -303,6 +303,26 @@ function VoucherDetail({ voucher }: { voucher: Voucher }) {
                     ) : null}
                   </Detail>
                 )}
+                {voucher.gift_deliveries?.length ? (
+                  <Detail label={t("gift.detail.label")}>
+                    {voucher.gift_deliveries.map((d, i) => (
+                      <span key={i} className="block">
+                        {d.email}
+                        <span className="text-muted-foreground block text-xs">
+                          {d.status === "sent"
+                            ? t("gift.detail.sent", { date: formatDate(d.sent_at) })
+                            : d.status === "pending"
+                              ? d.send_on
+                                ? t("gift.detail.scheduled", { date: formatDate(d.send_on) })
+                                : t("gift.detail.sending")
+                              : d.status === "cancelled"
+                                ? t("gift.detail.cancelled")
+                                : t("gift.detail.failed")}
+                        </span>
+                      </span>
+                    ))}
+                  </Detail>
+                ) : null}
                 <Detail label={t("vouchers.detail.validUntil")}>
                   <span className={voucher.is_expired ? "text-amber-700 dark:text-amber-400" : undefined}>
                     {voucher.expires_at ? formatDate(voucher.expires_at) : t("vouchers.noExpiry")}

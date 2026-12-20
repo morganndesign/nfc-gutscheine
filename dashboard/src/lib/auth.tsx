@@ -37,7 +37,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // A restaurant's public shop (/g/…) is for guests: no session is asked for there.
   const pathname = usePathname()
   // Loyalty join and card pages (/l/…) are for guests too.
-  const publicShop = (pathname?.startsWith("/g/") || pathname?.startsWith("/l/")) ?? false
+  // So is a gift link (/gift#…, decision 2026-12-20).
+  const publicShop = (pathname?.startsWith("/g/") || pathname?.startsWith("/l/") || pathname === "/gift") ?? false
 
   const { data, isLoading, error } = useQuery({
     queryKey: SESSION_QUERY_KEY,

@@ -46,6 +46,9 @@ final class PermissionMatrixTest extends TestCase
         'GET api/v1/loyalty-join/{code}/logo',
         'POST api/v1/loyalty-join/{code}',
         'POST api/v1/loyalty-card',
+        // Gift links (decision 2026-12-20): the link's secret is the credential.
+        'POST api/v1/gift',
+        'POST api/v1/gift/claim',
         'POST api/v1/loyalty-card/apple-wallet',
         'POST api/v1/loyalty-card/google-wallet',
         // Apple Wallet's web service: the list of changed passes and Wallet's log.

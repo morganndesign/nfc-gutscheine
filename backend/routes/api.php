@@ -103,6 +103,10 @@ Route::prefix('v1')->group(function (): void {
             ->whereUuid('card')->middleware(['signed:relative', 'throttle:loyalty-public'])->name('wallet.apple.download');
     });
 
+    // Gift links (decision 2026-12-20): the gift's page and adding it to Wallet. The modules are checked per voucher.
+    Route::post('gift', [LoyaltyJoinController::class, 'gift'])->middleware('throttle:loyalty-public');
+    Route::post('gift/claim', [LoyaltyJoinController::class, 'claimGift'])->middleware('throttle:loyalty-join');
+
     Route::prefix('auth')->group(function (): void {
         Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
         Route::post('login/code', [AuthController::class, 'confirmCode'])->middleware('throttle:login-code');

@@ -132,6 +132,10 @@ export interface SellVoucherInput {
   recipient_name?: string | null
   gift_message?: string | null
   notes?: string | null
+  /** A gift e-mailed to the recipient: now, or in the morning of `gift_send_on` (YYYY-MM-DD). */
+  gift_email?: string | null
+  gift_send_on?: string | null
+  gift_from?: string | null
 }
 
 export interface SaleResult {
@@ -139,7 +143,7 @@ export interface SaleResult {
   transaction: Transaction
   payment: Payment
   /** The printable QR, shown exactly once. Null on a retried sale that may no longer show it. */
-  printable: { payload: string; qr_svg: string } | null
+  printable: { payload: string; qr_svg: string; gift_url?: string | null } | null
   replayed: boolean
 }
 
@@ -240,7 +244,10 @@ export function useReissueQr() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ voucherId, reason, send = false }: { voucherId: string; reason: string; send?: boolean }) =>
-      api<{ data: Voucher; printable: { payload: string; qr_svg: string } }>(`/vouchers/${voucherId}/printable`, { method: "POST", body: { reason, send } }),
+      api<{ data: Voucher; printable: { payload: string; qr_svg: string; gift_url?: string | null } }>(`/vouchers/${voucherId}/printable`, {
+        method: "POST",
+        body: { reason, send },
+      }),
     onSuccess: () => invalidateVoucherData(qc),
   })
 }
@@ -971,7 +978,11 @@ export function useOnlineAccountAction() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (action: "refresh" | "disconnect") =>
-      (await api<{ data: OnlineShopState }>(action === "refresh" ? "/online-shop/refresh" : "/online-shop/connection", { method: action === "refresh" ? "POST" : "DELETE" })).data,
+      (
+        await api<{ data: OnlineShopState }>(action === "refresh" ? "/online-shop/refresh" : "/online-shop/connection", {
+          method: action === "refresh" ? "POST" : "DELETE",
+        })
+      ).data,
     onSuccess: (data) => qc.setQueryData(keys.onlineShop, data),
   })
 }

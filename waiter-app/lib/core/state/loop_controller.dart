@@ -187,8 +187,8 @@ class LoopController extends ChangeNotifier {
   /// (shown inline on S12, `haptic.warning`, no request).
   bool qrDetected(String raw) {
     if (_state is! QrScanState) return false;
-    final String credential = raw.trim();
-    if (!voucherQrPattern.hasMatch(credential)) {
+    final String? credential = voucherCredentialOf(raw);
+    if (credential == null) {
       _feedback.haptic(HapticToken.warning);
       return false;
     }

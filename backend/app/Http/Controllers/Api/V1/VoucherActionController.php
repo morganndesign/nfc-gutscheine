@@ -25,6 +25,7 @@ use App\Models\NotificationTemplate;
 use App\Models\Voucher;
 use App\Models\VoucherTransaction;
 use App\Services\Online\OnlineOrderService;
+use App\Services\Vouchers\GiftService;
 use App\Services\Vouchers\QrCodeService;
 use App\Services\Vouchers\VoucherHistoryService;
 use App\Services\Vouchers\VoucherService;
@@ -157,7 +158,11 @@ final class VoucherActionController extends Controller
 
         return response()->json([
             'data' => VoucherResource::make($voucher->refresh())->resolve($request),
-            'printable' => ['payload' => $printable->payload, 'qr_svg' => $qr->svg($printable->payload)],
+            'printable' => [
+                'payload' => $printable->payload,
+                'qr_svg' => $qr->svg($gift = app(GiftService::class)->qrContent($this->tenant()->require(), $printable->payload)),
+                'gift_url' => $gift !== $printable->payload ? $gift : null,
+            ],
         ], 201)->header('Cache-Control', 'no-store, private');
     }
 

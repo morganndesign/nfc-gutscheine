@@ -2,16 +2,12 @@
 
 import { use, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Gift, Loader2, MailCheck, Star } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Gift, MailCheck, Star } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
-import { BirthdayPicker } from "@/components/loyalty/birthday-picker"
+import { JoinForm } from "@/components/loyalty/join-form"
 import { loyaltyAmount } from "@/components/loyalty/units"
-import { ApiError, api, errorMessage } from "@/lib/api/client"
+import { api } from "@/lib/api/client"
 import type { PublicLoyaltyProgram } from "@/lib/api/types"
 import { useI18n } from "@/lib/i18n"
 import { LoyaltyFrame } from "../loyalty-frame"
@@ -26,16 +22,6 @@ export default function JoinPage({ params }: { params: Promise<{ code: string }>
   const { t } = useI18n()
   const [program, setProgram] = useState<PublicLoyaltyProgram | null>(null)
   const [closed, setClosed] = useState(false)
-  const [firstName, setFirstName] = useState("")
-  const [lastName, setLastName] = useState("")
-  const [email, setEmail] = useState("")
-  const [phone, setPhone] = useState("")
-  const [birthday, setBirthday] = useState("")
-  const [marketing, setMarketing] = useState(false)
-  const [accepted, setAccepted] = useState(false)
-  const [showTerms, setShowTerms] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [linkSent, setLinkSent] = useState(false)
 
   useEffect(() => {
@@ -43,8 +29,6 @@ export default function JoinPage({ params }: { params: Promise<{ code: string }>
       .then((r) => (r.data.join_open ? setProgram(r.data) : (setProgram(r.data), setClosed(true))))
       .catch(() => setClosed(true))
   }, [code])
-
-  const valid = firstName.trim() !== "" && /^\S+@\S+\.\S+$/.test(email.trim()) && accepted
 
   if (closed) {
     return (
@@ -107,104 +91,19 @@ export default function JoinPage({ params }: { params: Promise<{ code: string }>
           ) : null}
         </div>
         <CardContent className="pt-4">
-          <form method="post"
-            className="space-y-4"
-            onSubmit={async (e) => {
-              e.preventDefault()
-              if (!valid) return
-              setBusy(true)
-              setError(null)
-              try {
-                const r = await api<{ data: { status: "created"; token: string } | { status: "link_sent" } }>(`/loyalty-join/${encodeURIComponent(code)}`, {
-                  method: "POST",
-                  body: {
-                    first_name: firstName.trim(),
-                    last_name: lastName.trim() || null,
-                    email: email.trim(),
-                    phone: program.ask_phone ? phone.trim() || null : undefined,
-                    birthday: program.ask_birthday ? birthday || null : undefined,
-                    marketing_consent: marketing,
-                    accept_terms: accepted,
-                  },
-                })
-                if (r.data.status === "created") router.replace(`/l/card#t=${encodeURIComponent(r.data.token)}`)
-                else setLinkSent(true)
-              } catch (err) {
-                setError(err instanceof ApiError && err.status === 429 ? t("loyalty.join.tooMany") : errorMessage(err, t("loyalty.join.error")))
-              } finally {
-                setBusy(false)
-              }
+          <JoinForm
+            program={program}
+            submitLabel={t("loyalty.join.submit")}
+            icon={<Star />}
+            onSubmit={async (body) => {
+              const r = await api<{ data: { status: "created"; token: string } | { status: "link_sent" } }>(`/loyalty-join/${encodeURIComponent(code)}`, {
+                method: "POST",
+                body,
+              })
+              if (r.data.status === "created") router.replace(`/l/card#t=${encodeURIComponent(r.data.token)}`)
+              else setLinkSent(true)
             }}
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="join-first">{t("loyalty.join.firstName")}</Label>
-                <Input id="join-first" required autoComplete="given-name" maxLength={100} value={firstName} onChange={(e) => setFirstName(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="join-last">{t("loyalty.join.lastName")}</Label>
-                <Input id="join-last" autoComplete="family-name" maxLength={100} value={lastName} onChange={(e) => setLastName(e.target.value)} />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="join-email">{t("loyalty.join.email")}</Label>
-              <Input
-                id="join-email"
-                type="email"
-                required
-                autoComplete="email"
-                maxLength={191}
-                aria-describedby="join-email-hint"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-              <p id="join-email-hint" className="text-muted-foreground text-xs">
-                {t("loyalty.join.emailHint")}
-              </p>
-            </div>
-            {program.ask_phone ? (
-              <div className="space-y-2">
-                <Label htmlFor="join-phone">{t("loyalty.join.phone")}</Label>
-                <Input id="join-phone" type="tel" autoComplete="tel" maxLength={40} value={phone} onChange={(e) => setPhone(e.target.value)} />
-              </div>
-            ) : null}
-            {program.ask_birthday ? (
-              <div className="space-y-2">
-                <Label htmlFor="join-birthday">{t("loyalty.join.birthday")}</Label>
-                <BirthdayPicker id="join-birthday" onChange={setBirthday} />
-              </div>
-            ) : null}
-
-            <label className="flex items-start gap-3 text-sm">
-              <Checkbox checked={marketing} onCheckedChange={(v) => setMarketing(v === true)} className="mt-0.5" />
-              <span>{t("loyalty.join.marketing")}</span>
-            </label>
-            <div className="space-y-2">
-              <label className="flex items-start gap-3 text-sm">
-                <Checkbox checked={accepted} onCheckedChange={(v) => setAccepted(v === true)} className="mt-0.5" />
-                <span>{t(program.terms ? "loyalty.join.accept" : "loyalty.join.acceptNoTerms")}</span>
-              </label>
-              {program.terms ? (
-                showTerms ? (
-                  <p className="bg-muted text-muted-foreground max-h-48 overflow-y-auto rounded-lg p-3 text-xs whitespace-pre-line">{program.terms}</p>
-                ) : (
-                  <button type="button" className="ml-7 text-xs underline" onClick={() => setShowTerms(true)}>
-                    {t("loyalty.join.showTerms")}
-                  </button>
-                )
-              ) : null}
-            </div>
-
-            {error ? (
-              <p role="alert" className="bg-destructive/10 text-destructive rounded-lg px-3 py-2 text-sm">
-                {error}
-              </p>
-            ) : null}
-            <Button type="submit" size="lg" className="w-full text-white" style={{ background: program.color }} disabled={!valid || busy}>
-              {busy ? <Loader2 className="animate-spin" /> : <Star />}
-              {t("loyalty.join.submit")}
-            </Button>
-          </form>
+          />
         </CardContent>
       </Card>
     </LoyaltyFrame>

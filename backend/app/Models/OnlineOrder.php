@@ -24,6 +24,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $buyer_name
  * @property string|null $recipient_name
  * @property string|null $gift_message
+ * @property string|null $recipient_email
+ * @property Carbon|null $send_on
  * @property bool $card_pickup
  * @property string $locale
  * @property string $status_token_hash
@@ -61,6 +63,7 @@ class OnlineOrder extends Model
             'expires_at' => 'datetime',
             'paid_at' => 'datetime',
             'card_picked_up_at' => 'datetime',
+            'send_on' => 'date',
         ];
     }
 
