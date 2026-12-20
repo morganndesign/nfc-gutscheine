@@ -14,7 +14,9 @@ use App\Models\SystemSetting;
 use App\Notifications\LoyaltyCardLinkNotification;
 use App\Services\Integrity\ChainVerifier;
 use App\Services\Loyalty\LoyaltyQr;
+use App\Services\Loyalty\StampDates;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -219,6 +221,34 @@ final class LoyaltyTest extends TestCase
         $this->assertSame(1, $card->rewards_redeemed);
         $this->assertSame(0, (int) LoyaltyEvent::query()->withoutGlobalScopes()->where('card_id', $cardId)->sum('amount'));
         $this->assertSame([], app(ChainVerifier::class)->verify());
+    }
+
+    public function test_the_card_shows_the_day_of_each_stamp_still_on_it(): void
+    {
+        $restaurant = $this->restaurant();
+        $this->enableLoyalty($restaurant);
+        $this->actingAsStaff($restaurant, RoleSlug::Owner);
+        $program = $this->createProgram(['stamps_required' => 3, 'rewards' => [['name' => 'Free coffee', 'cost' => 3]]])->json('data');
+        ['token' => $token, 'qr' => $qr] = $this->join($program['join_code']);
+        $rewardId = $program['rewards'][0]['id'];
+        $this->actingAsStaff($restaurant, RoleSlug::Waiter);
+
+        $this->travelTo(Carbon::parse('2026-12-01 12:00:00', 'UTC'));
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/earn', ['code' => $qr, 'count' => 2])->assertOk();
+        $this->travelTo(Carbon::parse('2026-12-05 12:00:00', 'UTC'));
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/earn', ['code' => $qr, 'count' => 2])->assertOk();
+        $this->postJson('/api/v1/loyalty-card', ['token' => $token])->assertOk()
+            ->assertJsonPath('data.card.stamp_dates', ['2026-12-01', '2026-12-01', '2026-12-05']);
+
+        // The reward takes the oldest stamps: the one left was given on the 5th.
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/redeem', ['code' => $qr, 'reward_id' => $rewardId])->assertOk();
+        $this->travelTo(Carbon::parse('2026-12-20 12:00:00', 'UTC'));
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/earn', ['code' => $qr])->assertOk();
+        $this->postJson('/api/v1/loyalty-card', ['token' => $token])->assertOk()
+            ->assertJsonPath('data.card.stamp_dates', ['2026-12-05', '2026-12-20']);
+        $card = LoyaltyCard::query()->withoutGlobalScopes()->where('qr_hash', LoyaltyQr::hashOf($qr))->firstOrFail();
+        $this->assertSame(['5.12.', '20.12.'], StampDates::labels($card, 3));
+        $this->assertSame(['20.12.'], StampDates::labels($card, 1));
     }
 
     public function test_earning_needs_the_card_and_limits_stamps(): void

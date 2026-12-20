@@ -15,6 +15,9 @@ use RuntimeException;
  */
 final class WalletImages
 {
+    /** Geist (SIL Open Font License, resources/fonts/OFL.txt), for the dates under the stamps. */
+    private const FONT = __DIR__.'/../../../resources/fonts/Geist-SemiBold.ttf';
+
     /** @return array{0: int<0, 255>, 1: int<0, 255>, 2: int<0, 255>} */
     public static function rgb(string $hex): array
     {
@@ -64,8 +67,9 @@ final class WalletImages
      *
      * @param  int|null  $required  stamps that fill the card; null for a points card
      * @param  int  $width  Apple's strip box: 375×123 points (750×246 at @2x); Google's hero image: 1032×336
+     * @param  list<string>  $dates  a short date under each collected stamp, oldest first ("12.12."); none = no dates
      */
-    public static function strip(WalletDesign $design, ?int $required, int $collected, int $width, int $height): ?string
+    public static function strip(WalletDesign $design, ?int $required, int $collected, int $width, int $height, array $dates = []): ?string
     {
         $photo = $design->strip === null ? false : @imagecreatefromstring($design->strip);
         $photo = $photo instanceof GdImage ? $photo : null;
@@ -97,15 +101,22 @@ final class WalletImages
         $rows = (int) ceil($required / $perRow);
         // Wallet shows the strip "aspect fill": on current iPhones the strip area is taller than 375x123, so up to
         // ~8% of each side is cut off. Stamps stay inside the middle 76% (seen clipped on an iPhone, 2026-12-17).
-        $cell = min(($w * 0.76) / $perRow, ($h * 0.8) / $rows);
+        // With dates every row also holds a line of small text under its circles.
+        $font = $dates !== [] && function_exists('imagettftext') && is_file(self::FONT) ? self::FONT : null;
+        $label = $font !== null ? 0.34 : 0.0;
+        $cell = min(($w * 0.76) / $perRow, ($h * 0.8) / ($rows * (1 + $label)));
+        $rowHeight = $cell * (1 + $label);
         $diameter = (int) ($cell * 0.78);
         $ring = max(2, (int) ($diameter * 0.09));
         $left = ($w - $cell * $perRow) / 2 + $cell / 2;
-        $top = ($h - $cell * $rows) / 2 + $cell / 2;
+        $top = ($h - $rowHeight * $rows) / 2 + $cell / 2;
 
         for ($i = 0; $i < $required; $i++) {
             $x = (int) ($left + ($i % $perRow) * $cell);
-            $y = (int) ($top + intdiv($i, $perRow) * $cell);
+            $y = (int) ($top + intdiv($i, $perRow) * $rowHeight);
+            if ($font !== null && $i < $collected && isset($dates[$i])) {
+                self::label($image, $font, $dates[$i], $x, (int) ($y + $cell * 0.5 + $cell * $label * 0.62), $cell * 0.2, $cell * 0.96, $front, $photo !== null ? $backdrop : null);
+            }
             if ($i < $collected && $icon !== null) {
                 // The restaurant's stamp icon on the card colour, in a ring of the stamp colour.
                 imagefilledellipse($image, $x, $y, $diameter, $diameter, $front);
@@ -124,6 +135,34 @@ final class WalletImages
         }
 
         return self::png(self::resize($image, $width, $height));
+    }
+
+    /**
+     * A short text centred on x with its baseline-middle at y, shrunk to fit $maxWidth; on a photo it sits on a soft
+     * patch of the card colour so it stays readable.
+     */
+    private static function label(GdImage $image, string $font, string $text, int $x, int $y, float $size, float $maxWidth, int $color, ?int $backdrop): void
+    {
+        $box = imagettfbbox($size, 0, $font, $text);
+        if ($box === false) {
+            return;
+        }
+        $width = $box[2] - $box[0];
+        if ($width > $maxWidth && $width > 0) {
+            $size *= $maxWidth / $width;
+            $box = imagettfbbox($size, 0, $font, $text);
+            if ($box === false) {
+                return;
+            }
+            $width = $box[2] - $box[0];
+        }
+        $height = $box[1] - $box[7];
+        $baseline = (int) ($y + $height / 2);
+        if ($backdrop !== null) {
+            $pad = (int) ($size * 0.3);
+            imagefilledrectangle($image, (int) ($x - $width / 2 - $pad), $baseline - $height - $pad, (int) ($x + $width / 2 + $pad), $baseline + $pad, $backdrop);
+        }
+        imagettftext($image, $size, 0, (int) ($x - $width / 2 - $box[0]), $baseline, $color, $font, $text);
     }
 
     /**

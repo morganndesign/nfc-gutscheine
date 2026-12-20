@@ -13,6 +13,7 @@ use App\Models\LoyaltyProgram;
 use App\Models\Restaurant;
 use App\Services\Loyalty\LoyaltyCardService;
 use App\Services\Loyalty\OneCard;
+use App\Services\Loyalty\StampDates;
 use App\Services\Modules\ModuleService;
 use App\Services\Wallet\GoogleWalletCredentials;
 use App\Services\Wallet\GoogleWalletPassBuilder;
@@ -65,7 +66,9 @@ final class GoogleWalletController extends Controller
         $program = $model === null ? null : LoyaltyProgram::query()->withoutGlobalScopes()->find($model->program_id);
         abort_if($model === null || $program === null || ! $this->credentials->configured(), 404);
         $required = $program->type === LoyaltyProgramType::Stamps ? (int) $program->stamps_required : null;
-        $png = WalletImages::strip(WalletDesign::for($program), $required, $required === null ? 0 : min($model->balance, $required), 1032, 336);
+        $collected = $required === null ? 0 : min($model->balance, $required);
+        $timezone = (string) (Restaurant::query()->whereKey($model->restaurant_id)->value('timezone') ?? 'Europe/Vienna');
+        $png = WalletImages::strip(WalletDesign::for($program), $required, $collected, 1032, 336, StampDates::labels($model, $collected, $timezone));
         abort_if($png === null, 404);
 
         return $this->png($png);

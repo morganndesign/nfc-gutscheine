@@ -11,6 +11,7 @@ use App\Models\LoyaltyProgram;
 use App\Models\LoyaltyReward;
 use App\Models\Restaurant;
 use App\Services\Loyalty\OneCard;
+use App\Services\Loyalty\StampDates;
 use RuntimeException;
 use ZipArchive;
 
@@ -52,8 +53,9 @@ final class AppleWalletPassBuilder
         }
         $required = $program->type === LoyaltyProgramType::Stamps ? (int) $program->stamps_required : null;
         $collected = $required === null ? 0 : min($card->balance, $required);
+        $dates = StampDates::labels($card, $collected, (string) $restaurant->timezone);
         foreach (['strip.png' => 1, 'strip@2x.png' => 2, 'strip@3x.png' => 3] as $name => $scale) {
-            $strip = WalletImages::strip($design, $required, $collected, 375 * $scale, 123 * $scale);
+            $strip = WalletImages::strip($design, $required, $collected, 375 * $scale, 123 * $scale, $dates);
             if ($strip !== null) {
                 $files[$name] = $strip;
             }

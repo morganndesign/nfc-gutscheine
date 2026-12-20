@@ -890,6 +890,8 @@ export interface PublicLoyaltyCard {
     status: "active" | "blocked"
     balance: number
     visits: number
+    /** The day (YYYY-MM-DD) each stamp now on the card was given, oldest first; empty for points. */
+    stamp_dates?: string[]
     qr: string
     qr_svg: string
     first_name: string | null

@@ -11,6 +11,7 @@ use App\Models\LoyaltyProgram;
 use App\Models\LoyaltyReward;
 use App\Models\Restaurant;
 use App\Services\Loyalty\OneCard;
+use App\Services\Loyalty\StampDates;
 use Illuminate\Support\Facades\URL;
 
 /**
@@ -117,7 +118,8 @@ final class GoogleWalletPassBuilder
             $object['heroImage'] = [
                 'sourceUri' => ['uri' => URL::signedRoute('wallet.google.hero', [
                     'card' => $card->getKey(),
-                    'v' => ($stamps ? min($card->balance, $required).'-'.$required.'-' : '').$design->version,
+                    // The stamp dates too: after a reward the same count can stand on other days.
+                    'v' => ($stamps ? min($card->balance, $required).'-'.$required.'-'.substr(md5(implode(',', StampDates::labels($card, min($card->balance, $required), (string) $restaurant->timezone))), 0, 8).'-' : '').$design->version,
                 ])],
                 'contentDescription' => self::description($stamps ? $card->balance.' / '.$required.' '.$unit : $program->name),
             ];
