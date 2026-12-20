@@ -58,6 +58,11 @@ export function ReissueDialog({ voucher, open, onOpenChange }: { voucher: Vouche
         <DialogHeader>
           <DialogTitle>{t("vouchers.reissue.title")}</DialogTitle>
           <DialogDescription>{qrSvg ? t("vouchers.reissue.printNow") : t("vouchers.reissue.description")}</DialogDescription>
+          {!qrSvg && voucher.media?.some((m) => m.type === "wallet" && m.status === "active") ? (
+            <p role="alert" className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+              {t("vouchers.reissue.offWalletCard")}
+            </p>
+          ) : null}
         </DialogHeader>
         {qrSvg ? (
           <div className="space-y-4">

@@ -39,7 +39,7 @@ const AUTO_RESET_MS = 8000
  * the same request: the server books it once or returns the booking it already made. The key is also kept in
  * this tab for the voucher and amount, so scanning the voucher again after leaving reuses it.
  */
-export function WaiterTerminal() {
+export function WaiterTerminal({ initialCredential, onExit }: { initialCredential?: string; onExit?: () => void } = {}) {
   const [mode, setMode] = useState<Mode>("ready")
   const [presentment, setPresentment] = useState<Presentment | null>(null)
   const [amount, setAmount] = useState(0)
@@ -65,7 +65,9 @@ export function WaiterTerminal() {
     setUncertain(false)
     idempotencyKey.current = newIdempotencyKey()
     setMode("ready")
-  }, [])
+    // Embedded in the loyalty till: "Next" goes back to its scan screen.
+    onExit?.()
+  }, [onExit])
 
   const onScanned = useCallback(
     async (credential: string) => {
@@ -92,6 +94,14 @@ export function WaiterTerminal() {
     },
     [presentVoucher, t],
   )
+
+  // Embedded in the loyalty till, which already scanned the paper voucher: present it straight away.
+  const started = useRef(false)
+  useEffect(() => {
+    if (!initialCredential || started.current) return
+    started.current = true
+    void onScanned(initialCredential)
+  }, [initialCredential, onScanned])
 
   useEffect(() => {
     if (mode !== "success") return

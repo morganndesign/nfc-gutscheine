@@ -162,11 +162,13 @@ export interface Payment {
 
 export interface Medium {
   id: string
-  type: "printable_qr" | "nfc_card"
+  type: "printable_qr" | "nfc_card" | "wallet"
   role: "spend"
   status: "active" | "revoked"
   /** The inventory number of a physical card (`nfc_card`). */
   card_number: string | null
+  /** One card for everything: the guest's loyalty card that carries the voucher (`wallet`). */
+  loyalty_card_id?: string | null
   created_at: string
   revoked_at: string | null
 }

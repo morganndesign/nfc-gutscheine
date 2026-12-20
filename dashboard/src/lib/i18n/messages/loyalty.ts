@@ -134,11 +134,14 @@ export const loyalty = defineMessages({
     "loyalty.enroll.submit": "Add member",
     "loyalty.enroll.done": "Member added. The card link is on its way.",
 
-    "loyalty.scan.description": "Scan the QR on the guest's phone, then add stamps or points, or redeem a reward.",
+    "loyalty.scan.description":
+      "Scan the QR on the guest's phone, then add stamps or points or redeem a reward. A printed gift voucher can be scanned here too.",
     "loyalty.scan.codeLabel": "Card code",
     "loyalty.scan.codePlaceholder": "Scan the QR or type the card number",
     "loyalty.scan.camera": "Scan with camera",
     "loyalty.scan.find": "Find card",
+    "loyalty.scan.backToCards": "Back to scanning",
+    "loyalty.scan.paperVoucherNotAllowed": "This is a printed gift voucher. You are not allowed to redeem vouchers.",
     "loyalty.scan.addStamps": "Add stamps",
     "loyalty.scan.bill": "Bill amount",
     "loyalty.scan.addPoints": "Add points",
@@ -367,11 +370,14 @@ export const loyalty = defineMessages({
     "loyalty.enroll.submit": "Mitglied hinzufügen",
     "loyalty.enroll.done": "Mitglied hinzugefügt. Der Kartenlink ist unterwegs.",
 
-    "loyalty.scan.description": "Scannen Sie den QR auf dem Handy des Gastes, dann Stempel oder Punkte gutschreiben oder eine Prämie einlösen.",
+    "loyalty.scan.description":
+      "Scannen Sie den QR auf dem Handy des Gastes, dann Stempel oder Punkte gutschreiben oder eine Pr\u00e4mie einl\u00f6sen. Auch gedruckte Gutscheine k\u00f6nnen Sie hier scannen und einl\u00f6sen.",
     "loyalty.scan.codeLabel": "Kartencode",
     "loyalty.scan.codePlaceholder": "QR scannen oder Kartennummer eingeben",
     "loyalty.scan.camera": "Mit Kamera scannen",
     "loyalty.scan.find": "Karte suchen",
+    "loyalty.scan.backToCards": "Zurück zum Scannen",
+    "loyalty.scan.paperVoucherNotAllowed": "Das ist ein gedruckter Gutschein. Sie dürfen keine Gutscheine einlösen.",
     "loyalty.scan.addStamps": "Stempel geben",
     "loyalty.scan.bill": "Rechnungsbetrag",
     "loyalty.scan.addPoints": "Punkte gutschreiben",
@@ -600,11 +606,14 @@ export const loyalty = defineMessages({
     "loyalty.enroll.submit": "Dodaj člana",
     "loyalty.enroll.done": "Član dodan. Link kartice je poslan.",
 
-    "loyalty.scan.description": "Skenirajte QR na telefonu gosta, pa dodajte pečate ili bodove, ili iskoristite nagradu.",
+    "loyalty.scan.description":
+      "Skenirajte QR na telefonu gosta, pa dodajte pe\u010date ili bodove, ili iskoristite nagradu. Ovdje mo\u017eete skenirati i iskoristiti i \u0161tampani vau\u010der.",
     "loyalty.scan.codeLabel": "Kod kartice",
     "loyalty.scan.codePlaceholder": "Skenirajte QR ili ukucajte broj kartice",
     "loyalty.scan.camera": "Skeniraj kamerom",
     "loyalty.scan.find": "Pronađi karticu",
+    "loyalty.scan.backToCards": "Nazad na skeniranje",
+    "loyalty.scan.paperVoucherNotAllowed": "Ovo je štampani vaučer. Nemate pravo da iskorištavate vaučere.",
     "loyalty.scan.addStamps": "Dodaj pečate",
     "loyalty.scan.bill": "Iznos računa",
     "loyalty.scan.addPoints": "Dodaj bodove",

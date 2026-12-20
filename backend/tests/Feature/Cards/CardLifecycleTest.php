@@ -342,10 +342,11 @@ final class CardLifecycleTest extends TestCase
         $this->assertArrayNotHasKey('uid', $cards[0]->toArray());
         $this->assertArrayNotHasKey('id', $cards[0]->toArray());
 
-        // No API resource serialises a card id or UID.
+        // No API resource serialises a card id or UID. A guest's loyalty card id is not a physical card's
+        // (staff open it at /loyalty/cards/{id}), so `loyalty_card_id` may appear.
         $offenders = [];
         foreach ((new Finder)->files()->in([app_path('Http/Resources')])->name('*.php') as $file) {
-            if (preg_match('/->uid\b|[\'"]uid[\'"]|card->id\b|card_id/', $file->getContents()) === 1) {
+            if (preg_match('/->uid\b|[\'"]uid[\'"]|card->id\b|(?<!loyalty_)card_id/', $file->getContents()) === 1) {
                 $offenders[] = $file->getRelativePathname();
             }
         }
