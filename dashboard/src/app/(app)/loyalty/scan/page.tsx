@@ -60,7 +60,8 @@ function ScanContent() {
     const trimmed = value.trim()
     if (!trimmed) return
     setDone(null)
-    if (trimmed.startsWith(PAPER_VOUCHER_PREFIX)) {
+    // A printed voucher's QR: the bare code, or its gift link (…/gift#GCPV1.…, decision 2026-12-20).
+    if (trimmed.startsWith(PAPER_VOUCHER_PREFIX) || trimmed.includes(`/gift#${PAPER_VOUCHER_PREFIX}`)) {
       setCard(null)
       setOneCard(null)
       if (canRedeemPaper) setPaperVoucher(trimmed)

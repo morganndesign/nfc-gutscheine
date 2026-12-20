@@ -22,8 +22,10 @@ use App\Models\Voucher;
 use App\Models\WebhookEvent;
 use App\Services\Audit\AuditLogger;
 use App\Services\Security\SecurityEventRecorder;
+use App\Services\Vouchers\GiftDeliveryService;
 use App\Services\Vouchers\VoucherService;
 use App\Support\Actor;
+use App\Support\HiddenFeatures;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
@@ -48,6 +50,7 @@ final class OnlineOrderService
         private readonly AuditLogger $audit,
         private readonly SecurityEventRecorder $events,
         private readonly OnlinePaymentMails $mails,
+        private readonly GiftDeliveryService $deliveries,
     ) {}
 
     // ------------------------------------------------------------------ the buyer
@@ -56,7 +59,7 @@ final class OnlineOrderService
      * Opens an order and the provider's payment page for it. Returns the order, the secret that shows its status
      * to the buyer, and the payment page's address.
      *
-     * @param  array{amount: int, buyer_email: string, buyer_name?: string|null, recipient_name?: string|null, gift_message?: string|null, card_pickup?: bool, locale?: string|null}  $input
+     * @param  array{amount: int, buyer_email: string, buyer_name?: string|null, recipient_name?: string|null, gift_message?: string|null, recipient_email?: string|null, send_on?: string|null, card_pickup?: bool, locale?: string|null}  $input
      * @return array{order: OnlineOrder, token: string, checkout_url: string}
      */
     public function start(string $slug, array $input, ?string $ip): array
@@ -78,6 +81,8 @@ final class OnlineOrderService
             RateLimiter::hit($key, 3600);
         }
 
+        $recipientEmail = self::text($input['recipient_email'] ?? null);
+        $recipientEmail = $recipientEmail !== null ? Str::lower($recipientEmail) : null;
         $token = Str::random(40);
         $locale = in_array($input['locale'] ?? null, ['de', 'en', 'bs'], true) ? (string) $input['locale'] : substr($restaurant->locale, 0, 2);
         $order = new OnlineOrder;
@@ -90,7 +95,10 @@ final class OnlineOrderService
             'buyer_name' => self::text($input['buyer_name'] ?? null),
             'recipient_name' => self::text($input['recipient_name'] ?? null),
             'gift_message' => self::text($input['gift_message'] ?? null),
-            'card_pickup' => $shop->card_pickup && (bool) ($input['card_pickup'] ?? false),
+            'recipient_email' => $recipientEmail,
+            'send_on' => $recipientEmail !== null ? self::text($input['send_on'] ?? null) : null,
+            'card_pickup' => $shop->card_pickup && (bool) ($input['card_pickup'] ?? false)
+                && ! in_array(HiddenFeatures::NFC_CARDS, HiddenFeatures::hidden(), true),
             'locale' => $locale,
             'status_token_hash' => hash('sha256', $token),
             'provider' => $account->provider,
@@ -219,6 +227,10 @@ final class OnlineOrderService
                     ]);
 
                     return;
+                }
+                // A gift for the recipient's e-mail (decision 2026-12-20), with the QR this sale just issued.
+                if ($locked->recipient_email !== null && $sale->printable !== null && ! $sale->replayed) {
+                    $this->deliveries->schedule($sale->voucher, $sale->printable->payload, $locked->recipient_email, $locked->buyer_name, $locked->send_on);
                 }
                 $locked->forceFill([
                     'status' => OnlineOrderStatus::Paid,

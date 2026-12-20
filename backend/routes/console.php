@@ -41,6 +41,10 @@ $alerting(Schedule::command('vouchers:expire')->dailyAt('00:15')->timezone($tz)-
 // Remind customers N days before their voucher expires (once per voucher).
 $alerting(Schedule::command('vouchers:notify-expiring')->dailyAt('10:00')->timezone($tz)->withoutOverlapping(720)->onOneServer(), 'vouchers:notify-expiring');
 
+// Gifts for the recipient's e-mail whose day has come (in the morning), and a later run for any that failed.
+$alerting(Schedule::command('gifts:send')->dailyAt('09:00')->timezone($tz)->withoutOverlapping(60)->onOneServer(), 'gifts:send');
+Schedule::command('gifts:send')->dailyAt('15:00')->timezone($tz)->withoutOverlapping(60)->onOneServer();
+
 // Loyalty: the programs' birthday greetings on the guests' Wallet passes (once a year per guest).
 $alerting(Schedule::command('loyalty:birthday-greetings')->dailyAt('10:05')->timezone($tz)->withoutOverlapping(720)->onOneServer(), 'loyalty:birthday-greetings');
 

@@ -15,6 +15,7 @@ import type { PublicShop } from "@/lib/api/types"
 import { useI18n } from "@/lib/i18n"
 import { formatMoney, parseMoneyInput } from "@/lib/money"
 import { cn } from "@/lib/utils"
+import { GiftSendFields, type GiftSend, validGiftEmail } from "@/components/gift/gift-link"
 import { ShopFrame } from "./shop-frame"
 
 /**
@@ -34,6 +35,8 @@ export default function ShopPage({ params }: { params: Promise<{ slug: string }>
   const [email, setEmail] = useState("")
   const [name, setName] = useState("")
   const [pickup, setPickup] = useState(false)
+  // Send it to the recipient by e-mail, now or on a chosen day (decision 2026-12-20).
+  const [giftSend, setGiftSend] = useState<GiftSend>({ email: "", sendOn: "", from: "" })
   const [accepted, setAccepted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -51,7 +54,14 @@ export default function ShopPage({ params }: { params: Promise<{ slug: string }>
 
   const money = (cents: number) => formatMoney(cents, shop?.currency ?? "EUR")
   const value = useMemo(() => (amount === "custom" ? parseMoneyInput(custom) : amount), [amount, custom])
-  const valid = shop !== null && value !== null && value >= shop.min_amount && value <= shop.max_amount && /^\S+@\S+\.\S+$/.test(email.trim()) && accepted
+  const valid =
+    shop !== null &&
+    value !== null &&
+    value >= shop.min_amount &&
+    value <= shop.max_amount &&
+    /^\S+@\S+\.\S+$/.test(email.trim()) &&
+    validGiftEmail(giftSend) &&
+    accepted
 
   if (closed) {
     return (
@@ -104,6 +114,8 @@ export default function ShopPage({ params }: { params: Promise<{ slug: string }>
                     buyer_name: name.trim() || null,
                     recipient_name: recipient.trim() || null,
                     gift_message: message.trim() || null,
+                    recipient_email: giftSend.email.trim() || null,
+                    send_on: giftSend.email.trim() && giftSend.sendOn ? giftSend.sendOn : null,
                     card_pickup: shop.card_pickup && pickup,
                     accept_terms: accepted,
                     locale: language,
@@ -167,6 +179,13 @@ export default function ShopPage({ params }: { params: Promise<{ slug: string }>
               <Textarea id="shop-message" maxLength={300} value={message} onChange={(e) => setMessage(e.target.value)} />
               <p className="text-muted-foreground text-xs">{t("shop.messageHint")}</p>
             </div>
+            <div className="space-y-3 rounded-xl border p-3">
+              <div>
+                <p className="text-sm font-medium">{t("gift.send.title")}</p>
+                <p className="text-muted-foreground text-xs">{t(shop.wallet ? "gift.send.textShopWallet" : "gift.send.textShop")}</p>
+              </div>
+              <GiftSendFields value={giftSend} onChange={setGiftSend} showFrom={false} />
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="shop-email">{t("shop.email")}</Label>
@@ -214,7 +233,11 @@ export default function ShopPage({ params }: { params: Promise<{ slug: string }>
               </span>
             </label>
 
-            {error ? <p role="alert" className="bg-destructive/10 text-destructive rounded-lg px-3 py-2 text-sm">{error}</p> : null}
+            {error ? (
+              <p role="alert" className="bg-destructive/10 text-destructive rounded-lg px-3 py-2 text-sm">
+                {error}
+              </p>
+            ) : null}
             <Button type="submit" size="lg" className="w-full text-white" style={{ background: "var(--shop-brand)" }} disabled={!valid || busy}>
               {busy ? <Loader2 className="animate-spin" /> : <Lock />}
               {busy ? t("shop.paying") : t("shop.pay", { amount: value !== null ? money(value) : "" })}

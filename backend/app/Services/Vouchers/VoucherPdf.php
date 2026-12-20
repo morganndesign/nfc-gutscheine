@@ -23,18 +23,21 @@ final class VoucherPdf
         'de' => [
             'voucher' => 'Gutschein', 'headline' => 'Ein Geschenk für Sie', 'value' => 'Wert', 'for' => 'für',
             'howTo' => 'Bitte zeigen Sie diesen Code beim Bezahlen vor.',
+            'howToWallet' => 'Mit dem Handy scannen und in Apple oder Google Wallet speichern, oder beim Bezahlen vorzeigen.',
             'keepSafe' => 'Wie Bargeld aufbewahren: Wer den Code besitzt, kann den Gutschein einlösen.',
             'noExpiry' => 'Unbefristet gültig', 'validUntil' => 'Gültig bis', 'file' => 'Gutschein', 'open' => '„', 'close' => '“',
         ],
         'en' => [
             'voucher' => 'Voucher', 'headline' => 'A gift for you', 'value' => 'Value', 'for' => 'for',
             'howTo' => 'Please show this code when you pay.',
+            'howToWallet' => 'Scan it with your phone to save it in Apple or Google Wallet, or show it when you pay.',
             'keepSafe' => 'Keep it safe like cash: whoever holds the code can redeem the voucher.',
             'noExpiry' => 'No expiry date', 'validUntil' => 'Valid until', 'file' => 'Voucher', 'open' => '“', 'close' => '”',
         ],
         'bs' => [
             'voucher' => 'Vaučer', 'headline' => 'Poklon za vas', 'value' => 'Vrijednost', 'for' => 'za',
             'howTo' => 'Molimo pokažite ovaj kôd prilikom plaćanja.',
+            'howToWallet' => 'Skenirajte ga mobitelom i sačuvajte u Apple ili Google Wallet, ili ga pokažite prilikom plaćanja.',
             'keepSafe' => 'Čuvajte ga kao gotovinu: ko ima kôd, može iskoristiti vaučer.',
             'noExpiry' => 'Bez roka važenja', 'validUntil' => 'Vrijedi do', 'file' => 'Vaucer', 'open' => '„', 'close' => '“',
         ],
@@ -95,6 +98,9 @@ final class VoucherPdf
         $expiresAt = $voucher->expires_at?->timezone($restaurant->timezone)->format('d.m.Y');
         /** @var RestaurantLogo|null $logo */
         $logo = RestaurantLogo::query()->where('restaurant_id', $restaurant->getKey())->first();
+        // Where the restaurant has one card for everything, the QR is the gift link: a phone adds it to Wallet.
+        $content = app(GiftService::class)->qrContent($restaurant, $payload);
+        $wallet = $content !== $payload;
 
         return view('pdf.voucher', [
             'language' => self::language($restaurant->locale),
@@ -108,7 +114,8 @@ final class VoucherPdf
             'personal' => self::text($voucher->gift_message) !== null,
             'value' => Money::format($voucher->initial_value, $voucher->currency, $restaurant->locale),
             'validity' => $expiresAt !== null ? $copy['validUntil'].' '.$expiresAt : $copy['noExpiry'],
-            'qr' => 'data:image/png;base64,'.base64_encode($this->qr->png($payload)),
+            'qr' => 'data:image/png;base64,'.base64_encode($this->qr->png($content)),
+            'howTo' => $wallet ? $copy['howToWallet'] : $copy['howTo'],
             'brand' => $brand,
             'ink' => self::inkOn($brand),
             'accent' => self::contrast($brand, $accent) >= 2.2 ? $accent : self::inkOn($brand),

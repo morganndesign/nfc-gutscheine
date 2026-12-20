@@ -12,6 +12,15 @@ import 'models.dart';
 /// in base64url. Anything else is not sent to the server.
 final RegExp voucherQrPattern = RegExp(r'^GCPV1\.[A-Za-z0-9_-]{43}$');
 
+/// A gift voucher's printed QR is its gift link (`https://…/gift#GCPV1.…`, decision 2026-12-20): the till takes
+/// the code after `#` like a bare voucher QR. Returns the voucher code, or null when [raw] is neither.
+String? voucherCredentialOf(String raw) {
+  final String text = raw.trim();
+  if (voucherQrPattern.hasMatch(text)) return text;
+  final RegExpMatch? link = RegExp(r'^https?://[^\s#]+/gift#(GCPV1\.[A-Za-z0-9_-]{43})$').firstMatch(text);
+  return link?.group(1);
+}
+
 /// The endpoints of the waiter app. Nothing else is ever called.
 class WaiterApi {
   WaiterApi(this._client);

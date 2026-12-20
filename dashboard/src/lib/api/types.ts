@@ -304,6 +304,8 @@ export interface Voucher {
   customer?: Customer | null
   issued_by?: { id: string; name: string } | null
   media?: Medium[]
+  /** Detail view: gifts e-mailed to the recipient. */
+  gift_deliveries?: { email: string; send_on: string | null; status: "pending" | "sent" | "cancelled" | "failed"; sent_at: string | null }[]
   payments?: Payment[]
   /** Detail view, for those who may refund: what a refund would pay back now. */
   refundable?: number
@@ -664,6 +666,8 @@ export interface PublicShop {
   min_amount: number
   max_amount: number
   card_pickup: boolean
+  /** Gifts can go to the recipient's Wallet: the shop offers sending it to them. */
+  wallet?: boolean
   terms_url: string | null
   imprint_url: string | null
   validity_months: number | null
@@ -908,4 +912,12 @@ export interface PublicLoyaltyCard {
     }[]
     money: { balance: number; currency: string } | null
   } | null
+}
+
+/** A gift link's page (/gift#…): the gift, and the program to join to add it to Wallet (null when it cannot). */
+export interface PublicGift {
+  state: "open" | "added"
+  restaurant: { name: string; locale: string; website: string | null }
+  gift: { balance: number; currency: string; expires_at: string | null; recipient_name: string | null; gift_message: string | null } | null
+  program: PublicLoyaltyProgram | null
 }

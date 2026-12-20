@@ -9,6 +9,8 @@ use App\Http\Requests\Online\StartOrderRequest;
 use App\Models\RestaurantLogo;
 use App\Services\Online\OnlineOrderService;
 use App\Services\Online\OnlineShopService;
+use App\Services\Vouchers\GiftService;
+use App\Support\HiddenFeatures;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -45,7 +47,10 @@ final class ShopController extends Controller
             'custom_amount' => $shop->custom_amount,
             'min_amount' => (int) $settings->min_voucher_value,
             'max_amount' => min($shop->max_amount, $this->shops->platformMax($restaurant)),
-            'card_pickup' => $shop->card_pickup,
+            // Picking up an NFC gift card only while the platform shows NFC cards (hidden for now, 2026-12-20).
+            'card_pickup' => $shop->card_pickup && ! in_array(HiddenFeatures::NFC_CARDS, HiddenFeatures::hidden(), true),
+            // Gifts can go to Wallet here (decision 2026-12-20): the shop offers sending it to the recipient.
+            'wallet' => app(GiftService::class)->joinProgram($restaurant) !== null,
             'terms_url' => $shop->terms_url,
             'imprint_url' => $shop->imprint_url,
             'validity_months' => $settings->validity_months,
@@ -68,7 +73,7 @@ final class ShopController extends Controller
 
     public function order(StartOrderRequest $request, string $slug): JsonResponse
     {
-        /** @var array{amount: int, buyer_email: string, buyer_name?: string|null, recipient_name?: string|null, gift_message?: string|null, card_pickup?: bool, locale?: string|null} $input */
+        /** @var array{amount: int, buyer_email: string, buyer_name?: string|null, recipient_name?: string|null, gift_message?: string|null, recipient_email?: string|null, send_on?: string|null, card_pickup?: bool, locale?: string|null} $input */
         $input = $request->validated();
         ['order' => $order, 'token' => $token, 'checkout_url' => $url] = $this->orders->start($slug, $input, $request->ip());
 

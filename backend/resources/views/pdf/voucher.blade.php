@@ -60,7 +60,7 @@
         <tr>
             <td style="width: 34mm;"><img class="qr" src="{{ $qr }}" alt="QR"></td>
             <td class="info">
-                <div class="how">{{ $copy['howTo'] }}</div>
+                <div class="how">{{ $howTo }}</div>
                 <div class="fine">{{ $validity }}</div>
                 <div class="fine">{{ $copy['keepSafe'] }}</div>
             </td>

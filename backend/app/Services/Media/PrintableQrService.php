@@ -119,7 +119,8 @@ final class PrintableQrService
      */
     public static function hashOf(#[SensitiveParameter] string $payload): ?string
     {
-        if (preg_match('/^'.preg_quote(self::PREFIX, '/').'([A-Za-z0-9_-]{43})$/', $payload, $m) !== 1) {
+        // A gift voucher's printed QR is its gift link (`…/gift#GCPV1.…`): the till takes it like the bare payload.
+        if (preg_match('/^(?:https?:\/\/[^\s#]+\/gift#)?'.preg_quote(self::PREFIX, '/').'([A-Za-z0-9_-]{43})$/', $payload, $m) !== 1) {
             return null;
         }
 

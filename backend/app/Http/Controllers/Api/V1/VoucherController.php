@@ -19,6 +19,8 @@ use App\Models\Card;
 use App\Models\Medium;
 use App\Models\Voucher;
 use App\Services\Exports\CsvExporter;
+use App\Services\Vouchers\GiftDeliveryService;
+use App\Services\Vouchers\GiftService;
 use App\Services\Vouchers\QrCodeService;
 use App\Services\Vouchers\VoucherService;
 use App\Support\Actor;
@@ -52,6 +54,18 @@ final class VoucherController extends Controller
     {
         $key = (string) $request->attributes->get(RequireIdempotencyKey::ATTRIBUTE);
         $result = $this->vouchers->sell(Actor::fromRequest($request), IssueVoucherData::fromArray($request->validated(), $key));
+        // A gift for the recipient's e-mail: sent now or on the chosen day, with the QR this sale just issued.
+        $giftEmail = $request->validated('gift_email');
+        if (is_string($giftEmail) && $giftEmail !== '' && $result->printable !== null) {
+            $sendOn = $request->validated('gift_send_on');
+            app(GiftDeliveryService::class)->schedule(
+                $result->voucher,
+                $result->printable->payload,
+                $giftEmail,
+                $request->validated('gift_from'),
+                is_string($sendOn) && $sendOn !== '' ? Carbon::parse($sendOn) : null,
+            );
+        }
 
         $voucher = $result->voucher->load(['customer', 'issuer']);
         $user = $this->user($request);
@@ -72,7 +86,9 @@ final class VoucherController extends Controller
             'card' => $this->cardOf($voucher),
             'printable' => $result->printable !== null ? [
                 'payload' => $result->printable->payload,
-                'qr_svg' => $qr->svg($result->printable->payload),
+                'qr_svg' => $qr->svg($gift = app(GiftService::class)->qrContent($this->tenant()->require(), $result->printable->payload)),
+                // Where it can go to Wallet: the link to send the recipient (decision 2026-12-20).
+                'gift_url' => $gift !== $result->printable->payload ? $gift : null,
             ] : null,
             'replayed' => $result->replayed,
         ], $result->replayed ? 200 : 201)->header('Cache-Control', 'no-store, private');
@@ -94,7 +110,7 @@ final class VoucherController extends Controller
 
     public function show(Voucher $voucher): VoucherResource
     {
-        return VoucherResource::make($voucher->load(['customer', 'issuer', 'media.card', 'payments']));
+        return VoucherResource::make($voucher->load(['customer', 'issuer', 'media.card', 'payments', 'giftDeliveries']));
     }
 
     public function update(UpdateVoucherRequest $request, Voucher $voucher): VoucherResource

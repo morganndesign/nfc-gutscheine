@@ -10,6 +10,7 @@ use App\Exceptions\Domain\LoyaltyAlreadyMemberException;
 use App\Exceptions\Domain\LoyaltyProgramUnavailableException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Loyalty\EnrollRequest;
+use App\Http\Requests\Loyalty\GiftClaimRequest;
 use App\Models\LoyaltyCard;
 use App\Models\LoyaltyProgram;
 use App\Models\LoyaltyProgramImage;
@@ -19,6 +20,7 @@ use App\Models\RestaurantLogo;
 use App\Services\Loyalty\LoyaltyCardService;
 use App\Services\Loyalty\OneCard;
 use App\Services\Modules\ModuleService;
+use App\Services\Vouchers\GiftService;
 use App\Services\Vouchers\QrCodeService;
 use App\Services\Wallet\AppleWalletCredentials;
 use App\Services\Wallet\AppleWalletPassBuilder;
@@ -37,6 +39,7 @@ final class LoyaltyJoinController extends Controller
     public function __construct(
         private readonly LoyaltyCardService $cards,
         private readonly ModuleService $modules,
+        private readonly GiftService $gifts,
     ) {}
 
     public function show(string $code): JsonResponse
@@ -144,6 +147,40 @@ final class LoyaltyJoinController extends Controller
             'wallet' => ['apple' => app(AppleWalletCredentials::class)->configured(), 'google' => app(GoogleWalletCredentials::class)->configured()],
             'one_card' => $this->tenant()->runAs($restaurant, fn (): ?array => $this->oneCardView($card, $restaurant)),
         ]])->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * A gift link's page (decision 2026-12-20): the gift and, where it can go to Wallet, the program to join. The
+     * link's secret travels in the body, never in a URL.
+     */
+    public function gift(Request $request): JsonResponse
+    {
+        $request->validate(['token' => ['required', 'string', 'max:200']]);
+        ['voucher' => $voucher, 'restaurant' => $restaurant, 'state' => $state] = $this->gifts->find($request->string('token')->toString());
+        $program = $state === 'open' ? $this->gifts->joinProgram($restaurant) : null;
+
+        return response()->json(['data' => [
+            'state' => $state,
+            'restaurant' => ['name' => $restaurant->name, 'locale' => substr($restaurant->locale, 0, 2), 'website' => $restaurant->website],
+            'gift' => $state === 'open' ? [
+                'balance' => $voucher->balance,
+                'currency' => $voucher->currency,
+                'expires_at' => $voucher->expires_at?->toIso8601String(),
+                'recipient_name' => $voucher->recipient_name,
+                'gift_message' => $voucher->gift_message,
+            ] : null,
+            'program' => $program !== null ? $this->programView($program) : null,
+        ]])->header('Cache-Control', 'no-store');
+    }
+
+    /** The recipient adds the gift to Wallet: 201 with the new card's token, or 202 when it went onto their card. */
+    public function claimGift(GiftClaimRequest $request): JsonResponse
+    {
+        /** @var array{first_name: string, last_name?: string|null, email: string, phone?: string|null, birthday?: string|null, marketing_consent?: bool} $guest */
+        $guest = $request->safe()->except(['accept_terms', 'token']);
+        $result = $this->gifts->claim(Actor::fromRequest($request), $request->string('token')->toString(), $guest);
+
+        return response()->json(['data' => $result], $result['status'] === 'created' ? 201 : 202)->header('Cache-Control', 'no-store');
     }
 
     /**

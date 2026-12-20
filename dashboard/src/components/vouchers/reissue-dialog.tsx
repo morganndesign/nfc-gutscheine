@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { GiftLinkShare } from "@/components/gift/gift-link"
 import { PrintableVoucherSheet, useVoucherLook } from "@/components/vouchers/printable-voucher-sheet"
 import { useReissueQr } from "@/lib/api/hooks"
 import { errorMessage } from "@/lib/api/client"
@@ -21,6 +22,7 @@ export function ReissueDialog({ voucher, open, onOpenChange }: { voucher: Vouche
   const [reason, setReason] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [qrSvg, setQrSvg] = useState<string | null>(null)
+  const [giftUrl, setGiftUrl] = useState<string | null>(null)
   const [printed, setPrinted] = useState(false)
   // Audit Q8: the new voucher also goes to the guest by e-mail (only with a guest e-mail on file).
   const guestEmail = voucher.customer?.email ?? null
@@ -46,6 +48,7 @@ export function ReissueDialog({ voucher, open, onOpenChange }: { voucher: Vouche
       setReason("")
       setError(null)
       setQrSvg(null)
+      setGiftUrl(null)
       setPrinted(false)
       setSend(false)
     }
@@ -74,6 +77,7 @@ export function ReissueDialog({ voucher, open, onOpenChange }: { voucher: Vouche
               value={voucher.initial_value}
               currency={voucher.currency}
             />
+            {giftUrl ? <GiftLinkShare url={giftUrl} /> : null}
             <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>{t("vouchers.reissue.shownOnce")}</span>
@@ -99,6 +103,7 @@ export function ReissueDialog({ voucher, open, onOpenChange }: { voucher: Vouche
               try {
                 const result = await mutation.mutateAsync({ voucherId: voucher.id, reason: reason.trim(), send })
                 setQrSvg(result.printable.qr_svg)
+                setGiftUrl(result.printable.gift_url ?? null)
                 // E-mailed: the guest has it even if nobody prints it now.
                 if (send) setPrinted(true)
               } catch (err) {

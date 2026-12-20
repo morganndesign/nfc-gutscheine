@@ -42,6 +42,10 @@ final class StoreVoucherRequest extends ApiRequest
             // The buyer's words for the recipient, on the voucher and its PDF.
             'gift_message' => ['nullable', 'string', 'max:300'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            // A gift e-mailed to the recipient (decision 2026-12-20): now, or in the morning of `gift_send_on`.
+            'gift_email' => ['nullable', 'prohibited_unless:form,printable', 'email:rfc', 'max:191'],
+            'gift_send_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today', 'before:+1 year'],
+            'gift_from' => ['nullable', 'string', 'max:120'],
         ];
     }
 }
