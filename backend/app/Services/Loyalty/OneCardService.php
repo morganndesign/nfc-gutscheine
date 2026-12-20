@@ -78,6 +78,12 @@ final class OneCardService
                 && $v->kind === VoucherKind::Digital
                 && $v->is_loyalty === ($payment->method === PaymentMethod::Complimentary));
 
+        // Reloading switched off (Settings → Vouchers): the money goes on the card as a new voucher instead, so a
+        // top-up never fails because the card already carries one.
+        if ($target !== null && $done === null && ! $this->tenant->require()->settings->allow_reload) {
+            $target = null;
+        }
+
         if ($target !== null) {
             $result = $this->vouchers->reload($actor, $target, $amount, $payment, $idempotencyKey, 'one_card');
 

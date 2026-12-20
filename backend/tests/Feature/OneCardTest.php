@@ -114,6 +114,25 @@ final class OneCardTest extends TestCase
         $this->assertSame(4000, (int) Voucher::query()->sum('balance'));
     }
 
+    public function test_with_reloading_off_a_top_up_adds_a_new_voucher_to_the_card(): void
+    {
+        $restaurant = $this->restaurant();
+        ['coffee' => $coffee] = $this->setUpRestaurant($restaurant, true);
+        $restaurant->settings()->firstOrFail()->forceFill(['allow_reload' => false])->save();
+        $qr = $this->join($coffee['join_code']);
+
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/one-card/top-up', ['code' => $qr, 'amount' => 5000, 'payment' => ['method' => 'cash']])
+            ->assertCreated()->assertJsonPath('one_card.money.balance', 5000);
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/one-card/top-up', ['code' => $qr, 'amount' => 1000, 'payment' => ['method' => 'cash']])
+            ->assertCreated()->assertJsonPath('one_card.money.balance', 6000);
+        $this->assertSame(2, Voucher::query()->count());
+        $this->assertSame(2, Medium::query()->where('type', MediumType::Wallet->value)->where('status', MediumStatus::Active->value)->count());
+
+        // Paying takes from both.
+        $this->withHeaders($this->idempotency())->postJson('/api/v1/loyalty/one-card/pay', ['code' => $qr, 'amount' => 5500])
+            ->assertCreated()->assertJsonPath('one_card.money.balance', 500);
+    }
+
     public function test_a_printed_gift_voucher_moves_onto_the_card(): void
     {
         $restaurant = $this->restaurant();
