@@ -206,7 +206,8 @@ final class GiftLinkTest extends TestCase
     {
         $restaurant = $this->restaurant();
         $this->oneCard($restaurant);
-        $this->sellGift(['gift_email' => 'ben@example.com', 'gift_send_on' => Carbon::now()->addDay()->toDateString()]);
+        // Tomorrow in the restaurant's time zone: after 23:00 UTC "tomorrow" in UTC is already today in Vienna (CI, 2026-12-21).
+        $this->sellGift(['gift_email' => 'ben@example.com', 'gift_send_on' => Carbon::now((string) config('giftcard.schedule_timezone'))->addDay()->toDateString()]);
         $voucher = Voucher::query()->sole();
         $this->postJson("/api/v1/vouchers/{$voucher->id}/printable", ['reason' => 'lost'])->assertCreated();
 
