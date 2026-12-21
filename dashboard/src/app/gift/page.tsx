@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { CircleCheck, Gift, MailCheck, Wallet } from "lucide-react"
+import { CircleCheck, Gift, Loader2, MailCheck, Wallet } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { JoinForm } from "@/components/loyalty/join-form"
-import { api } from "@/lib/api/client"
+import { ApiError, api, errorMessage } from "@/lib/api/client"
 import type { PublicGift } from "@/lib/api/types"
 import { formatDate } from "@/lib/format"
 import { useI18n } from "@/lib/i18n"
@@ -85,6 +88,7 @@ export default function GiftPage() {
         <CardContent className="space-y-4 border-t pt-5">
           {gift.program ? (
             <>
+              <ExistingCard restaurant={gift.restaurant.name} token={token} onAdded={() => setAddedToCard(true)} />
               <div className="space-y-1">
                 <h1 className="text-lg font-semibold">{t("gift.page.addTitle")}</h1>
                 <p className="text-muted-foreground text-sm">{t("gift.page.addBody", { restaurant: gift.restaurant.name })}</p>
@@ -110,5 +114,61 @@ export default function GiftPage() {
         </CardContent>
       </Card>
     </LoyaltyFrame>
+  )
+}
+
+/**
+ * "I already have a card" (live test 2026-12-21): the guest types only the e-mail of their card and the gift goes
+ * onto it; no second sign-up. An address without a card is told to fill in the form below.
+ */
+function ExistingCard({ restaurant, token, onAdded }: { restaurant: string; token: string; onAdded: () => void }) {
+  const { t } = useI18n()
+  const [email, setEmail] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  return (
+    <form method="post"
+      className="bg-muted/50 space-y-2 rounded-xl p-4"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        setBusy(true)
+        setError(null)
+        try {
+          await api("/gift/claim", { method: "POST", body: { token, existing: true, email: email.trim() } })
+          onAdded()
+        } catch (err) {
+          setError(err instanceof ApiError && err.status === 429 ? t("loyalty.join.tooMany") : errorMessage(err, t("loyalty.join.error")))
+        } finally {
+          setBusy(false)
+        }
+      }}
+    >
+      <p className="font-medium">{t("gift.page.existingTitle", { restaurant })}</p>
+      <p className="text-muted-foreground text-sm">{t("gift.page.existingBody")}</p>
+      <Label htmlFor="existing-email" className="sr-only">
+        {t("gift.page.existingEmail")}
+      </Label>
+      <div className="flex gap-2">
+        <Input
+          id="existing-email"
+          type="email"
+          required
+          autoComplete="email"
+          placeholder={t("gift.page.existingEmail")}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <Button type="submit" disabled={busy || !email.trim()}>
+          {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Wallet aria-hidden />}
+          {t("gift.page.existingSubmit")}
+        </Button>
+      </div>
+      {error ? (
+        <p role="alert" className="text-destructive text-sm">
+          {error}
+        </p>
+      ) : null}
+    </form>
   )
 }

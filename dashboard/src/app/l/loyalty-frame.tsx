@@ -18,8 +18,11 @@ export function LoyaltyFrame({ program, children }: { program: PublicLoyaltyProg
         <header className="mb-6 flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             {program?.restaurant.logo_url ? (
-              // eslint-disable-next-line @next/next/no-img-element -- the restaurant's own logo, instead of its name
-              <img src={program.restaurant.logo_url} alt={program.restaurant.name} className="h-12 max-w-[200px] object-contain object-left" />
+              // On the card colour, like on the Wallet pass: a white logo stays visible on this light page (2026-12-21).
+              <span className="rounded-xl px-3 py-2" style={{ background: color }}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- the restaurant's own logo, instead of its name */}
+                <img src={program.restaurant.logo_url} alt={program.restaurant.name} className="block h-10 max-w-[180px] object-contain object-left" />
+              </span>
             ) : (
               <>
                 <span aria-hidden className="size-3 rounded-full" style={{ background: color }} />

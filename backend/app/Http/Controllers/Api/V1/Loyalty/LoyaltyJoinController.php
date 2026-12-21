@@ -183,9 +183,12 @@ final class LoyaltyJoinController extends Controller
     /** The recipient adds the gift to Wallet: 201 with the new card's token, or 202 when it went onto their card. */
     public function claimGift(GiftClaimRequest $request): JsonResponse
     {
-        /** @var array{first_name: string, last_name?: string|null, email: string, phone?: string|null, birthday?: string|null, marketing_consent?: bool} $guest */
-        $guest = $request->safe()->except(['accept_terms', 'token']);
-        $result = $this->gifts->claim(Actor::fromRequest($request), $request->string('token')->toString(), $guest);
+        $existing = $request->boolean('existing');
+        /** @var array{first_name?: string, last_name?: string|null, email: string, phone?: string|null, birthday?: string|null, marketing_consent?: bool} $guest */
+        $guest = $existing
+            ? ['email' => (string) $request->validated('email')]
+            : $request->safe()->except(['accept_terms', 'token', 'existing']);
+        $result = $this->gifts->claim(Actor::fromRequest($request), $request->string('token')->toString(), $guest, $existing);
 
         return response()->json(['data' => $result], $result['status'] === 'created' ? 201 : 202)->header('Cache-Control', 'no-store');
     }
