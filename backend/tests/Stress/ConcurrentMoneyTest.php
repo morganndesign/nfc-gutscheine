@@ -136,7 +136,8 @@ final class ConcurrentMoneyTest extends BaseTestCase
 
     public function test_mixed_reloads_and_redemptions_keep_the_books_exact(): void
     {
-        $voucher = $this->sellVoucher(10000);
+        // Enough for every redemption even if all of them run before any reload: the order is up to the race (CI 2026-12-21).
+        $voucher = $this->sellVoucher(15000);
         $presentments = array_map(fn (): string => $this->presentment($voucher), range(1, self::WORKERS));
 
         $results = $this->race(fn (int $i): string => $this->tenant(fn (): string => $i % 2 === 0
@@ -144,7 +145,7 @@ final class ConcurrentMoneyTest extends BaseTestCase
             : app(VoucherService::class)->redeem($this->actor(), $voucher, 2500, $presentments[$i], (string) Str::uuid())->transaction->getKey()));
 
         $this->assertCount(self::WORKERS, array_filter($results, static fn (string $r): bool => str_starts_with($r, 'ok:')), implode(', ', $results));
-        $this->assertSame(10000 + 6 * 1500 - 6 * 2500, Voucher::query()->withoutGlobalScopes()->findOrFail($voucher->getKey())->balance);
+        $this->assertSame(15000 + 6 * 1500 - 6 * 2500, Voucher::query()->withoutGlobalScopes()->findOrFail($voucher->getKey())->balance);
         $this->assertIntact($voucher);
     }
 
