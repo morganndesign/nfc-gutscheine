@@ -9,6 +9,7 @@ use App\Enums\MediumType;
 use App\Enums\RestaurantStatus;
 use App\Enums\VoucherKind;
 use App\Enums\VoucherStatus;
+use App\Exceptions\Domain\GiftNotAMemberException;
 use App\Exceptions\Domain\LoyaltyAlreadyMemberException;
 use App\Exceptions\Domain\LoyaltyProgramUnavailableException;
 use App\Exceptions\Domain\MediumNotRecognizedException;
@@ -115,12 +116,13 @@ final class GiftService
     /**
      * Adds the gift to the recipient's Wallet card. A new member gets their card at once (`created` with the card
      * link's token); an address that already has the restaurant's card gets the money on it and a new link by
-     * e-mail only (`added`), so whoever typed the address learns nothing about that card.
+     * e-mail only (`added`), so whoever typed the address learns nothing about that card. With `$existingOnly`
+     * ("I already have a card", only the e-mail typed) nobody joins: an address without a card is refused.
      *
-     * @param  array{first_name: string, last_name?: string|null, email: string, phone?: string|null, birthday?: string|null, marketing_consent?: bool}  $guest
+     * @param  array{first_name?: string, last_name?: string|null, email: string, phone?: string|null, birthday?: string|null, marketing_consent?: bool}  $guest
      * @return array{status: 'created', token: string}|array{status: 'added'}
      */
-    public function claim(Actor $actor, #[SensitiveParameter] string $token, array $guest): array
+    public function claim(Actor $actor, #[SensitiveParameter] string $token, array $guest, bool $existingOnly = false): array
     {
         ['voucher' => $voucher, 'restaurant' => $restaurant, 'state' => $state] = $this->find($token);
         $program = $this->joinProgram($restaurant);
@@ -138,46 +140,103 @@ final class GiftService
         }
         $hash = (string) PrintableQrService::hashOf(trim($token));
 
-        return $this->tenant->runAs($restaurant, fn (): array => DB::transaction(function () use ($actor, $voucher, $program, $guest, $hash): array {
-            /** @var Voucher $locked */
-            $locked = Voucher::query()->whereKey($voucher->getKey())->lockForUpdate()->firstOrFail();
-            $live = Medium::query()->where('voucher_id', $locked->getKey())->where('secret_hash', $hash)
-                ->where('type', MediumType::PrintableQr->value)->where('status', MediumStatus::Active->value)->exists();
-            if (! $live || ! self::usable($locked)) {
-                // Added or paid at the same moment by someone else.
-                throw new MediumNotRecognizedException;
-            }
-
-            $email = mb_strtolower(trim($guest['email']));
-            /** @var LoyaltyCard|null $home */
-            $home = LoyaltyCard::query()
-                ->whereHas('customer', static fn ($q) => $q->whereNull('anonymized_at')->whereRaw('LOWER(email) = ?', [$email]))
-                ->orderBy('created_at')->orderBy('id')->first();
+        return $this->tenant->runAs($restaurant, fn (): array => DB::transaction(function () use ($actor, $voucher, $program, $guest, $hash, $existingOnly): array {
+            $locked = $this->lockOpen($voucher, $hash);
+            $home = $this->memberCard($guest['email']);
             $token = null;
+            if ($home === null && ($existingOnly || ! isset($guest['first_name']))) {
+                throw new GiftNotAMemberException;
+            }
             if ($home === null) {
                 try {
+                    /** @var array{first_name: string, last_name?: string|null, email: string, phone?: string|null, birthday?: string|null, marketing_consent?: bool} $guest */
                     ['card' => $home, 'view_token' => $token] = $this->cards->enroll($actor, $program, $guest, 'gift');
                 } catch (LoyaltyAlreadyMemberException) {
                     throw new MediumNotRecognizedException;
                 }
             }
-            $this->cards->joinAllPrograms($actor, $home, 'gift');
-            $home = OneCard::siblings($home)->first() ?? $home;
-
-            $this->printables->putOnWalletCard($actor, $locked, (string) $home->getKey(), 'gift_added');
-            if ($locked->customer_id === null) {
-                $locked->customer_id = $home->customer_id;
-                $locked->save();
-            }
-            $this->audit->log('voucher.gift_added', $actor, $locked, null, [
-                'loyalty_card_id' => $home->getKey(),
-                'balance' => $locked->balance,
-                'new_member' => $token !== null,
-            ]);
+            $home = $this->addToCard($actor, $locked, $home, $token !== null);
             $this->cards->sendLink($actor, $home, $token);
 
             return $token !== null ? ['status' => 'created', 'token' => $token] : ['status' => 'added'];
         }));
+    }
+
+    /**
+     * A gift e-mailed to an address that already has the restaurant's card (live test 2026-12-21): the money goes
+     * straight onto that card, nobody has to open a link. The guest accepted the terms when they joined. Returns
+     * the card and a fresh link to it, or null when the address has no card here (then the e-mail carries the link).
+     *
+     * @return array{card: LoyaltyCard, token: string}|null
+     */
+    public function deliverToMember(Actor $actor, Voucher $voucher, #[SensitiveParameter] string $payload, string $email): ?array
+    {
+        /** @var Restaurant $restaurant */
+        $restaurant = Restaurant::query()->with('settings')->findOrFail($voucher->restaurant_id);
+        if ($this->joinProgram($restaurant) === null) {
+            return null;
+        }
+        $hash = PrintableQrService::hashOf(trim($payload));
+        if ($hash === null) {
+            return null;
+        }
+
+        return $this->tenant->runAs($restaurant, fn (): ?array => DB::transaction(function () use ($actor, $voucher, $hash, $email): ?array {
+            $home = $this->memberCard($email);
+            if ($home === null) {
+                return null;
+            }
+            $locked = $this->lockOpen($voucher, $hash);
+            $home = $this->addToCard($actor, $locked, $home, false);
+
+            return ['card' => $home, 'token' => $this->cards->renewViewToken($actor, $home)];
+        }));
+    }
+
+    /** The restaurant's card of the guest with this e-mail (the oldest), or null. Run as the restaurant. */
+    private function memberCard(string $email): ?LoyaltyCard
+    {
+        $email = mb_strtolower(trim($email));
+
+        /** @var LoyaltyCard|null */
+        return LoyaltyCard::query()
+            ->whereHas('customer', static fn ($q) => $q->whereNull('anonymized_at')->whereRaw('LOWER(email) = ?', [$email]))
+            ->orderBy('created_at')->orderBy('id')->first();
+    }
+
+    /** The voucher, locked, while its gift link still carries the money. */
+    private function lockOpen(Voucher $voucher, string $hash): Voucher
+    {
+        /** @var Voucher $locked */
+        $locked = Voucher::query()->whereKey($voucher->getKey())->lockForUpdate()->firstOrFail();
+        $live = Medium::query()->where('voucher_id', $locked->getKey())->where('secret_hash', $hash)
+            ->where('type', MediumType::PrintableQr->value)->where('status', MediumStatus::Active->value)->exists();
+        if (! $live || ! self::usable($locked)) {
+            // Added or paid at the same moment by someone else.
+            throw new MediumNotRecognizedException;
+        }
+
+        return $locked;
+    }
+
+    /** Moves the voucher onto the guest's one card (joining all programs); returns the card that holds it. */
+    private function addToCard(Actor $actor, Voucher $locked, LoyaltyCard $home, bool $newMember): LoyaltyCard
+    {
+        $this->cards->joinAllPrograms($actor, $home, 'gift');
+        $home = OneCard::siblings($home)->first() ?? $home;
+
+        $this->printables->putOnWalletCard($actor, $locked, (string) $home->getKey(), 'gift_added');
+        if ($locked->customer_id === null) {
+            $locked->customer_id = $home->customer_id;
+            $locked->save();
+        }
+        $this->audit->log('voucher.gift_added', $actor, $locked, null, [
+            'loyalty_card_id' => $home->getKey(),
+            'balance' => $locked->balance,
+            'new_member' => $newMember,
+        ]);
+
+        return $home;
     }
 
     private static function usable(Voucher $voucher): bool

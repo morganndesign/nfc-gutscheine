@@ -13,7 +13,9 @@ use App\Models\Medium;
 use App\Models\NotificationLog;
 use App\Models\Restaurant;
 use App\Models\Voucher;
+use App\Services\Loyalty\LoyaltyCardService;
 use App\Services\Media\PrintableQrService;
+use App\Support\Actor;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +25,8 @@ use Throwable;
 
 /**
  * Gifts e-mailed to the recipient (decision 2026-12-20): at once, or in the morning of a chosen day. The e-mail
- * carries the gift link (add to Wallet, where the restaurant has one card on) and the voucher as a PDF. The link's
+ * carries the gift link (add to Wallet, where the restaurant has one card on) and the voucher as a PDF; when the
+ * address already has the restaurant's card, the money goes straight onto it and the e-mail opens the card. The link's
  * payload is kept encrypted only until the e-mail left; a voucher whose QR was replaced meanwhile is not sent.
  */
 final class GiftDeliveryService
@@ -34,6 +37,9 @@ final class GiftDeliveryService
 
     private const TEXT = [
         'de' => [
+            'added_intro_from' => ':sender schenkt Ihnen :amount bei :restaurant. Der Betrag ist schon auf Ihrer Karte in Apple oder Google Wallet: Zeigen Sie sie einfach beim Bezahlen.',
+            'added_intro' => 'Sie haben :amount bei :restaurant geschenkt bekommen. Der Betrag ist schon auf Ihrer Karte in Apple oder Google Wallet: Zeigen Sie sie einfach beim Bezahlen.',
+            'button_card' => 'Meine Karte öffnen',
             'subject_from' => ':sender schenkt Ihnen einen Gutschein von :restaurant',
             'subject' => 'Ein Geschenk für Sie: ein Gutschein von :restaurant',
             'hello' => 'Hallo :name,', 'hello_plain' => 'Hallo,',
@@ -47,6 +53,9 @@ final class GiftDeliveryService
             'validity' => 'Gültig bis :date.', 'keep' => 'Bewahren Sie diese E-Mail wie Bargeld auf: Wer den Link hat, kann den Gutschein einlösen.',
         ],
         'en' => [
+            'added_intro_from' => ':sender gave you :amount at :restaurant. It is already on your card in Apple or Google Wallet: just show it when you pay.',
+            'added_intro' => 'You have been given :amount at :restaurant. It is already on your card in Apple or Google Wallet: just show it when you pay.',
+            'button_card' => 'Open my card',
             'subject_from' => ':sender gave you a voucher for :restaurant',
             'subject' => 'A gift for you: a voucher for :restaurant',
             'hello' => 'Hello :name,', 'hello_plain' => 'Hello,',
@@ -60,6 +69,9 @@ final class GiftDeliveryService
             'validity' => 'Valid until :date.', 'keep' => 'Keep this e-mail safe like cash: whoever has the link can use the voucher.',
         ],
         'bs' => [
+            'added_intro_from' => ':sender vam poklanja :amount u :restaurant. Iznos je već na vašoj kartici u Apple ili Google Walletu: samo je pokažite prilikom plaćanja.',
+            'added_intro' => 'Dobili ste na poklon :amount u :restaurant. Iznos je već na vašoj kartici u Apple ili Google Walletu: samo je pokažite prilikom plaćanja.',
+            'button_card' => 'Otvori moju karticu',
             'subject_from' => ':sender vam poklanja vaučer za :restaurant',
             'subject' => 'Poklon za vas: vaučer za :restaurant',
             'hello' => 'Zdravo :name,', 'hello_plain' => 'Zdravo,',
@@ -153,7 +165,11 @@ final class GiftDeliveryService
 
         $restaurant = $voucher->restaurant;
         $language = VoucherPdf::language($restaurant->locale);
-        $mail = $this->mail($delivery, $voucher, $restaurant, $language, $payload);
+        // The recipient already has the restaurant's card: the money goes straight onto it (live test 2026-12-21).
+        $onCard = $this->gifts->deliverToMember(Actor::system(), $voucher, $payload, $delivery->email);
+        $mail = $onCard !== null
+            ? $this->addedMail($delivery, $voucher->refresh(), $restaurant, $language, $onCard['token'])
+            : $this->mail($delivery, $voucher, $restaurant, $language, $payload);
         $log = NotificationLog::query()->create([
             'restaurant_id' => $restaurant->getKey(),
             'voucher_id' => $voucher->getKey(),
@@ -223,6 +239,41 @@ final class GiftDeliveryService
             $language,
             [$this->pdf->fileName($voucher), $this->pdf->render($voucher, $payload)],
             $t['pdf'],
+        );
+    }
+
+    /** The gift is already on the recipient's Wallet card: the e-mail says so and opens the card, no PDF. */
+    private function addedMail(GiftDelivery $delivery, Voucher $voucher, Restaurant $restaurant, string $language, #[SensitiveParameter] string $cardToken): TemplatedMail
+    {
+        $t = self::TEXT[$language];
+        $amount = Money::format($voucher->balance, $voucher->currency, $restaurant->locale);
+        $vars = [':sender' => (string) $delivery->sender_name, ':restaurant' => $restaurant->name, ':amount' => $amount];
+        $from = $delivery->sender_name !== null;
+        $name = trim((string) $voucher->recipient_name);
+        $hello = $name !== '' ? strtr($t['hello'], [':name' => $name]) : $t['hello_plain'];
+        $intro = strtr($t[$from ? 'added_intro_from' : 'added_intro'], $vars);
+        $url = LoyaltyCardService::cardUrl($cardToken);
+        $color = preg_match('/^#[0-9a-fA-F]{6}$/', (string) $restaurant->settings->brand_color) === 1 ? (string) $restaurant->settings->brand_color : '#0F172A';
+
+        $html = '<p>'.e($hello).'</p><p>'.e($intro).'</p>';
+        $text = $hello."\n\n".$intro."\n\n";
+        $message = trim((string) $voucher->gift_message);
+        if ($message !== '') {
+            $html .= '<p style="font-style:italic;border-left:3px solid #ddd;padding-left:12px">„'.nl2br(e($message), false).'“</p>';
+            $text .= '„'.$message."“\n\n";
+        }
+        $html .= '<p><a href="'.e($url).'" style="display:inline-block;background:'.$color.';color:#ffffff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:600">'
+            .e($t['button_card']).'</a></p>';
+        $text .= $t['button_card'].":\n".$url."\n";
+
+        return new TemplatedMail(
+            strtr($t[$from ? 'subject_from' : 'subject'], $vars),
+            $html,
+            $text,
+            $restaurant->name,
+            $color,
+            $restaurant->settings->receipt_footer,
+            $language,
         );
     }
 

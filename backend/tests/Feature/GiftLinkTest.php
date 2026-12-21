@@ -100,6 +100,52 @@ final class GiftLinkTest extends TestCase
         $this->assertTrue(Medium::query()->where('type', MediumType::Wallet->value)->where('loyalty_card_id', $card->id)->exists());
     }
 
+    public function test_a_member_puts_the_gift_on_their_card_with_only_their_e_mail(): void
+    {
+        $restaurant = $this->restaurant();
+        $program = $this->oneCard($restaurant);
+        $this->postJson("/api/v1/loyalty-join/{$program['join_code']}", ['first_name' => 'Mia', 'email' => 'mia@example.com', 'accept_terms' => true])->assertCreated();
+        $printable = $this->sellGift();
+
+        // An address without a card is told to join; the gift stays open.
+        $this->postJson('/api/v1/gift/claim', ['token' => $printable['gift_url'], 'existing' => true, 'email' => 'nobody@example.com'])
+            ->assertStatus(422)->assertJsonPath('code', 'GIFT_NOT_A_MEMBER');
+        $this->postJson('/api/v1/gift', ['token' => $printable['payload']])->assertOk()->assertJsonPath('data.state', 'open');
+
+        $this->postJson('/api/v1/gift/claim', ['token' => $printable['gift_url'], 'existing' => true, 'email' => 'Mia@example.com'])
+            ->assertStatus(202)->assertJsonPath('data.status', 'added');
+        $card = LoyaltyCard::query()->sole();
+        $this->assertTrue(Medium::query()->where('type', MediumType::Wallet->value)->where('loyalty_card_id', $card->id)->exists());
+        $this->assertSame(1, LoyaltyCard::query()->count());
+    }
+
+    public function test_a_gift_e_mailed_to_a_member_goes_straight_onto_their_card(): void
+    {
+        $restaurant = $this->restaurant();
+        $program = $this->oneCard($restaurant);
+        $this->postJson("/api/v1/loyalty-join/{$program['join_code']}", ['first_name' => 'Mia', 'email' => 'mia@example.com', 'accept_terms' => true])->assertCreated();
+
+        $this->sellGift(['gift_email' => 'MIA@example.com', 'gift_from' => 'Ana']);
+
+        $card = LoyaltyCard::query()->sole();
+        $voucher = Voucher::query()->sole();
+        $this->assertTrue(Medium::query()->where('voucher_id', $voucher->id)->where('type', MediumType::Wallet->value)
+            ->where('status', MediumStatus::Active->value)->where('loyalty_card_id', $card->id)->exists());
+        Mail::assertSent(TemplatedMail::class, static fn (TemplatedMail $m): bool => $m->hasTo('mia@example.com')
+            && str_contains($m->htmlBody, '/l/card#t=') && ! str_contains($m->htmlBody, 'GCPV1') && $m->voucherPdf === null);
+        $this->assertSame(GiftDelivery::SENT, GiftDelivery::query()->sole()->status);
+    }
+
+    public function test_the_buyer_s_e_mail_saves_the_voucher_to_wallet_with_one_tap(): void
+    {
+        $restaurant = $this->restaurant();
+        $this->oneCard($restaurant);
+        $this->sellGift(['customer' => ['first_name' => 'Ana', 'email' => 'ana@example.com']]);
+
+        Mail::assertSent(TemplatedMail::class, static fn (TemplatedMail $m): bool => $m->hasTo('ana@example.com')
+            && str_contains($m->htmlBody, '/gift#GCPV1.') && $m->voucherPdf !== null);
+    }
+
     public function test_the_gift_link_pays_at_the_till_until_it_is_added(): void
     {
         $restaurant = $this->restaurant();

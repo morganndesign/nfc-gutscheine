@@ -15,6 +15,7 @@ use App\Models\Payment;
 use App\Models\Voucher;
 use App\Models\VoucherTransaction;
 use App\Services\Media\PrintableQrService;
+use App\Services\Vouchers\GiftService;
 use App\Services\Vouchers\VoucherPdf;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
@@ -27,12 +28,16 @@ use Throwable;
  * was paid (ADR-003). The sale of a digital voucher also carries the voucher itself, as the PDF of the printed
  * sheet with its QR (decision 2026-10-04): the guest gets it the moment it is sold, the only time its QR exists.
  * Never in the text: no QR payload, voucher number, link, token or code, and no balance (it lives on the server).
+ * The one exception: with one card for everything on, a button saves the attached voucher to Wallet; its link is
+ * the attached QR itself.
  */
 final class VoucherNotificationService
 {
-    /** @var array<'de'|'en'|'bs', array{no_expiry: string, valid_until: string, method: array<string, string>, attached: string, pickup: string}> */
+    /** @var array<'de'|'en'|'bs', array{wallet: string, button_wallet: string, no_expiry: string, valid_until: string, method: array<string, string>, attached: string, pickup: string}> */
     private const TEXT = [
         'de' => [
+            'wallet' => 'Speichern Sie ihn mit einem Klick in Apple oder Google Wallet:',
+            'button_wallet' => 'In Wallet speichern',
             'no_expiry' => 'unbefristet gültig',
             'valid_until' => 'gültig bis',
             'method' => ['cash' => 'Bar', 'card_terminal' => 'Kartenzahlung', 'bank_transfer' => 'Überweisung', 'complimentary' => 'Loyalty', 'online' => 'Online'],
@@ -40,6 +45,8 @@ final class VoucherNotificationService
             'pickup' => 'Ihre Geschenkkarte holen Sie im Lokal ab: Zeigen Sie dort diesen QR-Code. Bis dahin gilt der Gutschein im Anhang; mit der Karte wird er ungültig.',
         ],
         'en' => [
+            'wallet' => 'Save it to Apple or Google Wallet with one tap:',
+            'button_wallet' => 'Save to Wallet',
             'no_expiry' => 'valid without an expiry date',
             'valid_until' => 'valid until',
             'method' => ['cash' => 'Cash', 'card_terminal' => 'Card payment', 'bank_transfer' => 'Bank transfer', 'complimentary' => 'Loyalty', 'online' => 'Online'],
@@ -47,6 +54,8 @@ final class VoucherNotificationService
             'pickup' => 'Pick up your gift card at the restaurant: show this QR code there. Until then the attached voucher is valid; with the card it no longer works.',
         ],
         'bs' => [
+            'wallet' => 'Sačuvajte ga jednim klikom u Apple ili Google Wallet:',
+            'button_wallet' => 'Sačuvaj u Wallet',
             'no_expiry' => 'bez roka važenja',
             'valid_until' => 'vrijedi do',
             'method' => ['cash' => 'Gotovina', 'card_terminal' => 'Plaćanje karticom', 'bank_transfer' => 'Bankovni transfer', 'complimentary' => 'Loyalty', 'online' => 'Online'],
@@ -58,6 +67,7 @@ final class VoucherNotificationService
     public function __construct(
         private readonly TemplateRenderer $renderer,
         private readonly VoucherPdf $pdf,
+        private readonly GiftService $gifts,
     ) {}
 
     /** @return 'de'|'en'|'bs' */
@@ -129,6 +139,16 @@ final class VoucherNotificationService
             $rendered = array_map(static fn (string $part): string => (string) preg_replace('/ +,/', ',', $part), $rendered);
         }
         $voucherPdf = $this->voucherPdf($voucher, $templateKey, $printablePayload);
+        if ($voucherPdf !== null && $printablePayload !== null && $this->gifts->joinProgram($restaurant) !== null) {
+            // One card for everything on: the voucher also goes to Wallet with one tap (live test 2026-12-21). The
+            // link is the attached voucher's QR, so it adds nothing the e-mail did not already carry.
+            $url = GiftService::url($printablePayload);
+            $color = preg_match('/^#[0-9a-fA-F]{6}$/', (string) $restaurant->settings->brand_color) === 1 ? (string) $restaurant->settings->brand_color : '#0F172A';
+            $rendered['html'] .= '<p>'.e(self::TEXT[$language]['wallet']).'</p>'
+                .'<p><a href="'.e($url).'" style="display:inline-block;background:'.$color.';color:#ffffff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:600">'
+                .e(self::TEXT[$language]['button_wallet']).'</a></p>';
+            $rendered['text'] .= "\n\n".self::TEXT[$language]['wallet']."\n".$url."\n";
+        }
 
         $log = NotificationLog::query()->create([
             'restaurant_id' => $restaurant->getKey(),
