@@ -20,9 +20,12 @@ final class QrCodeService
         return (new Writer($renderer))->writeString($content, 'UTF-8', ErrorCorrectionLevel::M());
     }
 
-    /** A PNG for documents that do not draw SVG reliably (the e-mailed voucher PDF). */
-    public function png(string $content, int $size = 600): string
+    /**
+     * A PNG for documents that do not draw SVG reliably (the e-mailed voucher PDF). With $margin 0 the document itself
+     * must leave the quiet zone of 4 modules around the code.
+     */
+    public function png(string $content, int $size = 600, int $margin = 2): string
     {
-        return (new Writer(new GDLibRenderer($size, 2)))->writeString($content, 'UTF-8', ErrorCorrectionLevel::M());
+        return (new Writer(new GDLibRenderer($size, $margin)))->writeString($content, 'UTF-8', ErrorCorrectionLevel::M());
     }
 }

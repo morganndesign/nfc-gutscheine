@@ -7,9 +7,13 @@ namespace Tests\Feature;
 use App\Enums\RoleSlug;
 use App\Models\LoyaltyCard;
 use App\Models\LoyaltyProgram;
+use App\Models\LoyaltyProgramImage;
 use App\Models\Restaurant;
+use App\Models\RestaurantLogo;
 use App\Models\SystemSetting;
+use App\Models\Voucher;
 use App\Services\Loyalty\LoyaltyQr;
+use App\Services\Vouchers\VoucherPdf;
 use App\Services\Wallet\AppleWalletPassBuilder;
 use App\Services\Wallet\GoogleWalletPassBuilder;
 use Illuminate\Http\UploadedFile;
@@ -130,6 +134,24 @@ final class WalletDesignTest extends TestCase
         $this->patchJson("/api/v1/loyalty/programs/{$id}", ['text_color' => null, 'info_phone' => ''])->assertOk()
             ->assertJsonPath('data.text_color', null)
             ->assertJsonPath('data.info_phone', null);
+    }
+
+    public function test_the_printed_voucher_carries_the_cards_logo_until_the_restaurant_has_its_own(): void
+    {
+        ['restaurant' => $restaurant, 'program' => $id] = $this->program();
+        $response = $this->withHeaders($this->idempotency())->postJson('/api/v1/vouchers', [
+            'value' => 3000, 'form' => 'printable', 'payment' => $this->cashPayment(),
+        ])->assertCreated();
+        $html = fn (): string => app(VoucherPdf::class)->html(Voucher::query()->findOrFail($response->json('data.id')), (string) $response->json('printable.payload'));
+        $this->assertStringNotContainsString('<img src="data:image/png;base64,', $html());
+
+        $this->postJson("/api/v1/loyalty/programs/{$id}/images/logo", ['image' => UploadedFile::fake()->image('logo.png', 400, 120)])->assertOk();
+        $card = LoyaltyProgramImage::query()->where('program_id', $id)->where('kind', 'logo')->firstOrFail();
+        $this->assertStringContainsString('<img src="data:image/png;base64,'.$card->data.'"', $html());
+
+        $this->postJson('/api/v1/settings/logo', ['logo' => UploadedFile::fake()->image('own.png', 300, 300)])->assertSuccessful();
+        $own = RestaurantLogo::query()->whereKey($restaurant->getKey())->firstOrFail();
+        $this->assertStringContainsString('<img src="data:image/png;base64,'.$own->data.'"', $html());
     }
 
     public function test_pictures_are_uploaded_served_and_removed(): void
