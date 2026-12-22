@@ -397,6 +397,8 @@ export interface StaffUser {
   created_at: string
   /** Managers only (null otherwise): the owner allowed this manager to give loyalty. */
   can_give_loyalty: boolean | null
+  /** Managers and waiters: may sell and top up vouchers. Null for owners, who always may. */
+  can_sell_vouchers: boolean | null
   /** Only in platform administration responses. */
   invitation?: InvitationSummary | null
 }

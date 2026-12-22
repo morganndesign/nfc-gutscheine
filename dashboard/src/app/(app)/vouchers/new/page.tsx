@@ -34,6 +34,7 @@ const PRESETS = [2500, 5000, 7500, 10000, 15000]
 
 function SaleComplete({ sale, sent, onNext }: { sale: SaleResult; sent: GiftSend | null; onNext: () => void }) {
   const t = useT()
+  const { can } = useAuth()
   const [printed, setPrinted] = useState(false)
   const { ready } = useVoucherLook()
   const printable = sale.printable
@@ -71,9 +72,11 @@ function SaleComplete({ sale, sent, onNext }: { sale: SaleResult; sent: GiftSend
               </span>
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" asChild>
-                <Link href={`/loyalty/cards/${sale.wallet_card.id}`}>{t("vouchers.sale.openWalletCard")}</Link>
-              </Button>
+              {can("loyalty.view") ? (
+                <Button variant="outline" asChild>
+                  <Link href={`/loyalty/cards/${sale.wallet_card.id}`}>{t("vouchers.sale.openWalletCard")}</Link>
+                </Button>
+              ) : null}
               <Button variant="outline" onClick={onNext}>
                 {t("vouchers.sale.sellAnother")}
               </Button>
@@ -116,9 +119,11 @@ function SaleComplete({ sale, sent, onNext }: { sale: SaleResult; sent: GiftSend
             </Button>
             <p className="text-muted-foreground text-xs">{t("vouchers.pdfHint")}</p>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" asChild>
-                <Link href={`/vouchers/${sale.data.id}`}>{t("vouchers.openVoucher")}</Link>
-              </Button>
+              {can("vouchers.view") ? (
+                <Button variant="outline" asChild>
+                  <Link href={`/vouchers/${sale.data.id}`}>{t("vouchers.openVoucher")}</Link>
+                </Button>
+              ) : null}
               <Button variant="outline" onClick={onNext}>
                 {t("vouchers.sale.sellAnother")}
               </Button>
@@ -130,9 +135,11 @@ function SaleComplete({ sale, sent, onNext }: { sale: SaleResult; sent: GiftSend
           <CardContent className="space-y-4 pt-6 text-sm">
             <p>{t("vouchers.sale.replayedBody")}</p>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" asChild>
-                <Link href={`/vouchers/${sale.data.id}`}>{t("vouchers.openVoucher")}</Link>
-              </Button>
+              {can("vouchers.view") ? (
+                <Button variant="outline" asChild>
+                  <Link href={`/vouchers/${sale.data.id}`}>{t("vouchers.openVoucher")}</Link>
+                </Button>
+              ) : null}
               <Button variant="outline" onClick={onNext}>
                 {t("vouchers.sale.sellAnother")}
               </Button>
@@ -145,7 +152,7 @@ function SaleComplete({ sale, sent, onNext }: { sale: SaleResult; sent: GiftSend
 }
 
 function SellVoucherContent() {
-  const { user, refresh } = useAuth()
+  const { user, can, refresh } = useAuth()
   const t = useT()
   const settings = user?.restaurant?.settings
   const currency = user?.restaurant?.currency ?? "EUR"
@@ -161,7 +168,7 @@ function SellVoucherContent() {
   const [sentGift, setSentGift] = useState<GiftSend | null>(null)
   // One card for everything: a guest who has the Wallet card gets the money on it (2026-12-22).
   const [ontoCard, setOntoCard] = useState(true)
-  const customers = useCustomers(useDebounce(customerSearch), 1)
+  const customers = useCustomers(useDebounce(customerSearch), 1, can("customers.view"))
   const min = settings?.min_voucher_value ?? 1
   const max = settings?.max_voucher_balance ?? 100_000_000
 
@@ -310,11 +317,13 @@ function SellVoucherContent() {
   return (
     <form method="post" onSubmit={onSubmit} className="mx-auto max-w-3xl space-y-6" noValidate>
       <div className="space-y-2">
-        <Button variant="ghost" size="sm" asChild className="-ml-2">
-          <Link href="/vouchers">
-            <ArrowLeft /> {t("vouchers.title")}
-          </Link>
-        </Button>
+        {can("vouchers.view") ? (
+          <Button variant="ghost" size="sm" asChild className="-ml-2">
+            <Link href="/vouchers">
+              <ArrowLeft /> {t("vouchers.title")}
+            </Link>
+          </Button>
+        ) : null}
         <PageHeader title={t("vouchers.sale.title")} description={t("vouchers.sale.description")} />
       </div>
 
@@ -375,10 +384,11 @@ function SellVoucherContent() {
               label={t("vouchers.col.customer")}
               value={customerMode}
               onChange={setCustomerMode}
-              className="grid w-full grid-cols-3 sm:inline-flex sm:w-auto"
+              className="grid w-full auto-cols-fr grid-flow-col sm:inline-flex sm:w-auto"
               options={[
                 { value: "none", label: t("vouchers.anonymous") },
-                { value: "existing", label: t("vouchers.sale.customerExisting") },
+                // A waiter who may sell sees no guest list; a typed e-mail still finds the guest's Wallet card.
+                ...(can("customers.view") ? [{ value: "existing" as const, label: t("vouchers.sale.customerExisting") }] : []),
                 { value: "new", label: t("vouchers.sale.customerNew") },
               ]}
             />

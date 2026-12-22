@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Who sells vouchers (decision 2026-12-22):** *Team → Gutscheine verkaufen* lists everyone with a switch per manager
+  and waiter: may they sell and top up vouchers. Owners always may. Nothing changes until the owner decides (managers
+  yes, waiters no). Effective at once, also on phones signed in to the waiter app. A waiter who may sell gets
+  *Sell voucher* in the menu, without the voucher and guest lists. `PUT /users/{id}/selling`.
 - **Voucher PDF redesigned:** DM Sans throughout, an 8 pt spacing grid, a smaller QR (25 mm) with compact text next to
   it. Without a logo of its own the restaurant's voucher shows the logo of its loyalty card. Voucher and gift e-mails
   show the same logo in their header instead of the restaurant's name.

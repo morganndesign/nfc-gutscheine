@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Enums\Permission;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -32,6 +33,8 @@ final class UserResource extends JsonResource
             'restaurant_id' => $user->restaurant_id,
             // Managers only: whether the owner allowed this manager to give loyalty.
             'can_give_loyalty' => $user->mayBeGrantedLoyalty() ? $user->can_give_loyalty : null,
+            // Managers and waiters: whether this person may sell and top up vouchers (null for owners, who always may).
+            'can_sell_vouchers' => $user->mayBeGrantedSelling() ? in_array(Permission::VouchersSell->value, $user->permissionSlugs(), true) : null,
             'last_login_at' => $user->last_login_at?->toIso8601String(),
             'locked' => $user->isLocked(),
             'created_at' => $user->created_at->toIso8601String(),

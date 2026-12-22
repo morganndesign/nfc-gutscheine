@@ -3,7 +3,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { LayoutDashboard, LogOut, Menu } from "lucide-react"
+import { LayoutDashboard, LogOut, Menu, Ticket } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -49,6 +49,13 @@ export function WaiterShell({ children }: { children: ReactNode }) {
               <DropdownMenuItem asChild>
                 <Link href="/dashboard">
                   <LayoutDashboard /> {t("nav.dashboard")}
+                </Link>
+              </DropdownMenuItem>
+            ) : null}
+            {can("vouchers.sell") && !can("vouchers.view") ? (
+              <DropdownMenuItem asChild>
+                <Link href="/vouchers/new">
+                  <Ticket /> {t("vouchers.sell")}
                 </Link>
               </DropdownMenuItem>
             ) : null}

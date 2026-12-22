@@ -80,11 +80,15 @@ final class VoucherController extends Controller
         return response()->json([
             'data' => $user->hasPermission('vouchers.view')
                 ? VoucherResource::make($voucher)->resolve($request)
-                // The app's sale view: enough for the printed sheet, no voucher number and no customer data.
+                // The app's sale view: enough for the printed sheet, no voucher number and no customer data
+                // (recipient and message are the seller's own input).
                 : [
                     'id' => $voucher->id,
                     'kind' => $voucher->kind->value,
+                    'initial_value' => $voucher->initial_value,
                     'balance' => $voucher->balance,
+                    'recipient_name' => $voucher->recipient_name,
+                    'gift_message' => $voucher->gift_message,
                     'currency' => $voucher->currency,
                     'expires_at' => $voucher->expires_at?->toIso8601String(),
                 ],

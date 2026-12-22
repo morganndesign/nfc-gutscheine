@@ -80,6 +80,9 @@ dashboard.
 - **Lost phone**: **Devices → Revoke**. That phone is signed out and can no longer redeem, effective immediately.
 - **Team**: invite managers and waiters. Each person gets their own 72-hour invitation link. Never share logins:
   every booking carries the person's name and the device.
+- **Who sells vouchers** (**Team → Gutscheine verkaufen**): owners always; for every manager and waiter the owner has a
+  switch. It covers selling and topping up, in the dashboard and the app, takes effect at once and is recorded in the
+  audit log. Unless changed, managers may sell and waiters may not. A new role starts from that default again.
 - **Settings → Vouchers**: minimum value, maximum balance, maximum per redemption, maximum per voucher and day,
   redemptions per voucher and hour, validity, reloads, partial redemption, customer e-mails, brand color, e-mail
   footer.

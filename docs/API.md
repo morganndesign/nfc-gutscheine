@@ -67,7 +67,7 @@ another version gets `401 APP_UPDATED` and the token is revoked, so every app up
 
 Send the token as `Authorization: Bearer …` together with the same `X-Device-Id`. The token:
 
-- has the ability `vouchers.redeem`; for roles with `vouchers.sell` (managers, owners) also `vouchers.sell`; for
+- has the ability `vouchers.redeem`; for people with `vouchers.sell` (owners, managers, and whoever the owner allowed) also `vouchers.sell`; for
   roles with `loyalty.stamp` (waiters, managers, owners) also `loyalty.stamp` (decision 2026-12-17). The role is
   checked on every request as well, and once a day, when the token is renewed, its abilities follow the role. The
   Loyalty module is checked on every request (`403 MODULE_DISABLED`), and `modules` in the profile tells the app
@@ -497,6 +497,7 @@ ever changed. `Payment`: `id, method, method_label, amount, currency, reference,
 | GET | `/roles` | users.view |
 | GET / POST | `/users` | users.view / users.manage — POST `{name, email, role: owner \| manager \| waiter, password?, locale?}`; without a password the person gets an invitation (72 h link) |
 | GET / PATCH | `/users/{id}` | users.view / users.manage |
+| PUT | `/users/{id}/selling` | users.manage, owners only — `{allowed}`: whether a manager or waiter may sell and top up vouchers (`vouchers.sell`, `vouchers.reload`); effective at once, also in the app. Until the owner chooses, managers may and waiters may not; a new role starts there again. `can_sell_vouchers` in the user (null for owners) |
 | POST | `/users/{id}/deactivate` · `/activate` · `/password-reset` | users.manage — deactivation revokes tokens and sessions; `password-reset` sends the invitation again to people who never signed in |
 | GET | `/devices` | devices.view |
 | GET | `/devices/current` | any — the device of this request, or `null` |
