@@ -14,6 +14,7 @@ use App\Models\Medium;
 use App\Models\Restaurant;
 use App\Models\SystemSetting;
 use App\Models\Voucher;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -144,6 +145,23 @@ final class GiftLinkTest extends TestCase
 
         Mail::assertSent(TemplatedMail::class, static fn (TemplatedMail $m): bool => $m->hasTo('ana@example.com')
             && str_contains($m->htmlBody, '/gift#GCPV1.') && $m->voucherPdf !== null);
+    }
+
+    public function test_the_e_mail_header_shows_the_logo_and_without_one_the_name(): void
+    {
+        $restaurant = $this->restaurant();
+        $this->oneCard($restaurant);
+        $this->sellGift(['customer' => ['first_name' => 'Ana', 'email' => 'ana@example.com']]);
+        Mail::assertSent(TemplatedMail::class, static fn (TemplatedMail $m): bool => $m->hasTo('ana@example.com')
+            && $m->logo === null && ! str_contains($m->render(), '<img'));
+
+        $this->postJson('/api/v1/settings/logo', ['logo' => UploadedFile::fake()->image('logo.png', 400, 100)])->assertSuccessful();
+        $this->sellGift(['customer' => ['first_name' => 'Eva', 'email' => 'eva@example.com'], 'gift_email' => 'mia@example.com']);
+        foreach (['eva@example.com', 'mia@example.com'] as $to) {
+            Mail::assertSent(TemplatedMail::class, static fn (TemplatedMail $m): bool => $m->hasTo($to)
+                && $m->logo !== null && $m->logo['width'] === 160 && $m->logo['height'] === 40
+                && str_contains($m->render(), 'alt="'.e($m->restaurantName).'" width="160" height="40"'));
+        }
     }
 
     public function test_the_gift_link_pays_at_the_till_until_it_is_added(): void

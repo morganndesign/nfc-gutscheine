@@ -239,6 +239,7 @@ final class GiftDeliveryService
             $language,
             [$this->pdf->fileName($voucher), $this->pdf->render($voucher, $payload)],
             $t['pdf'],
+            VoucherPdf::mailLogo($restaurant),
         );
     }
 
@@ -274,6 +275,7 @@ final class GiftDeliveryService
             $color,
             $restaurant->settings->receipt_footer,
             $language,
+            logo: VoucherPdf::mailLogo($restaurant),
         );
     }
 
