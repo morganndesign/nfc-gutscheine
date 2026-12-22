@@ -28,6 +28,8 @@ export interface NavItem {
   label: MessageKey
   icon: LucideIcon
   permission: Permission
+  /** Not shown to people with this permission: they reach the page another way. */
+  unlessPermission?: Permission
   requiresRestaurant?: boolean
   /** Hidden when this product module is switched off (for the platform or the restaurant). */
   module?: ModuleKey
@@ -40,6 +42,16 @@ export interface NavItem {
 export const RESTAURANT_NAV: NavItem[] = [
   { href: "/dashboard", label: "nav.dashboard", icon: LayoutDashboard, permission: "dashboard.view", requiresRestaurant: true },
   { href: "/vouchers", module: "vouchers", label: "nav.vouchers", icon: Ticket, permission: "vouchers.view", requiresRestaurant: true },
+  // Whoever may sell but not see all vouchers (a waiter the owner allowed): straight to the sale form.
+  {
+    href: "/vouchers/new",
+    module: "vouchers",
+    label: "vouchers.sell",
+    icon: Ticket,
+    permission: "vouchers.sell",
+    unlessPermission: "vouchers.view",
+    requiresRestaurant: true,
+  },
   { href: "/transactions", module: "vouchers", label: "nav.transactions", icon: ArrowLeftRight, permission: "transactions.view", requiresRestaurant: true },
   { href: "/cash-up", module: "vouchers", feature: "cash_up", label: "nav.cashUp", icon: Wallet, permission: "transactions.view", requiresRestaurant: true },
   { href: "/customers", label: "nav.customers", icon: UserSquare2, permission: "customers.view", requiresRestaurant: true },
@@ -89,16 +101,18 @@ export function featureHidden(user: { platform?: { hidden_features?: HiddenFeatu
 export function navItemVisible(item: NavItem, user: NavUser): boolean {
   return (
     user.permissions.includes(item.permission) &&
+    (!item.unlessPermission || !user.permissions.includes(item.unlessPermission)) &&
     (!item.requiresRestaurant || !!user.restaurant) &&
     (!item.module || user.modules.includes(item.module)) &&
     (!item.feature || !featureHidden(user, item.feature))
   )
 }
 
-/** The navigation entry a page belongs to: the longest matching prefix, if any. */
-export function navItemForPath(pathname: string): NavItem | undefined {
+/** The navigation entry a page belongs to: the longest matching prefix, if any (for `user`, without entries meant for others). */
+export function navItemForPath(pathname: string, user?: NavUser): NavItem | undefined {
   return [...RESTAURANT_NAV, ...MANAGE_NAV, ...PLATFORM_NAV]
     .filter((i) => pathname === i.href || pathname.startsWith(`${i.href}/`))
+    .filter((i) => !user || !i.unlessPermission || !user.permissions.includes(i.unlessPermission))
     .sort((a, b) => b.href.length - a.href.length)[0]
 }
 

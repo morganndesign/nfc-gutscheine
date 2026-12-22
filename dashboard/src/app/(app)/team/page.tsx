@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Gift, KeyRound, Loader2, MoreHorizontal, Pencil, Plus, UserCheck, UserX, Users } from "lucide-react"
+import { Gift, KeyRound, Loader2, MoreHorizontal, Pencil, Plus, Ticket, UserCheck, UserX, Users } from "lucide-react"
 import { toast } from "sonner"
 import { UserStatusBadge } from "@/components/common/user-status-badge"
 import { PageHeader } from "@/components/common/page-header"
@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { useLoyaltyGrant, useRoles, useSaveUser, useUserAction, useUsers } from "@/lib/api/hooks"
+import { useLoyaltyGrant, useRoles, useSaveUser, useSellingGrant, useUserAction, useUsers } from "@/lib/api/hooks"
 import { ApiError, errorMessage } from "@/lib/api/client"
 import type { StaffUser } from "@/lib/api/types"
 import { useAuth } from "@/lib/auth"
@@ -199,6 +199,68 @@ function LoyaltyGrants({ users }: { users: StaffUser[] }) {
   )
 }
 
+/**
+ * Who sells and tops up vouchers (decision 2026-12-22): owners always, everyone else as the owner chooses. Until then
+ * managers do and waiters do not.
+ */
+function SellingGrants({ users }: { users: StaffUser[] }) {
+  const t = useT()
+  const grant = useSellingGrant()
+  const [pending, setPending] = useState<string | null>(null)
+
+  const change = async (u: StaffUser, allowed: boolean) => {
+    setPending(u.id)
+    try {
+      await grant.mutateAsync({ id: u.id, allowed })
+      toast.success(t(allowed ? "team.selling.allowed" : "team.selling.revoked", { name: u.name }))
+    } catch (e) {
+      toast.error(errorMessage(e))
+    } finally {
+      setPending(null)
+    }
+  }
+
+  return (
+    <section aria-labelledby="selling-grants" className="bg-card rounded-2xl border p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <Ticket className="text-muted-foreground mt-0.5 size-5 shrink-0" aria-hidden />
+        <div className="space-y-1">
+          <h2 id="selling-grants" className="font-medium">
+            {t("team.selling.title")}
+          </h2>
+          <p className="text-muted-foreground text-sm">{t("team.selling.description")}</p>
+        </div>
+      </div>
+      <ul className="mt-4 divide-y">
+        {users.map((u) => (
+          <li key={u.id} className="flex items-center justify-between gap-4 py-3">
+            <div className="min-w-0">
+              <div className="truncate text-sm font-medium">{u.name}</div>
+              <div className="text-muted-foreground truncate text-xs">
+                {u.role ? t(`roles.${u.role.slug}` as MessageKey) : null}
+                {u.status === "active" ? null : ` · ${t("team.loyalty.inactive")}`}
+              </div>
+            </div>
+            {u.can_sell_vouchers === null ? (
+              <span className="text-muted-foreground text-sm">{t("team.selling.always")}</span>
+            ) : (
+              <div className="flex items-center gap-2">
+                {pending === u.id ? <Loader2 className="text-muted-foreground size-4 animate-spin" aria-hidden /> : null}
+                <Switch
+                  checked={u.can_sell_vouchers}
+                  disabled={pending !== null}
+                  aria-label={t("team.selling.switch", { name: u.name })}
+                  onCheckedChange={(v) => void change(u, v)}
+                />
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function TeamContent() {
   const t = useT()
   const confirm = useConfirm()
@@ -336,6 +398,7 @@ function TeamContent() {
           <EmptyState icon={Users} title={t("team.empty")} />
         )}
       </div>
+      {manage && me?.role.slug === "owner" && me.modules.includes("vouchers") && data ? <SellingGrants users={data.data} /> : null}
       {manage && me?.role.slug === "owner" && data ? <LoyaltyGrants users={data.data} /> : null}
       {editing ? (
         <UserDialog

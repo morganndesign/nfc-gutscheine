@@ -61,6 +61,8 @@ const ACTIONS = new Set([
   "user.updated",
   "user.loyalty_allowed",
   "user.loyalty_revoked",
+  "user.selling_allowed",
+  "user.selling_revoked",
   "voucher.blocked",
   "voucher.expired",
   "voucher.qr_reissued",

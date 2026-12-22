@@ -60,7 +60,7 @@ export function AppSidebar() {
   if (!user) return null
   const visible = (items: NavItem[]) => items.filter((i) => navItemVisible(i, user))
 
-  const current = navItemForPath(pathname)?.href
+  const current = navItemForPath(pathname, user)?.href
   const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" || pathname.startsWith("/admin/restaurants") : current === href)
 
   const renderGroup = (label: MessageKey | null, items: NavItem[]) =>

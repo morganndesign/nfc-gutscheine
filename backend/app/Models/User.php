@@ -33,6 +33,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string $password
  * @property UserStatus $status
  * @property bool $can_give_loyalty A manager the owner allowed to give loyalty (decision 2026-10-05).
+ * @property bool|null $can_sell_vouchers The owner's choice for this manager or waiter; null: as the role (decision 2026-12-22).
  * @property string $locale
  * @property Carbon|null $last_login_at
  * @property string|null $last_login_ip
@@ -80,6 +81,7 @@ class User extends Authenticatable implements CanResetPasswordContract
             'status' => UserStatus::class,
             'failed_login_attempts' => 'integer',
             'can_give_loyalty' => 'boolean',
+            'can_sell_vouchers' => 'boolean',
         ];
     }
 
@@ -117,7 +119,8 @@ class User extends Authenticatable implements CanResetPasswordContract
 
     /**
      * The role's permissions plus what the owner granted this person: a manager may give loyalty when the owner
-     * allowed it (`can_give_loyalty`, decision 2026-10-05). Never more than the owner has.
+     * allowed it (`can_give_loyalty`, decision 2026-10-05), and managers and waiters take money for vouchers (sell,
+     * top up) as the owner chose (`can_sell_vouchers`, decision 2026-12-22). Never more than the owner has.
      *
      * @return list<string>
      */
@@ -127,8 +130,21 @@ class User extends Authenticatable implements CanResetPasswordContract
         if ($this->mayBeGrantedLoyalty() && $this->can_give_loyalty && ! in_array(PermissionEnum::VouchersSellComplimentary->value, $slugs, true)) {
             $slugs[] = PermissionEnum::VouchersSellComplimentary->value;
         }
+        if ($this->mayBeGrantedSelling() && $this->can_sell_vouchers !== null) {
+            $selling = [PermissionEnum::VouchersSell->value, PermissionEnum::VouchersReload->value];
+            $slugs = $this->can_sell_vouchers
+                ? array_values(array_unique([...$slugs, ...$selling]))
+                // Without selling there is nothing to give loyalty with either.
+                : array_values(array_diff($slugs, [...$selling, PermissionEnum::VouchersSellComplimentary->value]));
+        }
 
         return $slugs;
+    }
+
+    /** The owner chooses for managers (yes unless taken back) and waiters (no unless allowed); owners always sell. */
+    public function mayBeGrantedSelling(): bool
+    {
+        return in_array($this->roleSlug(), [RoleSlug::Manager, RoleSlug::Waiter], true);
     }
 
     /** Only managers can be granted loyalty; owners have it by role, waiters never. */

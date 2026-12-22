@@ -203,7 +203,7 @@ final class SecuritySweepTest extends TestCase
         $power = [
             'role' => 'platform_admin', 'role_id' => 1, 'role_slug' => 'owner', 'restaurant_id' => $b->id,
             'is_platform_admin' => true, 'permissions' => ['platform.settings.manage'], 'status' => 'active',
-            'can_give_loyalty' => true, 'email_verified_at' => now()->toIso8601String(),
+            'can_give_loyalty' => true, 'can_sell_vouchers' => true, 'email_verified_at' => now()->toIso8601String(),
         ];
 
         Sanctum::actingAs($waiter, ['*']);
@@ -214,6 +214,7 @@ final class SecuritySweepTest extends TestCase
         $this->assertNotTrue($waiter->is_platform_admin);
         $this->assertSame(RoleSlug::Waiter, $waiter->role->slug);
         $this->assertFalse((bool) $waiter->can_give_loyalty);
+        $this->assertNull($waiter->can_sell_vouchers);
 
         Sanctum::actingAs($owner, ['*']);
         $this->patchJson("/api/v1/users/{$waiter->id}", ['name' => 'Anna H.'] + array_diff_key($power, ['role' => 1, 'role_slug' => 1]));

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Who sells vouchers (decision 2026-12-22):** *Team → Gutscheine verkaufen* lists everyone with a switch per manager
+  and waiter: may they sell and top up vouchers. Owners always may. Nothing changes until the owner decides (managers
+  yes, waiters no). Effective at once, also on phones signed in to the waiter app. A waiter who may sell gets
+  *Sell voucher* in the menu, without the voucher and guest lists. `PUT /users/{id}/selling`.
 - **Fix: "Stand korrigieren" could not be confirmed.** The field suggests "+1" but only accepted "1" or "-1", and the
   button showed a spinner while nothing was running. A leading plus and a typed dash now work, the spinner appears only
   while saving, the cursor starts in the amount, and the dialog says that a reason is required.

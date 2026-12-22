@@ -337,8 +337,9 @@ export function useReverseTransaction() {
 
 // ---------------------------------------------------------------- customers
 
-export function useCustomers(search: string, page = 1) {
+export function useCustomers(search: string, page = 1, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: [...keys.customers, search, page],
     queryFn: () => api<Paginated<Customer>>("/customers", { query: { search, page } }),
     placeholderData: keepPreviousData,
@@ -410,6 +411,14 @@ export function useLoyaltyGrant() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ id, allowed }: { id: string; allowed: boolean }) => api(`/users/${id}/loyalty`, { method: "PUT", body: { allowed } }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.users }),
+  })
+}
+
+export function useSellingGrant() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, allowed }: { id: string; allowed: boolean }) => api(`/users/${id}/selling`, { method: "PUT", body: { allowed } }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: keys.users }),
   })
 }

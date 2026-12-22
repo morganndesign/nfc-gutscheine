@@ -278,6 +278,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('users/{user}', [UserController::class, 'show'])->middleware('can:users.view');
             Route::patch('users/{user}', [UserController::class, 'update'])->middleware('can:users.manage');
             Route::put('users/{user}/loyalty', [UserController::class, 'loyalty'])->middleware(['module:vouchers', 'can:users.manage']);
+            Route::put('users/{user}/selling', [UserController::class, 'selling'])->middleware(['module:vouchers', 'can:users.manage']);
             Route::post('users/{user}/deactivate', [UserController::class, 'deactivate'])->middleware('can:users.manage');
             Route::post('users/{user}/activate', [UserController::class, 'activate'])->middleware('can:users.manage');
             Route::post('users/{user}/password-reset', [UserController::class, 'sendPasswordReset'])->middleware('can:users.manage');

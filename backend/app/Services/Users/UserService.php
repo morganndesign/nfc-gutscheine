@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Users;
 
+use App\Enums\Permission;
 use App\Enums\RoleSlug;
 use App\Enums\SecurityEventType;
 use App\Enums\UserStatus;
@@ -16,6 +17,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Notifications\SignInEmailChanged;
 use App\Services\Audit\AuditLogger;
+use App\Services\Auth\DeviceTokenService;
 use App\Services\Auth\LoginCodeService;
 use App\Services\Security\SecurityEventRecorder;
 use App\Support\Actor;
@@ -104,6 +106,8 @@ final class UserService
                 if ($role->getKey() !== $user->role_id) {
                     // A loyalty grant belongs to the manager role: a new role starts without it.
                     $user->can_give_loyalty = false;
+                    // Selling too: back to what the new role may do.
+                    $user->can_sell_vouchers = null;
                 }
                 $user->role_id = $role->getKey();
             }
@@ -164,6 +168,38 @@ final class UserService
                 $this->audit->log($allowed ? 'user.loyalty_allowed' : 'user.loyalty_revoked', $actor, $locked,
                     ['can_give_loyalty' => ! $allowed], ['can_give_loyalty' => $allowed]);
                 $this->events->record(SecurityEventType::StaffChange, $actor, subject: $locked, data: ['fields' => ['can_give_loyalty'], 'can_give_loyalty' => $allowed]);
+            }
+
+            return $locked->load('role');
+        });
+    }
+
+    /**
+     * The owner chooses whether a manager or waiter may sell and top up vouchers (decision 2026-12-22). Only an owner
+     * of the same restaurant. Effective at once, also on phones already signed in to the waiter app.
+     */
+    public function setSellingGrant(Actor $actor, User $user, bool $allowed): User
+    {
+        $owner = $actor->user;
+        if ($owner === null || $owner->roleSlug() !== RoleSlug::Owner || ! $owner->belongsToRestaurant($user->restaurant_id)) {
+            throw new RoleAssignmentException('Only the owner can choose who sells vouchers.');
+        }
+        if (! $user->mayBeGrantedSelling()) {
+            throw new RoleAssignmentException('Owners always sell vouchers.');
+        }
+
+        return DB::transaction(function () use ($actor, $user, $allowed): User {
+            $locked = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            $before = in_array(Permission::VouchersSell->value, $locked->permissionSlugs(), true);
+            if ($before !== $allowed) {
+                $locked->forceFill(['can_sell_vouchers' => $allowed])->save();
+                // The app's tokens list what they may do: without this a waiter could sell only after the next renewal.
+                foreach ($locked->tokens()->whereNotNull('device_id')->whereNull('revoked_at')->get() as $token) {
+                    $token->forceFill(['abilities' => DeviceTokenService::abilitiesFor($locked)])->saveQuietly();
+                }
+                $this->audit->log($allowed ? 'user.selling_allowed' : 'user.selling_revoked', $actor, $locked,
+                    ['can_sell_vouchers' => $before], ['can_sell_vouchers' => $allowed]);
+                $this->events->record(SecurityEventType::StaffChange, $actor, subject: $locked, data: ['fields' => ['can_sell_vouchers'], 'can_sell_vouchers' => $allowed]);
             }
 
             return $locked->load('role');

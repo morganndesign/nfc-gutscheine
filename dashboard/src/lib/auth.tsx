@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation"
 import { api, ApiError, prefetchCsrfCookie } from "@/lib/api/client"
 import { setRegional } from "@/lib/regional"
 import type { Permission, SessionUser } from "@/lib/api/types"
-import { MANAGE_NAV, PLATFORM_NAV, RESTAURANT_NAV, featureHidden, navItemVisible } from "@/components/layout/nav"
+import { navItemForPath, featureHidden, navItemVisible } from "@/components/layout/nav"
 
 interface AuthContextValue {
   user: SessionUser | null
@@ -141,9 +141,7 @@ export function safeRedirectPath(next: string | null): string | null {
  */
 export function mayOpen(user: SessionUser, path: string): boolean {
   const pathname = path.split(/[?#]/)[0]
-  const item = [...RESTAURANT_NAV, ...MANAGE_NAV, ...PLATFORM_NAV]
-    .filter((i) => pathname === i.href || pathname.startsWith(`${i.href}/`))
-    .sort((a, b) => b.href.length - a.href.length)[0]
+  const item = navItemForPath(pathname, user)
   if (!item) return !pathname.startsWith("/admin") || user.is_platform_admin
   return navItemVisible(item, user)
 }
@@ -161,5 +159,6 @@ export function homeFor(user: SessionUser): string {
   // Waiters redeem vouchers and stamp loyalty cards.
   if (user.modules.includes("vouchers") && user.permissions.includes("vouchers.redeem") && !featureHidden(user, "web_till")) return "/waiter"
   if (user.modules.includes("loyalty") && user.permissions.includes("loyalty.stamp")) return "/loyalty/scan"
+  if (user.modules.includes("vouchers") && user.permissions.includes("vouchers.sell")) return "/vouchers/new"
   return "/account"
 }
