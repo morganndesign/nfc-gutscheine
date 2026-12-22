@@ -86,4 +86,20 @@ final class GiftMessageTest extends TestCase
         $this->assertStringContainsString('<div class="message">Wir freuen uns auf Sie.</div>', $html);
         $this->assertStringNotContainsString('class="for"', $html);
     }
+
+    public function test_the_longest_texts_stay_on_one_page_in_dm_sans(): void
+    {
+        $restaurant = $this->restaurant(['locale' => 'de_AT']);
+        $restaurant->settings->update(['voucher_headline' => 'Ein ganz besonderes Geschenk zum fünfzigsten Geburtstag']);
+        $this->actingAsStaff($restaurant);
+        $response = $this->withHeaders($this->idempotency())->postJson('/api/v1/vouchers', [
+            'value' => 3000, 'form' => 'printable', 'payment' => $this->cashPayment(),
+            'recipient_name' => 'Anna', 'gift_message' => rtrim(mb_substr(str_repeat('Alles Gute und einen schönen Abend! ', 9), 0, 300)),
+        ])->assertCreated();
+
+        $pdf = app(VoucherPdf::class)->render(Voucher::query()->findOrFail($response->json('data.id')), (string) $response->json('printable.payload'));
+        $this->assertSame(1, preg_match_all('~/Type /Page\b(?!s)~', $pdf));
+        $this->assertStringContainsString('DMSans-Regular', $pdf);
+        $this->assertStringContainsString('DMSans-SemiBold', $pdf);
+    }
 }

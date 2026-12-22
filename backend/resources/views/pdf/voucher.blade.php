@@ -3,50 +3,63 @@
 <head>
 <meta charset="utf-8">
 <style>
-    /* A5 (148 × 210 mm): the voucher as a real card (ID-1, 85.6 × 54 mm, here at 120 × 75.7 mm) on a letter. */
+    /*
+     * A5 (419.5 × 595.3 pt) on an 8 pt grid: every gap is a multiple of 8 pt, text lines are 8, 12, 16, 24 or 32 pt.
+     * The voucher is a card of 336 × 208 pt (close to ID-1 proportions) on a letter. One typeface: DM Sans.
+     */
     @page { margin: 0; }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: 'DejaVu Sans', sans-serif; color: #1a1a1a; background: #ffffff; }
-    .sheet { padding: 16mm 14mm 0; }
+    body { margin: 0; font-family: 'DM Sans', 'DejaVu Sans', sans-serif; font-size: 8pt; line-height: 12pt; color: #1a1a1a; background: #ffffff; }
+    .sheet { padding-top: 40pt; }
 
-    .card { position: relative; width: 120mm; height: 75.7mm; margin: 0 auto; border-radius: 4.5mm; background: {{ $brand }}; color: {{ $ink }}; overflow: hidden; }
-    .ring { position: absolute; border-radius: 50%; border: 0.35mm solid {{ $accent }}; }
-    .ring.one { width: 88mm; height: 88mm; right: -40mm; top: -44mm; opacity: 0.30; }
-    .ring.two { width: 60mm; height: 60mm; right: -26mm; top: -30mm; opacity: 0.22; }
-    .brand { position: absolute; left: 8mm; top: 7mm; font-size: 11pt; font-weight: bold; letter-spacing: 0.2pt; }
-    .brand img { max-height: 11mm; max-width: 48mm; }
-    .kind { position: absolute; right: 8mm; top: 8.2mm; font-size: 6.5pt; letter-spacing: 2.6pt; text-transform: uppercase; font-weight: bold; color: {{ $accent }}; }
-    .for { position: absolute; left: 8mm; bottom: 27mm; font-family: 'DejaVu Serif', serif; font-style: italic; font-size: 10.5pt; }
-    .label { position: absolute; left: 8mm; bottom: 20.5mm; font-size: 6pt; letter-spacing: 2.4pt; text-transform: uppercase; font-weight: bold; color: {{ $accent }}; }
-    .value { position: absolute; left: 7.4mm; bottom: 6.5mm; font-size: 30pt; font-weight: bold; letter-spacing: -0.4pt; line-height: 1; }
+    .card { position: relative; width: 336pt; height: 208pt; margin: 0 auto; border-radius: 16pt; background: {{ $brand }}; color: {{ $ink }}; overflow: hidden; }
+    .ring { position: absolute; border-radius: 50%; border: 1pt solid {{ $accent }}; }
+    .ring.one { width: 248pt; height: 248pt; right: -112pt; top: -124pt; opacity: 0.30; }
+    .ring.two { width: 168pt; height: 168pt; right: -72pt; top: -84pt; opacity: 0.22; }
+    .brand { position: absolute; left: 24pt; top: 24pt; font-size: 14pt; font-weight: bold; line-height: 16pt; }
+    .brand img { display: block; max-height: 40pt; max-width: 144pt; }
+    .plate { padding: 8pt; border-radius: 8pt; }
+    .kind { position: absolute; right: 24pt; top: 24pt; font-size: 8pt; line-height: 16pt; letter-spacing: 2pt; text-transform: uppercase; font-weight: bold; color: {{ $accent }}; }
+    .bottom { position: absolute; left: 24pt; right: 24pt; bottom: 24pt; }
+    .for { margin-bottom: 8pt; font-size: 12pt; line-height: 16pt; }
+    .label { font-size: 8pt; line-height: 8pt; letter-spacing: 2pt; text-transform: uppercase; font-weight: bold; color: {{ $accent }}; }
+    .value { margin-top: 8pt; font-size: 32pt; line-height: 32pt; font-weight: bold; letter-spacing: -0.5pt; }
 
-    .note { width: 112mm; margin: 14mm auto 0; text-align: center; }
-    .headline { font-family: 'DejaVu Serif', serif; font-style: italic; font-size: 17pt; line-height: 1.2; color: #1a1a1a; }
-    .message { margin-top: 4mm; font-family: 'DejaVu Serif', serif; font-size: 10.5pt; line-height: 1.55; color: #333333; }
-    .message.personal { font-style: italic; font-size: 11.5pt; color: #1a1a1a; }
+    .note { width: 336pt; margin: 40pt auto 0; text-align: center; }
+    .headline { font-size: 20pt; line-height: 24pt; font-weight: bold; }
+    .message { margin-top: 8pt; font-size: 11pt; line-height: 16pt; color: #4a4a4a; }
+    .message.personal { color: #1a1a1a; }
 
-    .divider { width: 24mm; margin: 11mm auto 0; border-top: 0.3mm solid {{ $rule }}; }
+    .divider { width: 64pt; margin: 32pt auto 0; border-top: 1pt solid {{ $rule }}; }
 
-    .redeem { width: 120mm; margin: 11mm auto 0; border-collapse: collapse; }
+    .redeem { width: 336pt; margin: 32pt auto 0; border-collapse: collapse; }
     .redeem td { vertical-align: middle; padding: 0; }
-    .qr { width: 34mm; height: 34mm; display: block; }
-    .info { padding-left: 9mm; }
-    .how { font-size: 9.5pt; font-weight: bold; line-height: 1.35; }
-    .fine { margin-top: 2mm; font-size: 7pt; line-height: 1.45; color: #6b6b6b; }
+    .redeem td.code { width: 72pt; }
+    .redeem td.info { padding-left: 16pt; }
+    .qr { width: 72pt; height: 72pt; display: block; }
+    .how { font-size: 9pt; line-height: 12pt; font-weight: bold; }
+    .fine { margin-top: 8pt; font-size: 8pt; line-height: 12pt; color: #6b6b6b; }
 
-    .footer { position: absolute; left: 0; right: 0; bottom: 9mm; text-align: center; font-size: 7pt; letter-spacing: 1.6pt; text-transform: uppercase; color: #9a9a9a; }
+    /* Long headline or message. */
+    .dense .note { margin-top: 32pt; }
+    .dense .message { font-size: 10pt; line-height: 12pt; }
+    .dense .divider, .dense .redeem { margin-top: 24pt; }
+
+    .footer { position: absolute; left: 0; right: 0; bottom: 24pt; text-align: center; font-size: 8pt; line-height: 16pt; letter-spacing: 2pt; text-transform: uppercase; color: #8a8a8a; }
 </style>
 </head>
 <body>
-<div class="sheet">
+<div class="sheet{{ $dense ? ' dense' : '' }}">
     <div class="card">
         <div class="ring one"></div>
         <div class="ring two"></div>
-        <div class="brand">@if ($logo)<img src="{{ $logo }}" alt="{{ $restaurantName }}">@else{{ $restaurantName }}@endif</div>
+        <div class="brand{{ $logoPlate ? ' plate' : '' }}"@if ($logoPlate) style="background: {{ $logoPlate }};"@endif>@if ($logo)<img src="{{ $logo }}" alt="{{ $restaurantName }}">@else{{ $restaurantName }}@endif</div>
         <div class="kind">{{ $copy['voucher'] }}</div>
-        @if ($recipient)<div class="for">{{ $copy['for'] }} {{ $recipient }}</div>@endif
-        <div class="label">{{ $copy['value'] }}</div>
-        <div class="value">{{ $value }}</div>
+        <div class="bottom">
+            @if ($recipient)<div class="for">{{ $copy['for'] }} {{ $recipient }}</div>@endif
+            <div class="label">{{ $copy['value'] }}</div>
+            <div class="value">{{ $value }}</div>
+        </div>
     </div>
 
     <div class="note">
@@ -58,11 +71,10 @@
 
     <table class="redeem">
         <tr>
-            <td style="width: 34mm;"><img class="qr" src="{{ $qr }}" alt="QR"></td>
+            <td class="code"><img class="qr" src="{{ $qr }}" alt="QR"></td>
             <td class="info">
                 <div class="how">{{ $howTo }}</div>
-                <div class="fine">{{ $validity }}</div>
-                <div class="fine">{{ $copy['keepSafe'] }}</div>
+                <div class="fine">{{ $validity }}<br>{{ $copy['keepSafe'] }}</div>
             </td>
         </tr>
     </table>
