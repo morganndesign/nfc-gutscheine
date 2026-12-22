@@ -12,7 +12,8 @@ use App\Models\RestaurantLogo;
 /**
  * How a program's Wallet pass looks, as the restaurant set it in the dashboard: background, text and stamp colours,
  * the logo (the program's own, else the restaurant's), an optional strip picture behind the stamps and an optional
- * stamp icon. `version` changes whenever any of it does, so the picture URLs Google caches change with it.
+ * stamp icon, and the icon for the lock screen (the program's own, else the logo, else the GiftCard Pro app icon).
+ * `version` changes whenever any of it does, so the picture URLs Google caches change with it.
  */
 final class WalletDesign
 {
@@ -29,6 +30,14 @@ final class WalletDesign
         public readonly ?string $icon,
         public readonly string $version,
     ) {}
+
+    /** The GiftCard Pro app icon: the lock screen icon of a program without an icon or logo of its own. */
+    public static function appIcon(): ?string
+    {
+        $bytes = @file_get_contents(resource_path('wallet/app-icon.png'));
+
+        return is_string($bytes) && $bytes !== '' ? $bytes : null;
+    }
 
     public static function for(LoyaltyProgram $program, ?Restaurant $restaurant = null): self
     {
@@ -48,12 +57,14 @@ final class WalletDesign
             $restaurantLogoVersion = $logo === null ? null : sha1($logo);
         }
 
+        $icon = $images['icon'] ?? ($logo === null ? self::appIcon() : null);
         $background = strtoupper($program->color);
         $foreground = $program->text_color !== null ? strtoupper($program->text_color) : WalletImages::foreground($background);
         $stampColor = $program->stamp_color !== null ? strtoupper($program->stamp_color) : $foreground;
         $version = substr(sha1(implode('|', [
             $background, $foreground, $stampColor, $program->show_name ? '1' : '0', (string) $program->logo_scale, (string) $program->strip_position,
             $program->logo_version, $program->strip_version, $program->stamp_version, $program->icon_version, $restaurantLogoVersion,
+            $icon !== null && $program->icon_version === null && $logo === null ? 'app-icon' : '',
         ])), 0, 10);
 
         return new self(
@@ -66,7 +77,7 @@ final class WalletDesign
             $logo,
             $images['strip'] ?? null,
             $images['stamp'] ?? null,
-            $images['icon'] ?? null,
+            $icon,
             $version,
         );
     }
