@@ -6,6 +6,9 @@
   and waiter: may they sell and top up vouchers. Owners always may. Nothing changes until the owner decides (managers
   yes, waiters no). Effective at once, also on phones signed in to the waiter app. A waiter who may sell gets
   *Sell voucher* in the menu, without the voucher and guest lists. `PUT /users/{id}/selling`.
+- **Fix: "Stand korrigieren" could not be confirmed.** The field suggests "+1" but only accepted "1" or "-1", and the
+  button showed a spinner while nothing was running. A leading plus and a typed dash now work, the spinner appears only
+  while saving, the cursor starts in the amount, and the dialog says that a reason is required.
 - **Voucher PDF redesigned:** DM Sans throughout, an 8 pt spacing grid, a smaller QR (25 mm) with compact text next to
   it. Without a logo of its own the restaurant's voucher shows the logo of its loyalty card. Voucher and gift e-mails
   show the same logo in their header instead of the restaurant's name.
