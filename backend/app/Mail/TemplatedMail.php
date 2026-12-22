@@ -29,6 +29,8 @@ final class TemplatedMail extends Mailable
         public readonly ?array $voucherPdf = null,
         /** One line under the text that points to the attachment, in the template's language. */
         public readonly ?string $attachmentNote = null,
+        /** @var array{png: string, width: int, height: int, plate: string|null}|null Shown instead of the name, inside the e-mail (no remote image). */
+        public readonly ?array $logo = null,
     ) {}
 
     public function envelope(): Envelope

@@ -3,7 +3,8 @@
 ## Unreleased
 
 - **Voucher PDF redesigned:** DM Sans throughout, an 8 pt spacing grid, a smaller QR (25 mm) with compact text next to
-  it. Without a logo of its own the restaurant's voucher shows the logo of its loyalty card.
+  it. Without a logo of its own the restaurant's voucher shows the logo of its loyalty card. Voucher and gift e-mails
+  show the same logo in their header instead of the restaurant's name.
 - **Hide leftover features (decision 2026-12-19):** Admin → System settings → *Features in the menu* has a switch
   for each part of the old voucher-only system: online shop, POS systems and POS partners, cash-up, the browser till
   (Redeem), API and NFC cards. Switched off, its menu entry and settings tab disappear for everyone; the feature, its

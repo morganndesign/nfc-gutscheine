@@ -9,6 +9,7 @@ use App\Models\LoyaltyProgramImage;
 use App\Models\Restaurant;
 use App\Models\RestaurantLogo;
 use App\Models\Voucher;
+use App\Services\Wallet\WalletImages;
 use App\Support\Money;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -155,6 +156,29 @@ final class VoucherPdf
 
         return $program === null ? null : LoyaltyProgramImage::query()
             ->where('program_id', $program->getKey())->where('kind', 'logo')->first();
+    }
+
+    /**
+     * The same logo for the header of an e-mail about the voucher, drawn at twice its size (at most 200 × 40 px) for
+     * sharp screens; null without a logo: then the header shows the restaurant's name.
+     *
+     * @return array{png: string, width: int, height: int, plate: string|null}|null
+     */
+    public static function mailLogo(Restaurant $restaurant): ?array
+    {
+        $logo = self::logo($restaurant);
+        $png = $logo === null ? null : WalletImages::logo((string) base64_decode($logo->data, true), 400, 80);
+        $size = $png === null ? false : getimagesizefromstring($png);
+        if ($logo === null || $png === null || $size === false) {
+            return null;
+        }
+
+        return [
+            'png' => $png,
+            'width' => max(1, (int) round($size[0] / 2)),
+            'height' => max(1, (int) round($size[1] / 2)),
+            'plate' => self::logoPlate($logo->data, self::hex($restaurant->settings->brand_color, '#0F172A')),
+        ];
     }
 
     /** The colour to put behind a logo that would disappear on the card (a dark logo on a dark card), else null. */

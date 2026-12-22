@@ -12,7 +12,11 @@
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;">
                 <tr>
                     <td style="background:{{ $brandColor }};padding:24px 32px;color:#ffffff;font-size:18px;font-weight:600;">
+                        @if ($logo)
+                        <img src="{{ $message->embedData($logo['png'], 'logo.png', 'image/png') }}" alt="{{ $restaurantName }}" width="{{ $logo['width'] }}" height="{{ $logo['height'] }}" style="display:block;border:0;color:#ffffff;{{ $logo['plate'] ? 'padding:8px;border-radius:8px;background:'.$logo['plate'].';' : '' }}">
+                        @else
                         {{ $restaurantName }}
+                        @endif
                     </td>
                 </tr>
                 <tr>
