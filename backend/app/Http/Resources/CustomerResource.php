@@ -30,6 +30,8 @@ final class CustomerResource extends JsonResource
             'marketing_consent' => $customer->marketing_consent,
             'anonymized' => $customer->anonymized_at !== null,
             'vouchers_count' => $this->whenCounted('vouchers'),
+            // Has the restaurant's Wallet card: a voucher sold to them can go straight onto it (2026-12-22).
+            'has_wallet_card' => $this->whenHas('loyalty_cards_exists', static fn ($v): bool => (bool) $v),
             'vouchers_balance' => $this->whenAggregated('vouchers', 'balance', 'sum', static fn ($v): int => (int) $v),
             'created_at' => $customer->created_at->toIso8601String(),
         ];

@@ -213,6 +213,12 @@ export const vouchers = defineMessages({
     "vouchers.sale.customerDescriptionNoMail":
       "Optional. Guest e-mails are switched off in Settings → Vouchers: nothing is sent; hand over the printed voucher.",
     "vouchers.sale.customerExisting": "Existing",
+    "vouchers.sale.ontoCardExisting": "Put it on {name}'s Wallet card",
+    "vouchers.sale.ontoCardNew": "Put it on their Wallet card if this e-mail already has one",
+    "vouchers.sale.ontoCardHint":
+      "The money shows on their card in Apple or Google Wallet right away; nothing to print. Untick it for a paper voucher, for example as a gift for someone else.",
+    "vouchers.sale.onWalletCard": "{amount} is now on {name}'s Wallet card. Nothing to print: they pay by showing the card.",
+    "vouchers.sale.openWalletCard": "Open the card",
     "vouchers.sale.customerNew": "New",
     "vouchers.sale.searchCustomers": "Search customers …",
     "vouchers.sale.noCustomers": "No customers found.",
@@ -444,6 +450,12 @@ export const vouchers = defineMessages({
     "vouchers.sale.customerDescriptionNoMail":
       "Optional. Gäste-E-Mails sind unter Einstellungen → Gutscheine ausgeschaltet: Es wird nichts gesendet; den gedruckten Gutschein übergeben.",
     "vouchers.sale.customerExisting": "Bestehend",
+    "vouchers.sale.ontoCardExisting": "Auf die Wallet-Karte von {name} laden",
+    "vouchers.sale.ontoCardNew": "Auf die Wallet-Karte laden, falls diese E-Mail schon eine hat",
+    "vouchers.sale.ontoCardHint":
+      "Der Betrag erscheint sofort auf der Karte in Apple oder Google Wallet, es gibt nichts zu drucken. Für einen Papiergutschein, etwa als Geschenk für jemand anderen, Häkchen entfernen.",
+    "vouchers.sale.onWalletCard": "{amount} sind jetzt auf der Wallet-Karte von {name}. Nichts zu drucken: Bezahlt wird mit der Karte.",
+    "vouchers.sale.openWalletCard": "Karte öffnen",
     "vouchers.sale.customerNew": "Neu",
     "vouchers.sale.searchCustomers": "Kunden suchen …",
     "vouchers.sale.noCustomers": "Keine Kunden gefunden.",
@@ -668,6 +680,12 @@ export const vouchers = defineMessages({
     "vouchers.sale.customerDescription": "Opcionalno. Uz e-mail adresu kupac dobija vaučer kao PDF s QR kodom, zajedno s potvrdom.",
     "vouchers.sale.customerDescriptionNoMail": "Opcionalno. E-mailovi gostima su isključeni u Postavke → Vaučeri: ništa se ne šalje; predajte ispisani vaučer.",
     "vouchers.sale.customerExisting": "Postojeći",
+    "vouchers.sale.ontoCardExisting": "Stavi na Wallet karticu: {name}",
+    "vouchers.sale.ontoCardNew": "Stavi na Wallet karticu ako ovaj e-mail već ima karticu",
+    "vouchers.sale.ontoCardHint":
+      "Iznos se odmah vidi na kartici u Apple ili Google Walletu, nema štampanja. Skinite kvačicu za papirni vaučer, npr. kao poklon za nekog drugog.",
+    "vouchers.sale.onWalletCard": "{amount} je sada na Wallet kartici: {name}. Nema štampanja, plaća se pokazivanjem kartice.",
+    "vouchers.sale.openWalletCard": "Otvori karticu",
     "vouchers.sale.customerNew": "Novi",
     "vouchers.sale.searchCustomers": "Pretraži kupce …",
     "vouchers.sale.noCustomers": "Nema pronađenih kupaca.",

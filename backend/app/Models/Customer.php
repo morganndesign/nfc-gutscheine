@@ -58,6 +58,12 @@ class Customer extends Model
         return $this->hasMany(Voucher::class);
     }
 
+    /** @return HasMany<LoyaltyCard, $this> */
+    public function loyaltyCards(): HasMany
+    {
+        return $this->hasMany(LoyaltyCard::class);
+    }
+
     /**
      * @param  Builder<Customer>  $query
      * @return Builder<Customer>

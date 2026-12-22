@@ -46,6 +46,8 @@ final class StoreVoucherRequest extends ApiRequest
             'gift_email' => ['nullable', 'prohibited_unless:form,printable', 'email:rfc', 'max:191'],
             'gift_send_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today', 'before:+1 year'],
             'gift_from' => ['nullable', 'string', 'max:120'],
+            // One card for everything: the money goes onto the customer's Wallet card when they have one (2026-12-22).
+            'onto_wallet_card' => ['sometimes', 'boolean', 'prohibited_unless:form,printable'],
         ];
     }
 }

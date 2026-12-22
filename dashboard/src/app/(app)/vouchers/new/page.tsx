@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { AlertTriangle, ArrowLeft, Check, Loader2, Printer } from "lucide-react"
+import { AlertTriangle, ArrowLeft, Check, Loader2, Printer, Wallet } from "lucide-react"
 import { toast } from "sonner"
 import { PageHeader } from "@/components/common/page-header"
 import { MoneyInput } from "@/components/common/money-input"
@@ -16,6 +16,7 @@ import { PrintableVoucherSheet, useVoucherLook } from "@/components/vouchers/pri
 import { GiftLinkShare, GiftSendFields, type GiftSend, validGiftEmail } from "@/components/gift/gift-link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -54,7 +55,32 @@ function SaleComplete({ sale, sent, onNext }: { sale: SaleResult; sent: GiftSend
           method: t(PAYMENT_METHOD_LABELS[sale.payment.method]),
         })}
       />
-      {printable ? (
+      {sale.wallet_card ? (
+        <Card>
+          <CardContent className="space-y-4 pt-6 text-sm">
+            <p
+              className="flex items-start gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200"
+              role="status"
+            >
+              <Wallet className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>
+                {t("vouchers.sale.onWalletCard", {
+                  amount: formatMoney(sale.data.initial_value, sale.data.currency),
+                  name: sale.wallet_card.first_name || sale.wallet_card.number,
+                })}
+              </span>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" asChild>
+                <Link href={`/loyalty/cards/${sale.wallet_card.id}`}>{t("vouchers.sale.openWalletCard")}</Link>
+              </Button>
+              <Button variant="outline" onClick={onNext}>
+                {t("vouchers.sale.sellAnother")}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : printable ? (
         <div className="grid gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <PrintableVoucherSheet
             qrSvg={printable.qr_svg}
@@ -133,6 +159,8 @@ function SellVoucherContent() {
   // A gift e-mailed to the recipient (decision 2026-12-20), now or on a chosen day.
   const [giftSend, setGiftSend] = useState<GiftSend>({ email: "", sendOn: "", from: "" })
   const [sentGift, setSentGift] = useState<GiftSend | null>(null)
+  // One card for everything: a guest who has the Wallet card gets the money on it (2026-12-22).
+  const [ontoCard, setOntoCard] = useState(true)
   const customers = useCustomers(useDebounce(customerSearch), 1)
   const min = settings?.min_voucher_value ?? 1
   const max = settings?.max_voucher_balance ?? 100_000_000
@@ -163,6 +191,20 @@ function SellVoucherContent() {
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { value: centsToInput(5000), email: "" } })
   const valueCents = parseMoneyInput(form.watch("value")) ?? 0
   const { errors, isSubmitting } = form.formState
+
+  // Which guest's Wallet card the voucher can go onto: the chosen customer who has one, or a new customer's e-mail
+  // (the server checks it). Not for a gift e-mailed to someone else.
+  const chosenId = form.watch("customer_id")
+  const typedEmail = form.watch("email")?.trim() ?? ""
+  const chosen = customers.data?.data.find((c) => c.id === chosenId)
+  const walletChoice: { kind: "existing"; name: string } | { kind: "new" } | null =
+    !settings?.one_card || giftSend.email.trim()
+      ? null
+      : customerMode === "existing" && chosen?.has_wallet_card
+        ? { kind: "existing", name: chosen.full_name }
+        : customerMode === "new" && typedEmail
+          ? { kind: "new" }
+          : null
 
   // Leaving while the outcome is unknown asks first; the key also survives in this tab for the same sale.
   useEffect(() => {
@@ -203,6 +245,7 @@ function SellVoucherContent() {
           gift_email: giftSend.email.trim() || null,
           gift_send_on: giftSend.email.trim() && giftSend.sendOn ? giftSend.sendOn : null,
           gift_from: giftSend.email.trim() && giftSend.from.trim() ? giftSend.from.trim() : null,
+          onto_wallet_card: walletChoice !== null && ontoCard,
         },
       })
       setSentGift(giftSend.email.trim() && result.printable ? giftSend : null)
@@ -245,6 +288,7 @@ function SellVoucherContent() {
           setSale(null)
           setGiftSend({ email: "", sendOn: "", from: "" })
           setSentGift(null)
+          setOntoCard(true)
           setPayment({ method: "cash" })
           idempotencyKey.current = newIdempotencyKey()
           form.reset({
@@ -385,6 +429,17 @@ function SellVoucherContent() {
                   <Label htmlFor="phone">{t("vouchers.sale.phone")}</Label>
                   <Input id="phone" type="tel" autoComplete="off" {...form.register("phone")} />
                 </div>
+              </div>
+            ) : null}
+            {walletChoice ? (
+              <div className="flex items-start gap-3 rounded-2xl border border-emerald-300 bg-emerald-50/60 p-4 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+                <Checkbox id="onto_card" checked={ontoCard} onCheckedChange={(v) => setOntoCard(v === true)} className="mt-0.5" />
+                <Label htmlFor="onto_card" className="block space-y-1 font-normal">
+                  <span className="block font-medium">
+                    {walletChoice.kind === "existing" ? t("vouchers.sale.ontoCardExisting", { name: walletChoice.name }) : t("vouchers.sale.ontoCardNew")}
+                  </span>
+                  <span className="text-muted-foreground block text-xs">{t("vouchers.sale.ontoCardHint")}</span>
+                </Label>
               </div>
             ) : null}
             <div className="grid gap-4 sm:grid-cols-2">

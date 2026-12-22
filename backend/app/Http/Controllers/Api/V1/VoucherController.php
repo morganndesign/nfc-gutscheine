@@ -16,9 +16,11 @@ use App\Http\Resources\PaymentResource;
 use App\Http\Resources\TransactionResource;
 use App\Http\Resources\VoucherResource;
 use App\Models\Card;
+use App\Models\LoyaltyCard;
 use App\Models\Medium;
 use App\Models\Voucher;
 use App\Services\Exports\CsvExporter;
+use App\Services\Loyalty\OneCard;
 use App\Services\Vouchers\GiftDeliveryService;
 use App\Services\Vouchers\GiftService;
 use App\Services\Vouchers\QrCodeService;
@@ -53,9 +55,14 @@ final class VoucherController extends Controller
     public function store(StoreVoucherRequest $request, QrCodeService $qr): JsonResponse
     {
         $key = (string) $request->attributes->get(RequireIdempotencyKey::ATTRIBUTE);
-        $result = $this->vouchers->sell(Actor::fromRequest($request), IssueVoucherData::fromArray($request->validated(), $key));
-        // A gift for the recipient's e-mail: sent now or on the chosen day, with the QR this sale just issued.
         $giftEmail = $request->validated('gift_email');
+        $data = IssueVoucherData::fromArray($request->validated(), $key);
+        $walletCard = null;
+        if ($request->boolean('onto_wallet_card') && ! (is_string($giftEmail) && $giftEmail !== '')) {
+            [$data, $walletCard] = $this->ontoWalletCard($data);
+        }
+        $result = $this->vouchers->sell(Actor::fromRequest($request), $data);
+        // A gift for the recipient's e-mail: sent now or on the chosen day, with the QR this sale just issued.
         if (is_string($giftEmail) && $giftEmail !== '' && $result->printable !== null) {
             $sendOn = $request->validated('gift_send_on');
             app(GiftDeliveryService::class)->schedule(
@@ -84,6 +91,12 @@ final class VoucherController extends Controller
             'transaction' => TransactionResource::make($result->transaction)->resolve($request),
             'payment' => PaymentResource::make($result->payment)->resolve($request),
             'card' => $this->cardOf($voucher),
+            // The voucher went onto the customer's Wallet card: nothing to print.
+            'wallet_card' => $walletCard !== null ? [
+                'id' => $walletCard->getKey(),
+                'number' => $walletCard->number,
+                'first_name' => $walletCard->customer()->value('first_name'),
+            ] : null,
             'printable' => $result->printable !== null ? [
                 'payload' => $result->printable->payload,
                 'qr_svg' => $qr->svg($gift = app(GiftService::class)->qrContent($this->tenant()->require(), $result->printable->payload)),
@@ -92,6 +105,45 @@ final class VoucherController extends Controller
             ] : null,
             'replayed' => $result->replayed,
         ], $result->replayed ? 200 : 201)->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * A sale to a guest who has the restaurant's Wallet card (live test 2026-12-22): with one card for everything on,
+     * the voucher goes onto that card instead of a printed QR. The guest is the chosen customer, or the new
+     * customer's e-mail when it already belongs to a card (then that customer is used, no duplicate is created).
+     * Without a card the sale stays a printed voucher.
+     *
+     * @return array{IssueVoucherData, LoyaltyCard|null}
+     */
+    private function ontoWalletCard(IssueVoucherData $data): array
+    {
+        if ($data->isCard() || ! OneCard::moneyEnabled($this->tenant()->require())) {
+            return [$data, null];
+        }
+        $email = is_array($data->newCustomer) && is_string($data->newCustomer['email'] ?? null) ? mb_strtolower(trim($data->newCustomer['email'])) : '';
+        /** @var LoyaltyCard|null $card */
+        $card = match (true) {
+            $data->customerId !== null => LoyaltyCard::query()->where('customer_id', $data->customerId)->orderBy('created_at')->orderBy('id')->first(),
+            $email !== '' => LoyaltyCard::query()
+                ->whereHas('customer', static fn ($q) => $q->whereNull('anonymized_at')->whereRaw('LOWER(email) = ?', [$email]))
+                ->orderBy('created_at')->orderBy('id')->first(),
+            default => null,
+        };
+        if ($card === null) {
+            return [$data, null];
+        }
+        $home = OneCard::siblings($card)->first() ?? $card;
+
+        return [new IssueVoucherData(
+            value: $data->value,
+            payment: $data->payment,
+            idempotencyKey: $data->idempotencyKey,
+            customerId: $home->customer_id,
+            recipientName: $data->recipientName,
+            giftMessage: $data->giftMessage,
+            notes: $data->notes,
+            walletCardId: (string) $home->getKey(),
+        ), $home];
     }
 
     /** @return array{card_number: string, state: string}|null */

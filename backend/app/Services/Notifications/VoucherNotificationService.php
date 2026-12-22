@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Notifications;
 
 use App\Enums\MediumStatus;
+use App\Enums\MediumType;
 use App\Enums\VoucherKind;
 use App\Mail\TemplatedMail;
 use App\Models\Medium;
@@ -12,6 +13,7 @@ use App\Models\NotificationLog;
 use App\Models\NotificationTemplate;
 use App\Models\OnlineOrder;
 use App\Models\Payment;
+use App\Models\Restaurant;
 use App\Models\Voucher;
 use App\Models\VoucherTransaction;
 use App\Services\Media\PrintableQrService;
@@ -33,9 +35,14 @@ use Throwable;
  */
 final class VoucherNotificationService
 {
-    /** @var array<'de'|'en'|'bs', array{wallet: string, button_wallet: string, no_expiry: string, valid_until: string, method: array<string, string>, attached: string, pickup: string}> */
+    /** @var array<'de'|'en'|'bs', array{card_subject: string, card_hello: string, card_hello_plain: string, card_intro: string, card_receipt: string, card_how: string, wallet: string, button_wallet: string, no_expiry: string, valid_until: string, method: array<string, string>, attached: string, pickup: string}> */
     private const TEXT = [
         'de' => [
+            'card_subject' => 'Ihr Guthaben bei :restaurant – :amount',
+            'card_hello' => 'Hallo :name,', 'card_hello_plain' => 'Hallo,',
+            'card_intro' => 'vielen Dank! :amount sind jetzt auf Ihrer Karte von :restaurant in Apple oder Google Wallet.',
+            'card_receipt' => "Wert: :amount\nDatum: :date\nZahlungsart: :method",
+            'card_how' => 'Zeigen Sie beim Bezahlen einfach Ihre Wallet-Karte. Das Guthaben ist :validity.',
             'wallet' => 'Speichern Sie ihn mit einem Klick in Apple oder Google Wallet:',
             'button_wallet' => 'In Wallet speichern',
             'no_expiry' => 'unbefristet gültig',
@@ -45,6 +52,11 @@ final class VoucherNotificationService
             'pickup' => 'Ihre Geschenkkarte holen Sie im Lokal ab: Zeigen Sie dort diesen QR-Code. Bis dahin gilt der Gutschein im Anhang; mit der Karte wird er ungültig.',
         ],
         'en' => [
+            'card_subject' => 'Your credit at :restaurant – :amount',
+            'card_hello' => 'Hello :name,', 'card_hello_plain' => 'Hello,',
+            'card_intro' => 'thank you! :amount is now on your :restaurant card in Apple or Google Wallet.',
+            'card_receipt' => "Value: :amount\nDate: :date\nPayment: :method",
+            'card_how' => 'Just show your Wallet card when you pay. The credit is :validity.',
             'wallet' => 'Save it to Apple or Google Wallet with one tap:',
             'button_wallet' => 'Save to Wallet',
             'no_expiry' => 'valid without an expiry date',
@@ -54,6 +66,11 @@ final class VoucherNotificationService
             'pickup' => 'Pick up your gift card at the restaurant: show this QR code there. Until then the attached voucher is valid; with the card it no longer works.',
         ],
         'bs' => [
+            'card_subject' => 'Vaš iznos u :restaurant – :amount',
+            'card_hello' => 'Zdravo :name,', 'card_hello_plain' => 'Zdravo,',
+            'card_intro' => 'hvala! :amount je sada na vašoj kartici :restaurant u Apple ili Google Walletu.',
+            'card_receipt' => "Vrijednost: :amount\nDatum: :date\nNačin plaćanja: :method",
+            'card_how' => 'Pri plaćanju samo pokažite svoju Wallet karticu. Iznos je :validity.',
             'wallet' => 'Sačuvajte ga jednim klikom u Apple ili Google Wallet:',
             'button_wallet' => 'Sačuvaj u Wallet',
             'no_expiry' => 'bez roka važenja',
@@ -133,6 +150,11 @@ final class VoucherNotificationService
             $variables['payment_method'] = $method !== null ? self::TEXT[$language]['method'][$method->value] : '—';
         }
 
+        if ($templateKey === NotificationTemplate::KEY_VOUCHER_ISSUED && $printablePayload === null && $transactionId !== null && $this->onWalletCard($voucher)) {
+            // Sold straight onto the guest's Wallet card (2026-12-22): no paper to keep, the card is the voucher.
+            return $this->deliver($voucher, $restaurant, $email, $templateKey, $this->cardMail($restaurant, $language, $variables));
+        }
+
         $rendered = $this->renderer->render($template, $variables);
         if ($variables['customer_name'] === '') {
             // "Hallo ," → "Hallo,": the greeting without a name.
@@ -172,6 +194,72 @@ final class VoucherNotificationService
                 $voucherPdf !== null ? self::TEXT[$language]['attached'].($this->awaitsCardPickup($voucher) ? ' '.self::TEXT[$language]['pickup'] : '') : null,
                 VoucherPdf::mailLogo($restaurant),
             ));
+            $log->update(['status' => 'sent', 'sent_at' => Carbon::now()]);
+        } catch (Throwable $e) {
+            $log->update(['status' => 'failed', 'error' => mb_substr($e->getMessage(), 0, 1000)]);
+
+            throw $e;
+        }
+
+        return true;
+    }
+
+    /** The voucher is on the guest's Wallet card (one card for everything). */
+    private function onWalletCard(Voucher $voucher): bool
+    {
+        return Medium::query()->withoutGlobalScopes()->where('voucher_id', $voucher->getKey())
+            ->where('type', MediumType::Wallet->value)->where('status', MediumStatus::Active->value)->exists();
+    }
+
+    /**
+     * The receipt for a voucher that went onto the guest's Wallet card.
+     *
+     * @param  array<string, string>  $variables
+     */
+    private function cardMail(Restaurant $restaurant, string $language, array $variables): TemplatedMail
+    {
+        $t = self::TEXT[$language];
+        $vars = [
+            ':restaurant' => $restaurant->name,
+            ':amount' => $variables['amount'] ?? '',
+            ':date' => $variables['date'],
+            ':method' => $variables['payment_method'] ?? '—',
+            ':validity' => $variables['validity'],
+            ':name' => $variables['customer_name'],
+        ];
+        $parts = [
+            strtr($t[$variables['customer_name'] !== '' ? 'card_hello' : 'card_hello_plain'], $vars),
+            strtr($t['card_intro'], $vars),
+            strtr($t['card_receipt'], $vars),
+            strtr($t['card_how'], $vars),
+            $restaurant->name,
+        ];
+
+        return new TemplatedMail(
+            strtr($t['card_subject'], $vars),
+            implode('', array_map(static fn (string $p): string => '<p>'.nl2br(e($p), false).'</p>', $parts)),
+            implode("\n\n", $parts),
+            $restaurant->name,
+            $restaurant->settings->brand_color,
+            $restaurant->settings->receipt_footer,
+            $language,
+            logo: VoucherPdf::mailLogo($restaurant),
+        );
+    }
+
+    /** Sends one e-mail and logs it like every voucher e-mail. */
+    private function deliver(Voucher $voucher, Restaurant $restaurant, string $email, string $templateKey, TemplatedMail $mail): bool
+    {
+        $log = NotificationLog::query()->create([
+            'restaurant_id' => $restaurant->getKey(),
+            'voucher_id' => $voucher->getKey(),
+            'template_key' => $templateKey,
+            'channel' => 'mail',
+            'recipient' => $email,
+            'status' => 'pending',
+        ]);
+        try {
+            Mail::to($email)->send($mail);
             $log->update(['status' => 'sent', 'sent_at' => Carbon::now()]);
         } catch (Throwable $e) {
             $log->update(['status' => 'failed', 'error' => mb_substr($e->getMessage(), 0, 1000)]);
