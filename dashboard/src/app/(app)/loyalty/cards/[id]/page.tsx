@@ -24,6 +24,7 @@ import { useAuth } from "@/lib/auth"
 import { formatDate, formatDateTime } from "@/lib/format"
 import { useT, type Translate } from "@/lib/i18n"
 import { formatMoney } from "@/lib/money"
+import { parseSignedAmount } from "@/lib/signed-amount"
 
 function eventLabel(t: Translate, e: LoyaltyEvent, currency: string): string {
   switch (e.type) {
@@ -84,7 +85,7 @@ function CardContentView({ id }: { id: string }) {
   const card = data.data
   const type = card.program?.type
   const name = card.customer?.full_name || card.customer?.email || card.number
-  const amountNumber = /^-?\d+$/.test(amount.trim()) ? Number(amount.trim()) : 0
+  const amountNumber = parseSignedAmount(amount)
   const blocked = card.status === "blocked"
 
   return (
@@ -237,8 +238,10 @@ function CardContentView({ id }: { id: string }) {
         title={t("loyalty.card.adjustTitle", { number: card.number })}
         confirmLabel={t("loyalty.card.adjust")}
         reasonLabel={t("loyalty.card.adjustReason")}
-        pending={adjust.isPending || amountNumber === 0}
+        pending={adjust.isPending}
+        confirmDisabled={amountNumber === null}
         onConfirm={async (reason) => {
+          if (amountNumber === null) return
           try {
             await adjust.mutateAsync({ id: card.id, amount: amountNumber, reason, idempotencyKey: adjustKey })
             toast.success(t("loyalty.card.adjusted"))
@@ -250,7 +253,7 @@ function CardContentView({ id }: { id: string }) {
       >
         <div className="space-y-1.5">
           <Label htmlFor="adjust-amount">{t("loyalty.card.adjustAmount")}</Label>
-          <Input id="adjust-amount" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="+1 / -1" autoFocus />
+          <Input id="adjust-amount" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="+1 / -1" autoFocus />
           <p className="text-muted-foreground text-xs">{t("loyalty.card.adjustHint")}</p>
         </div>
       </ReasonDialog>

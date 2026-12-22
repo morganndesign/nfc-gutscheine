@@ -21,6 +21,7 @@ export function ReasonDialog({
   reasonRequired = true,
   reasonLabel,
   pending,
+  confirmDisabled,
   onConfirm,
   suggestions,
   children,
@@ -33,7 +34,10 @@ export function ReasonDialog({
   destructive?: boolean
   reasonRequired?: boolean | "none"
   reasonLabel?: string
+  /** The confirmation is running: shows the spinner. */
   pending?: boolean
+  /** The fields in `children` are not filled in yet. */
+  confirmDisabled?: boolean
   onConfirm: (reason: string) => void
   /** One-tap reasons for the common cases; the text can still be edited. */
   suggestions?: string[]
@@ -43,7 +47,7 @@ export function ReasonDialog({
   const [reason, setReason] = useState("")
   const needsReason = reasonRequired === true
   const showReason = reasonRequired !== "none"
-  const ready = !pending && !(needsReason && reason.trim().length < 3)
+  const ready = !pending && !confirmDisabled && !(needsReason && reason.trim().length < 3)
 
   // Every opening starts empty: the parent usually closes the dialog itself after success, which onOpenChange never
   // sees, and the next reversal or block must not carry over the previous reason into the audit log.
@@ -98,9 +102,10 @@ export function ReasonDialog({
               }}
               maxLength={500}
               rows={3}
-              autoFocus={!suggestions?.length}
+              autoFocus={!suggestions?.length && !children}
               placeholder={suggestions?.length ? t("reasonDialog.otherPlaceholder") : undefined}
             />
+            {needsReason ? <p className="text-muted-foreground text-xs">{t("reasonDialog.minLength")}</p> : null}
           </div>
         ) : null}
         <DialogFooter>
