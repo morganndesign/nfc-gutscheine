@@ -243,6 +243,7 @@ final class VoucherNotificationService
             $restaurant->settings->brand_color,
             $restaurant->settings->receipt_footer,
             $language,
+            logo: VoucherPdf::mailLogo($restaurant),
         );
     }
 
