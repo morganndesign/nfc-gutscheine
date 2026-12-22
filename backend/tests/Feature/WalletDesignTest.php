@@ -222,6 +222,11 @@ final class WalletDesignTest extends TestCase
         $files = $this->unzip(app(AppleWalletPassBuilder::class)->build($card->refresh()));
         $this->assertArrayNotHasKey('logo.png', $files);
         $this->assertSame($card->restaurant()->withoutGlobalScopes()->value('name'), json_decode($files['pass.json'], true, 512, JSON_THROW_ON_ERROR)['logoText']);
+        // Without an icon or a logo the lock screen shows the GiftCard Pro app icon (dark navy corners).
+        $this->deleteJson("/api/v1/loyalty/programs/{$id}/images/icon")->assertOk();
+        $icon = imagecreatefromstring($this->unzip(app(AppleWalletPassBuilder::class)->build($card->refresh()))['icon@3x.png']);
+        $this->assertNotFalse($icon);
+        $this->assertSame(0x0F172A, imagecolorat($icon, 1, 1) & 0xFFFFFF);
         $back = collect($pass['storeCard']['backFields'])->keyBy('key');
         $this->assertSame('<a href="https://example.at/reservieren?a=1&amp;b=2">Jetzt online reservieren</a>', $back['reservation']['attributedValue']);
         $this->assertSame('<a href="tel:+4312345678">+43 1 234 56-78</a>', $back['phone']['attributedValue']);
