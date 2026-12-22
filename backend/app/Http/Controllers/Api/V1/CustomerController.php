@@ -31,6 +31,7 @@ final class CustomerController extends Controller
             ->whereNull('anonymized_at')
             ->withCount('vouchers')
             ->withSum('vouchers', 'balance')
+            ->withExists('loyaltyCards')
             ->orderBy('last_name')
             ->orderBy('first_name')
             ->paginate($this->perPage($request))

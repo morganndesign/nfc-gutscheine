@@ -136,6 +136,8 @@ export interface SellVoucherInput {
   gift_email?: string | null
   gift_send_on?: string | null
   gift_from?: string | null
+  /** One card for everything: put it on the customer's Wallet card when they have one. */
+  onto_wallet_card?: boolean
 }
 
 export interface SaleResult {
@@ -144,6 +146,8 @@ export interface SaleResult {
   payment: Payment
   /** The printable QR, shown exactly once. Null on a retried sale that may no longer show it. */
   printable: { payload: string; qr_svg: string; gift_url?: string | null } | null
+  /** The voucher went onto the customer's Wallet card: nothing to print. */
+  wallet_card?: { id: string; number: string; first_name: string | null } | null
   replayed: boolean
 }
 

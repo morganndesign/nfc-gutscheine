@@ -144,6 +144,8 @@ export interface Customer {
   anonymized: boolean
   vouchers_count?: number
   vouchers_balance?: number
+  /** Has the restaurant's Wallet card (in the customer list): a voucher can go straight onto it. */
+  has_wallet_card?: boolean
   created_at: string
 }
 
