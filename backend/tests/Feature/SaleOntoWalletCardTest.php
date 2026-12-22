@@ -55,7 +55,7 @@ final class SaleOntoWalletCardTest extends TestCase
      * @param  array<string, mixed>  $extra
      * @return array<string, mixed>
      */
-    private function sell(array $extra): array
+    private function sellOnto(array $extra): array
     {
         return $this->postJson('/api/v1/vouchers', ['value' => 1200, 'form' => 'printable', 'payment' => ['method' => 'cash'], 'onto_wallet_card' => true] + $extra, $this->idempotency())
             ->assertCreated()->json();
@@ -77,7 +77,7 @@ final class SaleOntoWalletCardTest extends TestCase
 
         $this->getJson('/api/v1/customers?search=mia')->assertOk()->assertJsonPath('data.0.has_wallet_card', true);
 
-        $sale = $this->sell(['customer_id' => $customer->id]);
+        $sale = $this->sellOnto(['customer_id' => $customer->id]);
         $this->assertNull($sale['printable']);
         $this->assertSame($card->id, $sale['wallet_card']['id']);
         $this->assertSame('Mia', $sale['wallet_card']['first_name']);
@@ -94,7 +94,7 @@ final class SaleOntoWalletCardTest extends TestCase
         $program = $this->oneCard($restaurant);
         $customer = $this->member($program);
 
-        $sale = $this->sell(['customer' => ['first_name' => 'Mia', 'email' => 'MIA@example.com']]);
+        $sale = $this->sellOnto(['customer' => ['first_name' => 'Mia', 'email' => 'MIA@example.com']]);
         $this->assertNull($sale['printable']);
         $this->assertTrue($this->onCard($sale['data']['id']));
         $this->assertSame(1, Customer::query()->withoutGlobalScopes()->count());
@@ -111,7 +111,7 @@ final class SaleOntoWalletCardTest extends TestCase
 
         // Existing customer without a card, a new customer, and no customer at all.
         foreach ([['customer_id' => $existing], ['customer' => ['first_name' => 'Lea', 'email' => 'lea@example.com']], []] as $extra) {
-            $sale = $this->sell($extra);
+            $sale = $this->sellOnto($extra);
             $this->assertNotNull($sale['printable']);
             $this->assertNull($sale['wallet_card']);
             $this->assertFalse($this->onCard($sale['data']['id']));
@@ -127,12 +127,12 @@ final class SaleOntoWalletCardTest extends TestCase
         $customer = $this->member($program);
 
         // A gift for someone else: the buyer's card is not touched, the recipient gets the gift.
-        $sale = $this->sell(['customer_id' => $customer->id, 'gift_email' => 'friend@example.com']);
+        $sale = $this->sellOnto(['customer_id' => $customer->id, 'gift_email' => 'friend@example.com']);
         $this->assertNotNull($sale['printable']);
         $this->assertFalse($this->onCard($sale['data']['id']));
 
         $this->putJson('/api/v1/loyalty/one-card', ['enabled' => false])->assertOk();
-        $sale = $this->sell(['customer_id' => $customer->id]);
+        $sale = $this->sellOnto(['customer_id' => $customer->id]);
         $this->assertNotNull($sale['printable']);
         $this->assertFalse($this->onCard($sale['data']['id']));
     }
