@@ -170,6 +170,7 @@ final class VoucherNotificationService
                 $language,
                 $voucherPdf,
                 $voucherPdf !== null ? self::TEXT[$language]['attached'].($this->awaitsCardPickup($voucher) ? ' '.self::TEXT[$language]['pickup'] : '') : null,
+                VoucherPdf::mailLogo($restaurant),
             ));
             $log->update(['status' => 'sent', 'sent_at' => Carbon::now()]);
         } catch (Throwable $e) {
