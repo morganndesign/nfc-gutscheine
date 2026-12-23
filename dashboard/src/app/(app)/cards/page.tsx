@@ -145,7 +145,7 @@ function Batches() {
   const t = useT()
   if (!data?.length) return null
   return (
-    <div className="bg-card overflow-hidden rounded-2xl border">
+    <div className="gx-card overflow-hidden !p-0">
       <div className="border-b px-4 py-3">
         <h2 className="text-sm font-medium">{t("cards.deliveries")}</h2>
         <p className="text-muted-foreground text-xs">{t("cards.deliveriesHint")}</p>
@@ -206,15 +206,15 @@ function CardsContent() {
       <PageHeader title={t("nav.cards")} description={t("cards.description")} actions={can("cards.receive") ? <OrderCardsButton /> : null} />
       <CardOrders />
       <Batches />
-      <div className="bg-card overflow-hidden rounded-2xl border">
+      <div className="gx-card overflow-hidden !p-0">
         <div className="flex flex-col gap-3 border-b p-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+            <Search className="text-muted-foreground absolute top-1/2 left-4 size-5 -translate-y-1/2" />
             <Input
               value={search}
               onChange={(e) => (setSearch(e.target.value), setPage(1))}
               placeholder={t("cards.searchPlaceholder")}
-              className="h-9 pl-9"
+              className="pl-11"
               aria-label={t("cards.searchLabel")}
             />
           </div>
@@ -258,7 +258,9 @@ function CardsContent() {
                 ))}
               </TableBody>
             </Table>
-            <PaginationBar page={data.meta} onPageChange={setPage} />
+            <div className="px-4 pb-4">
+              <PaginationBar page={data.meta} onPageChange={setPage} />
+            </div>
           </>
         ) : (
           <EmptyState
@@ -272,10 +274,7 @@ function CardsContent() {
       <ReasonDialog
         open={acting !== null}
         onOpenChange={(o) => !o && setActing(null)}
-        title={t(
-          acting?.action === "suspend" ? "cards.dialog.suspendTitle" : "cards.dialog.revokeTitle",
-          { number: acting?.card.card_number ?? "" },
-        )}
+        title={t(acting?.action === "suspend" ? "cards.dialog.suspendTitle" : "cards.dialog.revokeTitle", { number: acting?.card.card_number ?? "" })}
         description={t(acting?.action === "suspend" ? "cards.dialog.suspendDescription" : "cards.dialog.revokeDescription")}
         confirmLabel={t(acting?.action === "suspend" ? "cards.dialog.suspendConfirm" : "cards.revoke")}
         destructive

@@ -1,33 +1,25 @@
 "use client"
 
-import { useRef, useState, type ReactNode } from "react"
-import { ImageUp, Loader2, Trash2 } from "lucide-react"
+import { useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { Bell, ChevronRight, ImageIcon, ImageUp, Link2, Loader2, Palette, Star, Trash2, Type, Undo2, type LucideIcon } from "lucide-react"
 import { toast } from "sonner"
-import { Segmented } from "@/components/common/segmented"
+import { tilt } from "@/components/design/tilt"
+import { autoText, LockScreen, passColors, sampleFields, useProgramLook, WalletPass } from "@/components/loyalty/wallet-pass"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { ApiError, errorMessage } from "@/lib/api/client"
-import { useLogoImage } from "@/lib/api/hooks"
 import { useProgramImage, useSaveProgram, type ProgramImageKind } from "@/lib/api/loyalty"
 import type { LoyaltyProgram } from "@/lib/api/types"
-import { useAuth } from "@/lib/auth"
-import { useT } from "@/lib/i18n"
+import { useT, type MessageKey } from "@/lib/i18n"
+import { cn } from "@/lib/utils"
 
 const HEX = /^#[0-9A-Fa-f]{6}$/
 const URL_OK = /^https?:\/\/\S+\.\S+$/i
 const PHONE_OK = /^\+?[0-9][0-9 ()/.-]{2,38}$/
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-/** White on dark colours, near-black on light ones (as the server does). */
-function autoText(hex: string): string {
-  if (!HEX.test(hex)) return "#FFFFFF"
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.6 ? "#111827" : "#FFFFFF"
-}
 
 type Info = {
   info_reservation_url: string
@@ -44,382 +36,596 @@ type Info = {
   info_tiktok_url: string
 }
 
+/** Everything the save button stores; pictures are stored as soon as they are picked. */
+type Draft = {
+  color: string
+  textAuto: boolean
+  textColor: string
+  stampAuto: boolean
+  stampColor: string
+  showName: boolean
+  logoScale: number
+  stripPosition: number
+  locationText: string
+  info: Info
+}
+
+type Section = "style" | "logo" | "image" | "stamps" | "links" | "push"
+
+const SECTIONS: { id: Section; icon: LucideIcon; label: MessageKey }[] = [
+  { id: "style", icon: Palette, label: "insights.studio.style" },
+  { id: "logo", icon: Type, label: "insights.studio.logo" },
+  { id: "image", icon: ImageIcon, label: "insights.studio.image" },
+  { id: "stamps", icon: Star, label: "insights.studio.stamps" },
+  { id: "links", icon: Link2, label: "insights.studio.links" },
+  { id: "push", icon: Bell, label: "insights.studio.push" },
+]
+
+/** Ready-made colours; without a stamp colour the stamps take the text colour. */
+const STYLES: { label: MessageKey; color: string; stamp?: string }[] = [
+  { label: "insights.studio.classic", color: "#B41313" },
+  { label: "insights.studio.espresso", color: "#3B2219", stamp: "#F2C48D" },
+  { label: "insights.studio.night", color: "#14171F", stamp: "#FFFFFF" },
+  { label: "insights.studio.azure", color: "#1D3FAE" },
+  { label: "insights.studio.garden", color: "#14533A", stamp: "#DCF28A" },
+  { label: "insights.studio.rose", color: "#F3B6C8" },
+]
+
+function fromProgram(program: LoyaltyProgram): Draft {
+  const text = program.text_color ?? autoText(program.color)
+  return {
+    color: program.color,
+    textAuto: program.text_color === null,
+    textColor: text,
+    stampAuto: program.stamp_color === null,
+    stampColor: program.stamp_color ?? text,
+    showName: program.show_name,
+    logoScale: program.logo_scale,
+    stripPosition: program.strip_position,
+    locationText: program.location_text ?? "",
+    info: {
+      info_reservation_url: program.info_reservation_url ?? "",
+      info_phone: program.info_phone ?? "",
+      info_email: program.info_email ?? "",
+      info_website: program.info_website ?? "",
+      info_address: program.info_address ?? "",
+      info_hours: program.info_hours ?? "",
+      info_privacy_url: program.info_privacy_url ?? "",
+      info_menu_url: program.info_menu_url ?? "",
+      info_review_url: program.info_review_url ?? "",
+      info_instagram_url: program.info_instagram_url ?? "",
+      info_facebook_url: program.info_facebook_url ?? "",
+      info_tiktok_url: program.info_tiktok_url ?? "",
+    },
+  }
+}
+
 /**
- * The look of the program's Wallet pass (colours, logo, strip picture, stamp icon) and the restaurant's info on its
- * back, with a live preview. Pictures are saved as soon as they are picked; colours and info with the button.
+ * The studio for the program's Wallet pass: the pass in the middle, the part to change picked in the dock below it.
+ * Pictures are saved as soon as they are picked; everything else with the button.
  */
 export function WalletDesign({ program }: { program: LoyaltyProgram }) {
   const t = useT()
   const save = useSaveProgram()
-  const [color, setColor] = useState(program.color)
-  const [textAuto, setTextAuto] = useState(program.text_color === null)
-  const [textColor, setTextColor] = useState(program.text_color ?? autoText(program.color))
-  const [stampAuto, setStampAuto] = useState(program.stamp_color === null)
-  const [stampColor, setStampColor] = useState(program.stamp_color ?? program.text_color ?? autoText(program.color))
-  const [showName, setShowName] = useState(program.show_name)
-  const [logoScale, setLogoScale] = useState(program.logo_scale)
-  const [stripPosition, setStripPosition] = useState(program.strip_position)
-  const [info, setInfo] = useState<Info>({
-    info_reservation_url: program.info_reservation_url ?? "",
-    info_phone: program.info_phone ?? "",
-    info_email: program.info_email ?? "",
-    info_website: program.info_website ?? "",
-    info_address: program.info_address ?? "",
-    info_hours: program.info_hours ?? "",
-    info_privacy_url: program.info_privacy_url ?? "",
-    info_menu_url: program.info_menu_url ?? "",
-    info_review_url: program.info_review_url ?? "",
-    info_instagram_url: program.info_instagram_url ?? "",
-    info_facebook_url: program.info_facebook_url ?? "",
-    info_tiktok_url: program.info_tiktok_url ?? "",
-  })
-  const [side, setSide] = useState<"front" | "back">("front")
+  const saved = useProgramLook(program)
+  const [draft, setDraft] = useState(() => fromProgram(program))
+  const [past, setPast] = useState<Draft[]>([])
+  const lastChange = useRef({ key: "", at: 0 })
+  const stampCard = program.type === "stamps"
+  const required = Math.max(1, Math.min(50, program.stamps_required ?? 10))
+  const [collected, setCollected] = useState(stampCard ? Math.max(1, Math.round(required * 0.4)) : 120)
+  const [fresh, setFresh] = useState(0)
+  const [section, setSection] = useState<Section>("style")
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  const logo = useLogoImage(program.logo_url ?? program.restaurant_logo_url)
-  const strip = useLogoImage(program.strip_url)
-  const stamp = useLogoImage(program.stamp_url)
-  const icon = useLogoImage(program.icon_url)
+  // One step back per change; typing in the same field counts as one.
+  const change = (patch: Partial<Draft>, key = Object.keys(patch).join()) => {
+    const now = Date.now()
+    if (key !== lastChange.current.key || now - lastChange.current.at > 1000) setPast((steps) => [...steps.slice(-49), draft])
+    lastChange.current = { key, at: now }
+    setDraft({ ...draft, ...patch })
+  }
+  const undo = () => {
+    const previous = past.at(-1)
+    if (!previous) return
+    setDraft(previous)
+    setPast(past.slice(0, -1))
+    lastChange.current = { key: "", at: 0 }
+  }
 
-  const text = textAuto ? autoText(color) : textColor
-  const stampFill = stampAuto ? text : stampColor
+  const text = draft.textAuto ? autoText(draft.color) : draft.textColor
+  const stampFill = draft.stampAuto ? text : draft.stampColor
+  const look = {
+    ...saved,
+    color: draft.color,
+    text,
+    stamp: stampFill,
+    showName: draft.showName,
+    logoScale: draft.logoScale,
+    stripPosition: draft.stripPosition,
+  }
   const urlOk = (v: string) => v.trim() === "" || URL_OK.test(v.trim())
   const fieldOk = {
-    info_reservation_url: urlOk(info.info_reservation_url),
-    info_website: urlOk(info.info_website),
-    info_privacy_url: urlOk(info.info_privacy_url),
-    info_menu_url: urlOk(info.info_menu_url),
-    info_review_url: urlOk(info.info_review_url),
-    info_instagram_url: urlOk(info.info_instagram_url),
-    info_facebook_url: urlOk(info.info_facebook_url),
-    info_tiktok_url: urlOk(info.info_tiktok_url),
-    info_phone: info.info_phone.trim() === "" || PHONE_OK.test(info.info_phone.trim()),
-    info_email: info.info_email.trim() === "" || EMAIL_OK.test(info.info_email.trim()),
+    info_reservation_url: urlOk(draft.info.info_reservation_url),
+    info_website: urlOk(draft.info.info_website),
+    info_privacy_url: urlOk(draft.info.info_privacy_url),
+    info_menu_url: urlOk(draft.info.info_menu_url),
+    info_review_url: urlOk(draft.info.info_review_url),
+    info_instagram_url: urlOk(draft.info.info_instagram_url),
+    info_facebook_url: urlOk(draft.info.info_facebook_url),
+    info_tiktok_url: urlOk(draft.info.info_tiktok_url),
+    info_phone: draft.info.info_phone.trim() === "" || PHONE_OK.test(draft.info.info_phone.trim()),
+    info_email: draft.info.info_email.trim() === "" || EMAIL_OK.test(draft.info.info_email.trim()),
   }
-  const valid = HEX.test(color) && (textAuto || HEX.test(textColor)) && (stampAuto || HEX.test(stampColor)) && Object.values(fieldOk).every(Boolean)
-  const setField = (key: keyof Info) => (e: { target: { value: string } }) => setInfo({ ...info, [key]: e.target.value })
+  const linksOk = Object.values(fieldOk).every(Boolean)
+  const colorsOk = HEX.test(draft.color) && (draft.textAuto || HEX.test(draft.textColor)) && (draft.stampAuto || HEX.test(draft.stampColor))
+  const valid = colorsOk && linksOk
+  const located = program.location_lat !== null && program.location_lng !== null
+  const setField = (key: keyof Info) => (e: { target: { value: string } }) => change({ info: { ...draft.info, [key]: e.target.value } }, key)
   const err = (key: string) => (errors[key] ? <p className="text-destructive text-xs">{errors[key]}</p> : null)
 
-  return (
-    <form method="post"
-      className="space-y-6"
-      onSubmit={async (e) => {
-        e.preventDefault()
-        if (!valid) return
-        setErrors({})
-        const clean = (v: string) => (v.trim() === "" ? null : v.trim())
-        try {
-          await save.mutateAsync({
-            id: program.id,
-            input: {
-              color: color.toUpperCase(),
-              text_color: textAuto ? null : textColor.toUpperCase(),
-              stamp_color: stampAuto ? null : stampColor.toUpperCase(),
-              show_name: showName,
-              logo_scale: logoScale,
-              strip_position: stripPosition,
-              info_reservation_url: clean(info.info_reservation_url),
-              info_phone: clean(info.info_phone),
-              info_email: clean(info.info_email),
-              info_website: clean(info.info_website),
-              info_address: clean(info.info_address),
-              info_hours: clean(info.info_hours),
-              info_privacy_url: clean(info.info_privacy_url),
-              info_menu_url: clean(info.info_menu_url),
-              info_review_url: clean(info.info_review_url),
-              info_instagram_url: clean(info.info_instagram_url),
-              info_facebook_url: clean(info.info_facebook_url),
-              info_tiktok_url: clean(info.info_tiktok_url),
-            },
-          })
-          toast.success(t("wallet.saved"))
-        } catch (error) {
-          if (error instanceof ApiError && error.code === "VALIDATION_FAILED") {
-            setErrors(Object.fromEntries(Object.entries(error.fieldErrors).map(([f, m]) => [f, m[0] ?? ""])))
-          }
-          toast.error(errorMessage(error))
-        }
-      }}
-    >
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("wallet.design.title")}</CardTitle>
-          <CardDescription>{t("wallet.design.text")}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-8 md:grid-cols-[1fr_300px]">
-          <div className="space-y-5">
-            <ColorField id="wallet-bg" label={t("wallet.design.background")} value={color} onChange={setColor} />
+  const submit = async () => {
+    if (!valid) return
+    setErrors({})
+    const clean = (v: string) => (v.trim() === "" ? null : v.trim())
+    try {
+      await save.mutateAsync({
+        id: program.id,
+        input: {
+          color: draft.color.toUpperCase(),
+          text_color: draft.textAuto ? null : draft.textColor.toUpperCase(),
+          stamp_color: draft.stampAuto ? null : draft.stampColor.toUpperCase(),
+          show_name: draft.showName,
+          logo_scale: draft.logoScale,
+          strip_position: draft.stripPosition,
+          ...(located ? { location_text: clean(draft.locationText) } : {}),
+          info_reservation_url: clean(draft.info.info_reservation_url),
+          info_phone: clean(draft.info.info_phone),
+          info_email: clean(draft.info.info_email),
+          info_website: clean(draft.info.info_website),
+          info_address: clean(draft.info.info_address),
+          info_hours: clean(draft.info.info_hours),
+          info_privacy_url: clean(draft.info.info_privacy_url),
+          info_menu_url: clean(draft.info.info_menu_url),
+          info_review_url: clean(draft.info.info_review_url),
+          info_instagram_url: clean(draft.info.info_instagram_url),
+          info_facebook_url: clean(draft.info.info_facebook_url),
+          info_tiktok_url: clean(draft.info.info_tiktok_url),
+        },
+      })
+      toast.success(t("wallet.saved"))
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "VALIDATION_FAILED") {
+        setErrors(Object.fromEntries(Object.entries(error.fieldErrors).map(([f, m]) => [f, m[0] ?? ""])))
+        if (Object.keys(error.fieldErrors).some((field) => field.startsWith("info_"))) setSection("links")
+      }
+      toast.error(errorMessage(error))
+    }
+  }
+
+  const panels: Record<Section, ReactNode> = {
+    style: (
+      <>
+        <Heading title={t("insights.studio.style")} text={t("insights.studio.styleText")} />
+        <div className="grid grid-cols-3 gap-x-2 gap-y-4">
+          {STYLES.map((style) => {
+            const styleText = autoText(style.color)
+            const on =
+              draft.color.toUpperCase() === style.color &&
+              draft.textAuto &&
+              (style.stamp ? !draft.stampAuto && draft.stampColor.toUpperCase() === style.stamp : draft.stampAuto)
+            return (
+              <button
+                key={style.label}
+                type="button"
+                aria-pressed={on}
+                onClick={() => change({ color: style.color, textAuto: true, stampAuto: !style.stamp, stampColor: style.stamp ?? styleText }, style.label)}
+                className={cn(
+                  "group focus-visible:ring-ring/50 cursor-pointer rounded-2xl text-xs outline-none focus-visible:ring-3",
+                  on ? "font-medium" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span
+                  className={cn(
+                    "mb-2 flex h-16 items-center justify-center gap-1 rounded-2xl transition-shadow",
+                    on ? "ring-foreground ring-offset-card ring-2 ring-offset-2" : "",
+                  )}
+                  style={{ background: style.color, "--dot": style.stamp ?? styleText } as CSSProperties}
+                  aria-hidden
+                >
+                  <i className="size-3 rounded-full bg-(--dot)" />
+                  <i className="size-3 rounded-full bg-(--dot)" />
+                  <i className="size-3 rounded-full border-2 border-(--dot)" />
+                </span>
+                {t(style.label)}
+              </button>
+            )
+          })}
+        </div>
+        <ColorField id="wallet-bg" label={t("insights.studio.ownColor")} value={draft.color} onChange={(color) => change({ color })} />
+        <details className="group/fine border-t pt-2" open={!draft.textAuto || undefined}>
+          <summary className="text-muted-foreground hover:text-foreground flex min-h-12 cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden">
+            {t("insights.studio.fine")}
+            <ChevronRight className="size-5 transition-transform group-open/fine:rotate-90" aria-hidden />
+          </summary>
+          <div className="space-y-2 pb-2">
             <ColorField
               id="wallet-text"
               label={t("wallet.design.textColor")}
               value={text}
-              onChange={setTextColor}
-              auto={textAuto}
-              onAuto={(on) => {
-                setTextAuto(on)
-                if (!on) setTextColor(text)
-              }}
+              onChange={(textColor) => change({ textColor })}
+              auto={draft.textAuto}
+              onAuto={(textAuto) => change({ textAuto, ...(textAuto ? {} : { textColor: text }) }, "textAuto")}
               autoLabel={t("wallet.design.auto")}
               hint={t("wallet.design.googleNote")}
             />
-            {program.type === "stamps" ? (
+            {stampCard ? (
               <ColorField
                 id="wallet-stamp"
                 label={t("wallet.design.stampColor")}
                 value={stampFill}
-                onChange={setStampColor}
-                auto={stampAuto}
-                onAuto={(on) => {
-                  setStampAuto(on)
-                  if (!on) setStampColor(stampFill)
-                }}
+                onChange={(stampColor) => change({ stampColor })}
+                auto={draft.stampAuto}
+                onAuto={(stampAuto) => change({ stampAuto, ...(stampAuto ? {} : { stampColor: stampFill }) }, "stampAuto")}
                 autoLabel={t("wallet.design.auto")}
               />
             ) : null}
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <Label htmlFor="wallet-show-name">{t("wallet.design.showName")}</Label>
-                <p className="text-muted-foreground text-xs">{t("wallet.design.showNameHint")}</p>
-              </div>
-              <Switch id="wallet-show-name" checked={showName} onCheckedChange={setShowName} />
-            </div>
-            <ImageField
-              program={program}
-              kind="logo"
-              label={t("wallet.design.logo")}
-              hint={t("wallet.design.logoHint")}
-              preview={program.logo_url ? logo.data : undefined}
-            />
-            {logo.data ? (
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="wallet-logo-scale">{t("wallet.design.logoSize")}</Label>
-                  <span className="text-muted-foreground text-xs tabular-nums">{logoScale} %</span>
-                </div>
-                <input
-                  id="wallet-logo-scale"
-                  type="range"
-                  min={40}
-                  max={100}
-                  step={5}
-                  value={logoScale}
-                  onChange={(e) => setLogoScale(Number(e.target.value))}
-                  className="accent-primary w-full"
-                />
-                <p className="text-muted-foreground text-xs">{t("wallet.design.logoSizeHint")}</p>
-              </div>
-            ) : null}
-            <ImageField program={program} kind="icon" label={t("wallet.design.icon")} hint={t("wallet.design.iconHint")} preview={icon.data} />
-            <ImageField
-              program={program}
-              kind="strip"
-              label={t("wallet.design.strip")}
-              hint={t(program.type === "stamps" ? "wallet.design.stripHint" : "wallet.design.stripHintPoints")}
-              preview={strip.data}
-            />
-            {strip.data && program.strip_url ? (
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="wallet-strip-position">{t("wallet.design.stripPosition")}</Label>
-                  <span className="text-muted-foreground text-xs">
-                    {t(stripPosition < 34 ? "wallet.design.stripTop" : stripPosition > 66 ? "wallet.design.stripBottom" : "wallet.design.stripMiddle")}
-                  </span>
-                </div>
-                <input
-                  id="wallet-strip-position"
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={stripPosition}
-                  onChange={(e) => setStripPosition(Number(e.target.value))}
-                  className="accent-primary w-full"
-                />
-                <p className="text-muted-foreground text-xs">{t("wallet.design.stripPositionHint")}</p>
-              </div>
-            ) : null}
-            {program.type === "stamps" ? (
-              <ImageField program={program} kind="stamp" label={t("wallet.design.stamp")} hint={t("wallet.design.stampHint")} preview={stamp.data} />
-            ) : null}
           </div>
-
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <Label>{t("wallet.design.preview")}</Label>
-              <Segmented
-                value={side}
-                onChange={setSide}
-                label={t("wallet.design.preview")}
-                options={[
-                  { value: "front", label: t("wallet.design.front") },
-                  { value: "back", label: t("wallet.design.back") },
-                ]}
-              />
-            </div>
-            {side === "front" ? (
-              <PassFront
-                program={program}
-                background={HEX.test(color) ? color : "#1F2937"}
-                text={text}
-                stampColor={stampFill}
-                showName={showName}
-                logo={logo.data}
-                logoScale={logoScale}
-                stripPosition={stripPosition}
-                strip={strip.data}
-                stamp={stamp.data}
-              />
-            ) : (
-              <PassBack program={program} info={info} />
+        </details>
+      </>
+    ),
+    logo: (
+      <>
+        <Heading title={t("wallet.design.logo")} text={t(look.logo ? "insights.studio.logoText" : "insights.studio.logoNone")} />
+        <ImageField
+          program={program}
+          kind="logo"
+          label={t("wallet.design.logo")}
+          hint={t("wallet.design.logoHint")}
+          preview={program.logo_url ? look.logo : undefined}
+        />
+        {look.logo ? (
+          <RangeField
+            id="wallet-logo-scale"
+            label={t("wallet.design.logoSize")}
+            figure={`${draft.logoScale} %`}
+            min={40}
+            step={5}
+            value={draft.logoScale}
+            onChange={(logoScale) => change({ logoScale })}
+            hint={t("wallet.design.logoSizeHint")}
+          />
+        ) : null}
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <Label htmlFor="wallet-show-name" className="font-normal">
+              {t("wallet.design.showName")}
+            </Label>
+            <p className="text-muted-foreground text-xs">{t("wallet.design.showNameHint")}</p>
+          </div>
+          <Switch id="wallet-show-name" checked={draft.showName} onCheckedChange={(showName) => change({ showName })} />
+        </div>
+      </>
+    ),
+    image: (
+      <>
+        <Heading title={t("wallet.design.strip")} text={t(stampCard ? "wallet.design.stripHint" : "wallet.design.stripHintPoints")} />
+        <ImageField program={program} kind="strip" label={t("insights.studio.image")} preview={look.strip} />
+        {look.strip && program.strip_url ? (
+          <RangeField
+            id="wallet-strip-position"
+            label={t("wallet.design.stripPosition")}
+            figure={t(
+              draft.stripPosition < 34 ? "wallet.design.stripTop" : draft.stripPosition > 66 ? "wallet.design.stripBottom" : "wallet.design.stripMiddle",
             )}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("wallet.info.title")}</CardTitle>
-          <CardDescription>{t("wallet.info.text")}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            id="info-reservation"
-            label={t("wallet.info.reservation")}
-            value={info.info_reservation_url}
-            onChange={setField("info_reservation_url")}
-            ok={fieldOk.info_reservation_url}
-            placeholder="https://"
-            type="url"
-            error={err("info_reservation_url")}
+            min={0}
+            step={1}
+            value={draft.stripPosition}
+            onChange={(stripPosition) => change({ stripPosition })}
+            hint={t("wallet.design.stripPositionHint")}
           />
-          <TextField
-            id="info-phone"
-            label={t("wallet.info.phone")}
-            value={info.info_phone}
-            onChange={setField("info_phone")}
-            ok={fieldOk.info_phone}
-            placeholder="+43 1 234 5678"
-            type="tel"
-            maxLength={40}
-            error={err("info_phone")}
-          />
-          <TextField
-            id="info-email"
-            label={t("wallet.info.email")}
-            value={info.info_email}
-            onChange={setField("info_email")}
-            ok={fieldOk.info_email}
-            type="email"
-            maxLength={190}
-            error={err("info_email")}
-          />
-          <TextField
-            id="info-website"
-            label={t("wallet.info.website")}
-            value={info.info_website}
-            onChange={setField("info_website")}
-            ok={fieldOk.info_website}
-            placeholder={t("wallet.info.websitePlaceholder")}
-            type="url"
-            error={err("info_website")}
-          />
-          <div className="space-y-1.5">
-            <Label htmlFor="info-address">{t("wallet.info.address")}</Label>
-            <Textarea id="info-address" value={info.info_address} onChange={setField("info_address")} maxLength={300} rows={3} />
-            {err("info_address")}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="info-hours">{t("wallet.info.hours")}</Label>
-            <Textarea
-              id="info-hours"
-              value={info.info_hours}
-              onChange={setField("info_hours")}
-              maxLength={1000}
-              rows={3}
-              placeholder={t("wallet.info.hoursPlaceholder")}
-            />
-            {err("info_hours")}
-          </div>
-          <TextField
-            id="info-privacy"
-            label={t("wallet.info.privacy")}
-            value={info.info_privacy_url}
-            onChange={setField("info_privacy_url")}
-            ok={fieldOk.info_privacy_url}
-            placeholder="https://"
-            type="url"
-            error={err("info_privacy_url")}
-          />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("wallet.links.title")}</CardTitle>
-          <CardDescription>{t("wallet.links.text")}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            id="link-menu"
-            label={t("wallet.links.menu")}
-            value={info.info_menu_url}
-            onChange={setField("info_menu_url")}
-            ok={fieldOk.info_menu_url}
-            placeholder="https://…/speisekarte"
-            type="url"
-            error={err("info_menu_url")}
-          />
-          <TextField
-            id="link-review"
-            label={t("wallet.links.review")}
-            value={info.info_review_url}
-            onChange={setField("info_review_url")}
-            ok={fieldOk.info_review_url}
-            placeholder="https://g.page/r/…/review"
-            type="url"
-            error={err("info_review_url")}
-          />
-          <TextField
-            id="link-instagram"
-            label={t("wallet.links.instagram")}
-            value={info.info_instagram_url}
-            onChange={setField("info_instagram_url")}
-            ok={fieldOk.info_instagram_url}
-            placeholder="https://instagram.com/…"
-            type="url"
-            error={err("info_instagram_url")}
-          />
-          <TextField
-            id="link-facebook"
-            label={t("wallet.links.facebook")}
-            value={info.info_facebook_url}
-            onChange={setField("info_facebook_url")}
-            ok={fieldOk.info_facebook_url}
-            placeholder="https://facebook.com/…"
-            type="url"
-            error={err("info_facebook_url")}
-          />
-          <TextField
-            id="link-tiktok"
-            label={t("wallet.links.tiktok")}
-            value={info.info_tiktok_url}
-            onChange={setField("info_tiktok_url")}
-            ok={fieldOk.info_tiktok_url}
-            placeholder="https://tiktok.com/@…"
-            type="url"
-            error={err("info_tiktok_url")}
-          />
-          <p className="text-muted-foreground text-xs sm:col-span-2">{t("wallet.links.reviewHint")}</p>
-        </CardContent>
-      </Card>
-
-      <div className="flex justify-end">
-        <Button type="submit" disabled={!valid || save.isPending}>
-          {save.isPending ? <Loader2 className="animate-spin" /> : null}
-          {t("wallet.save")}
+        ) : null}
+      </>
+    ),
+    stamps: (
+      <>
+        <Heading title={t("insights.studio.stamps")} text={t("insights.studio.stampText")} />
+        <ImageField program={program} kind="stamp" label={t("wallet.design.stamp")} hint={t("wallet.design.stampHint")} preview={look.stampImage} />
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
+          onClick={() => {
+            setFresh(collected >= required ? 0 : 1)
+            setCollected(collected >= required ? 0 : collected + 1)
+          }}
+        >
+          {t(collected >= required ? "insights.studio.empty" : "insights.studio.try")}
         </Button>
+      </>
+    ),
+    links: (
+      <>
+        <Heading title={t("insights.studio.linksTitle")} text={t("insights.studio.linksText")} />
+        <TextField
+          id="link-menu"
+          label={t("wallet.links.menu")}
+          value={draft.info.info_menu_url}
+          onChange={setField("info_menu_url")}
+          ok={fieldOk.info_menu_url}
+          placeholder="https://…/speisekarte"
+          type="url"
+          error={err("info_menu_url")}
+        />
+        <TextField
+          id="link-review"
+          label={t("wallet.links.review")}
+          value={draft.info.info_review_url}
+          onChange={setField("info_review_url")}
+          ok={fieldOk.info_review_url}
+          placeholder="https://g.page/r/…/review"
+          type="url"
+          error={err("info_review_url")}
+        />
+        <p className="text-muted-foreground text-xs">{t("wallet.links.reviewHint")}</p>
+        <TextField
+          id="link-instagram"
+          label={t("wallet.links.instagram")}
+          value={draft.info.info_instagram_url}
+          onChange={setField("info_instagram_url")}
+          ok={fieldOk.info_instagram_url}
+          placeholder="https://instagram.com/…"
+          type="url"
+          error={err("info_instagram_url")}
+        />
+        <TextField
+          id="link-facebook"
+          label={t("wallet.links.facebook")}
+          value={draft.info.info_facebook_url}
+          onChange={setField("info_facebook_url")}
+          ok={fieldOk.info_facebook_url}
+          placeholder="https://facebook.com/…"
+          type="url"
+          error={err("info_facebook_url")}
+        />
+        <TextField
+          id="link-tiktok"
+          label={t("wallet.links.tiktok")}
+          value={draft.info.info_tiktok_url}
+          onChange={setField("info_tiktok_url")}
+          ok={fieldOk.info_tiktok_url}
+          placeholder="https://tiktok.com/@…"
+          type="url"
+          error={err("info_tiktok_url")}
+        />
+        <h3 className="border-t pt-4 font-medium">{t("insights.studio.restaurant")}</h3>
+        <TextField
+          id="info-reservation"
+          label={t("wallet.info.reservation")}
+          value={draft.info.info_reservation_url}
+          onChange={setField("info_reservation_url")}
+          ok={fieldOk.info_reservation_url}
+          placeholder="https://"
+          type="url"
+          error={err("info_reservation_url")}
+        />
+        <TextField
+          id="info-phone"
+          label={t("wallet.info.phone")}
+          value={draft.info.info_phone}
+          onChange={setField("info_phone")}
+          ok={fieldOk.info_phone}
+          placeholder="+43 1 234 5678"
+          type="tel"
+          maxLength={40}
+          error={err("info_phone")}
+        />
+        <TextField
+          id="info-email"
+          label={t("wallet.info.email")}
+          value={draft.info.info_email}
+          onChange={setField("info_email")}
+          ok={fieldOk.info_email}
+          type="email"
+          maxLength={190}
+          error={err("info_email")}
+        />
+        <TextField
+          id="info-website"
+          label={t("wallet.info.website")}
+          value={draft.info.info_website}
+          onChange={setField("info_website")}
+          ok={fieldOk.info_website}
+          placeholder={t("wallet.info.websitePlaceholder")}
+          type="url"
+          error={err("info_website")}
+        />
+        <div className="space-y-1.5">
+          <Label htmlFor="info-address">{t("wallet.info.address")}</Label>
+          <Textarea id="info-address" value={draft.info.info_address} onChange={setField("info_address")} maxLength={300} rows={3} />
+          {err("info_address")}
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="info-hours">{t("wallet.info.hours")}</Label>
+          <Textarea
+            id="info-hours"
+            value={draft.info.info_hours}
+            onChange={setField("info_hours")}
+            maxLength={1000}
+            rows={3}
+            placeholder={t("wallet.info.hoursPlaceholder")}
+          />
+          {err("info_hours")}
+        </div>
+        <TextField
+          id="info-privacy"
+          label={t("wallet.info.privacy")}
+          value={draft.info.info_privacy_url}
+          onChange={setField("info_privacy_url")}
+          ok={fieldOk.info_privacy_url}
+          placeholder="https://"
+          type="url"
+          error={err("info_privacy_url")}
+        />
+      </>
+    ),
+    push: (
+      <>
+        <Heading title={t("insights.studio.pushTitle")} text={t("insights.studio.pushText")} />
+        {located ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="wallet-push-text">{t("insights.studio.pushLabel")}</Label>
+            <Textarea
+              id="wallet-push-text"
+              value={draft.locationText}
+              onChange={(e) => change({ locationText: e.target.value })}
+              maxLength={120}
+              rows={3}
+              placeholder={t("loyalty.auto.locationTextPlaceholder", { name: program.name })}
+            />
+            {err("location_text")}
+          </div>
+        ) : (
+          <p className="bg-surface text-muted-foreground rounded-2xl p-4 text-sm">{t("insights.studio.pushWhere")}</p>
+        )}
+        <ImageField program={program} kind="icon" label={t("wallet.design.icon")} hint={t("wallet.design.iconHint")} preview={look.icon} />
+      </>
+    ),
+  }
+
+  return (
+    <form method="post"
+      className="gx-card gx-in gx-studio"
+      aria-label={t("wallet.design.title")}
+      onSubmit={(e) => {
+        e.preventDefault()
+        void submit()
+      }}
+    >
+      <div className="gx-studio-stage min-w-0" style={passColors(look)}>
+        <div className="flex w-full max-w-[352px] flex-1 flex-col justify-center">
+          {section === "push" ? (
+            <LockScreen look={look} text={draft.locationText.trim() || t("insights.program.sampleNear")} />
+          ) : (
+            <div className="gx-flip" style={{ "--flip": section === "links" ? "180deg" : "0deg" } as CSSProperties} {...tilt}>
+              <div>
+                <div aria-hidden={section === "links"}>
+                  <WalletPass
+                    look={look}
+                    type={program.type}
+                    balance={collected}
+                    required={program.stamps_required}
+                    fields={sampleFields(t, program, collected)}
+                    qr
+                    fresh={fresh}
+                    celebrate={stampCard && fresh > 0 && collected >= required}
+                  />
+                </div>
+                <div aria-hidden={section !== "links"}>
+                  <PassBack program={program} info={draft.info} />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="gx-dock" role="group" aria-label={t("insights.studio.dock")}>
+          {SECTIONS.filter((x) => stampCard || x.id !== "stamps").map(({ id, icon: Icon, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={section === id}
+              onClick={() => {
+                setSection(id)
+                setFresh(0)
+              }}
+            >
+              <Icon className="size-6" aria-hidden />
+              <span className="max-w-full truncate max-sm:text-[11px]">{t(label)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="gx-inspector">
+        <div key={section} className="gx-in -m-1 space-y-6 overflow-y-auto p-1 lg:max-h-[600px]">
+          {panels[section]}
+        </div>
+        <div className="space-y-2">
+          {!linksOk && section !== "links" ? (
+            <button type="button" className="text-destructive cursor-pointer text-xs underline" onClick={() => setSection("links")}>
+              {t("insights.studio.linkWrong")}
+            </button>
+          ) : null}
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              disabled={!past.length}
+              aria-label={t("insights.studio.undo")}
+              title={t("insights.studio.undo")}
+              onClick={undo}
+            >
+              <Undo2 />
+            </Button>
+            <Button type="submit" className="flex-1" disabled={!valid || save.isPending}>
+              {save.isPending ? <Loader2 className="animate-spin" /> : null}
+              {t("insights.studio.save")}
+            </Button>
+          </div>
+        </div>
       </div>
     </form>
+  )
+}
+
+function Heading({ title, text }: { title: string; text: string }) {
+  return (
+    <div>
+      <h2 className="text-base font-semibold tracking-[-0.01em]">{title}</h2>
+      <p className="text-muted-foreground text-xs">{text}</p>
+    </div>
+  )
+}
+
+function RangeField({
+  id,
+  label,
+  figure,
+  min,
+  step,
+  value,
+  onChange,
+  hint,
+}: {
+  id: string
+  label: string
+  figure: string
+  min: number
+  step: number
+  value: number
+  onChange: (value: number) => void
+  hint: string
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor={id} className="font-normal">
+          {label}
+        </Label>
+        <span className="tabular text-muted-foreground text-xs">{figure}</span>
+      </div>
+      <input
+        id={id}
+        type="range"
+        min={min}
+        max={100}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="accent-foreground w-full"
+      />
+      <p className="text-muted-foreground text-xs">{hint}</p>
+    </div>
   )
 }
 
@@ -442,36 +648,42 @@ function ColorField({
   autoLabel?: string
   hint?: string
 }) {
+  const picker = (
+    <span className="flex gap-2">
+      <input
+        type="color"
+        aria-label={label}
+        value={HEX.test(value) ? value : "#000000"}
+        onChange={(e) => onChange(e.target.value.toUpperCase())}
+        className="bg-field size-10 shrink-0 cursor-pointer rounded-full border p-1 [&::-moz-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
+      />
+      <Input
+        id={id}
+        aria-label={label}
+        value={value}
+        maxLength={7}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-10 min-h-10 w-26 rounded-xl px-3 py-1 font-mono text-sm"
+        aria-invalid={!HEX.test(value)}
+      />
+    </span>
+  )
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <Label htmlFor={id}>{label}</Label>
+    <div className="space-y-2">
+      <div className="flex min-h-10 items-center justify-between gap-4">
+        <Label htmlFor={onAuto ? undefined : id} className="font-normal">
+          {label}
+        </Label>
         {onAuto ? (
           <label className="text-muted-foreground flex items-center gap-2 text-xs">
             {autoLabel}
             <Switch checked={auto} onCheckedChange={onAuto} aria-label={`${label}: ${autoLabel}`} />
           </label>
-        ) : null}
+        ) : (
+          picker
+        )}
       </div>
-      <div className="flex gap-2">
-        <input
-          type="color"
-          aria-label={label}
-          disabled={auto}
-          value={HEX.test(value) ? value : "#000000"}
-          onChange={(e) => onChange(e.target.value.toUpperCase())}
-          className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border bg-transparent p-1 disabled:cursor-default disabled:opacity-50"
-        />
-        <Input
-          id={id}
-          value={value}
-          maxLength={7}
-          disabled={auto}
-          onChange={(e) => onChange(e.target.value)}
-          className="font-mono"
-          aria-invalid={!HEX.test(value)}
-        />
-      </div>
+      {onAuto && !auto ? <div className="flex justify-end">{picker}</div> : null}
       {hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
     </div>
   )
@@ -517,7 +729,7 @@ function ImageField({
   program: LoyaltyProgram
   kind: ProgramImageKind
   label: string
-  hint: string
+  hint?: string
   preview?: string
 }) {
   const t = useT()
@@ -542,8 +754,8 @@ function ImageField({
   return (
     <div className="space-y-2">
       <Label>{label}</Label>
-      <div className="flex items-center gap-3">
-        <div className={`bg-muted flex h-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border ${kind === "strip" ? "w-36" : "w-20"}`}>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className={`bg-background flex h-16 shrink-0 items-center justify-center overflow-hidden rounded-xl ${kind === "strip" ? "w-40" : "w-20"}`}>
           {has && preview ? (
             // eslint-disable-next-line @next/next/no-img-element -- data: URL from the API
             <img src={preview} alt={label} className={kind === "strip" ? "h-full w-full object-cover" : "max-h-full max-w-full object-contain p-1"} />
@@ -568,141 +780,13 @@ function ImageField({
             {t(has ? "wallet.design.replace" : "wallet.design.upload")}
           </Button>
           {has ? (
-            <Button type="button" variant="ghost" size="sm" disabled={mutation.isPending} onClick={() => void run(null)}>
+            <Button type="button" variant="outline" size="sm" disabled={mutation.isPending} onClick={() => void run(null)}>
               <Trash2 /> {t("wallet.design.remove")}
             </Button>
           ) : null}
         </div>
       </div>
-      <p className="text-muted-foreground text-xs">{hint}</p>
-    </div>
-  )
-}
-
-/** The front of the pass roughly as Apple Wallet shows it: logo row, strip with stamps, fields, QR. */
-function PassFront({
-  program,
-  background,
-  text,
-  stampColor,
-  showName,
-  logo,
-  logoScale,
-  stripPosition,
-  strip,
-  stamp,
-}: {
-  program: LoyaltyProgram
-  background: string
-  text: string
-  stampColor: string
-  showName: boolean
-  logo?: string
-  logoScale: number
-  stripPosition: number
-  strip?: string
-  stamp?: string
-}) {
-  const t = useT()
-  const { user } = useAuth()
-  const name = user?.restaurant?.name ?? program.name
-  const stamps = program.type === "stamps"
-  const required = Math.max(1, Math.min(50, program.stamps_required ?? 10))
-  const collected = Math.min(required, Math.max(1, Math.round(required * 0.4)))
-  const perRow = Math.min(10, required)
-  const reward = program.rewards.find((r) => r.active) ?? program.rewards[0]
-  const unit = t(stamps ? "loyalty.unit.stamps" : "loyalty.unit.points", { count: stamps ? required - collected : 120 })
-  const small = { color: text, opacity: 0.85 }
-
-  return (
-    <div className="mx-auto w-full max-w-[300px] overflow-hidden rounded-2xl shadow-lg" style={{ background, color: text }}>
-      <div className="flex items-center gap-2 px-3 pt-2 pb-2">
-        {logo ? (
-          // Apple's logo box: 160 × 50 pt, here 128 × 40 px; the logo takes logoScale % of its height, the rest is margin.
-          <div className="flex h-10 max-w-[128px] shrink-0 items-center" style={{ paddingLeft: `${(40 * (100 - logoScale)) / 200}px` }}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- data: URL from the API */}
-            <img src={logo} alt="" className="max-w-full object-contain" style={{ height: `${logoScale}%` }} />
-          </div>
-        ) : null}
-        {showName || !logo ? <span className="truncate text-sm font-semibold">{name}</span> : null}
-        <div className="ml-auto text-right">
-          <p className="text-[9px] font-semibold uppercase" style={small}>
-            {t(stamps ? "wallet.design.stamps" : "wallet.design.points")}
-          </p>
-          <p className="text-base leading-tight">{stamps ? `${collected} / ${required}` : "120"}</p>
-        </div>
-      </div>
-
-      {stamps || strip ? (
-        <div
-          className="relative flex aspect-[375/123] w-full items-center justify-center"
-          style={{ background: strip ? `center ${stripPosition}% / cover no-repeat url(${strip})` : background }}
-        >
-          {stamps ? (
-            <div className="grid w-[76%] justify-items-center gap-y-1" style={{ gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` }}>
-              {Array.from({ length: required }, (_, i) => {
-                const filled = i < collected
-                return (
-                  <span
-                    key={i}
-                    className="flex aspect-square w-[78%] items-center justify-center rounded-full"
-                    style={
-                      filled
-                        ? stamp
-                          ? { background, border: `2px solid ${stampColor}` }
-                          : { background: stampColor }
-                        : { background: strip ? `${background}D0` : background, border: `2px solid ${stampColor}66` }
-                    }
-                  >
-                    {filled && stamp ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- data: URL from the API
-                      <img src={stamp} alt="" className="h-[60%] w-[60%] object-contain" />
-                    ) : filled ? (
-                      <span className="aspect-square w-[34%] rounded-full" style={{ background }} />
-                    ) : null}
-                  </span>
-                )
-              })}
-            </div>
-          ) : (
-            <span className="absolute bottom-2 left-3 text-3xl font-light" style={{ color: text }}>
-              120
-            </span>
-          )}
-        </div>
-      ) : (
-        <div className="px-3 py-3 text-3xl font-light">120</div>
-      )}
-
-      <div className="flex justify-between gap-2 px-3 pt-2">
-        <div>
-          <p className="text-[9px] font-semibold uppercase" style={small}>
-            {t("wallet.design.member")}
-          </p>
-          <p className="text-sm">{t("wallet.design.memberName")}</p>
-        </div>
-        {reward ? (
-          <div className="min-w-0 text-right">
-            <p className="truncate text-[9px] font-semibold uppercase" style={small}>
-              {t("wallet.design.nextReward", { count: unit })}
-            </p>
-            <p className="truncate text-sm">{reward.name}</p>
-          </div>
-        ) : null}
-      </div>
-      <div className="px-3 pt-2">
-        <p className="text-[9px] font-semibold uppercase" style={small}>
-          {t("wallet.design.number")}
-        </p>
-        <p className="text-sm">1234 5678</p>
-      </div>
-      <div className="flex justify-center px-3 pt-4 pb-5">
-        <div className="grid size-24 grid-cols-5 gap-0.5 rounded-lg bg-white p-2" aria-hidden>
-          {Array.from({ length: 25 }, (_, i) => (
-            <span key={i} className={[0, 1, 3, 5, 6, 8, 12, 14, 16, 18, 19, 20, 22, 24].includes(i) ? "bg-black" : "bg-white"} />
-          ))}
-        </div>
-      </div>
+      {hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
     </div>
   )
 }
@@ -737,7 +821,7 @@ function PassBack({ program, info }: { program: LoyaltyProgram; info: Info }) {
   if (v(info.info_privacy_url)) rows.push({ label: t("wallet.info.privacy"), value: t("wallet.info.privacyLink"), link: true })
 
   return (
-    <div className="mx-auto w-full max-w-[300px] rounded-2xl border bg-white p-4 text-black shadow-lg">
+    <div className="h-full rounded-3xl bg-white p-6 text-black shadow-[0_16px_40px_#0002]">
       <p className="mb-3 text-center text-sm font-semibold">{program.name}</p>
       {rows.length ? (
         <ul className="divide-y divide-neutral-200">

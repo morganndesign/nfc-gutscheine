@@ -1,6 +1,6 @@
 import { defineMessages } from "@/lib/i18n/define"
 
-/** Sidebar, navigation and the account menu. */
+/** The bar at the top, navigation and the account menu. */
 export const layout = defineMessages({
   en: {
     "nav.dashboard": "Dashboard",
@@ -22,9 +22,10 @@ export const layout = defineMessages({
     "nav.platformAudit": "Platform audit",
     "nav.systemSettings": "System settings",
     "nav.partners": "POS partners",
-    "nav.groupManage": "Manage",
     "nav.groupPlatform": "Platform",
-    "nav.platformAdministration": "Platform administration",
+    "nav.main": "Main areas",
+    "nav.menu": "Menu and settings",
+    "menu.switchAppearance": "Switch between light and dark",
     "menu.account": "Account",
     "menu.appearance": "Appearance",
     "menu.light": "Light",
@@ -56,9 +57,10 @@ export const layout = defineMessages({
     "nav.platformAudit": "Plattform-Protokoll",
     "nav.systemSettings": "Systemeinstellungen",
     "nav.partners": "Kassen-Partner",
-    "nav.groupManage": "Verwaltung",
     "nav.groupPlatform": "Plattform",
-    "nav.platformAdministration": "Plattformverwaltung",
+    "nav.main": "Hauptbereiche",
+    "nav.menu": "Menü und Einstellungen",
+    "menu.switchAppearance": "Zwischen hell und dunkel wechseln",
     "menu.account": "Konto",
     "menu.appearance": "Darstellung",
     "menu.light": "Hell",
@@ -90,9 +92,10 @@ export const layout = defineMessages({
     "nav.platformAudit": "Dnevnik platforme",
     "nav.systemSettings": "Sistemske postavke",
     "nav.partners": "Kasa partneri",
-    "nav.groupManage": "Upravljanje",
     "nav.groupPlatform": "Platforma",
-    "nav.platformAdministration": "Administracija platforme",
+    "nav.main": "Glavni dijelovi",
+    "nav.menu": "Meni i postavke",
+    "menu.switchAppearance": "Promijeni svijetlo i tamno",
     "menu.account": "Nalog",
     "menu.appearance": "Izgled",
     "menu.light": "Svijetlo",

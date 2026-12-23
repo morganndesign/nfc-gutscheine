@@ -1,28 +1,31 @@
 "use client"
 
-import { useState } from "react"
-import { Ban, Loader2, Monitor, Pencil, RotateCcw, Smartphone, Store, Tablet } from "lucide-react"
+import { useState, type CSSProperties } from "react"
+import { Loader2, Pencil, RotateCcw, Smartphone } from "lucide-react"
 import { toast } from "sonner"
 import { PageHeader } from "@/components/common/page-header"
 import { ReasonDialog } from "@/components/common/reason-dialog"
 import { EmptyState } from "@/components/common/empty-state"
 import { QueryError } from "@/components/common/query-error"
+import { ShareBar } from "@/components/design/charts"
+import { Panel } from "@/components/design/panel"
+import { Tag, TONE, type TagTone } from "@/components/design/tag"
 import { RequirePermission } from "@/components/layout/auth-guard"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useDeviceAction, useDevices } from "@/lib/api/hooks"
+import { useDeviceInsights } from "@/lib/api/insights"
 import { errorMessage } from "@/lib/api/client"
 import type { Device } from "@/lib/api/types"
 import { useAuth } from "@/lib/auth"
-import { formatRelative } from "@/lib/format"
+import { formatNumber, formatRelative } from "@/lib/format"
 import { useConfirm } from "@/components/common/confirm"
 import { useT } from "@/lib/i18n"
 
-const ICONS = { phone: Smartphone, tablet: Tablet, pos: Store } as Record<string, typeof Monitor>
+const TONES: TagTone[] = ["pri", "vio", "grn"]
 
 function RenameDialog({ device, onClose }: { device: Device; onClose: () => void }) {
   const t = useT()
@@ -31,7 +34,7 @@ function RenameDialog({ device, onClose }: { device: Device; onClose: () => void
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("devices.renameTitle")}</DialogTitle>
         </DialogHeader>
@@ -81,6 +84,9 @@ function DevicesContent() {
   const { data, isLoading, error, refetch } = useDevices()
   const action = useDeviceAction()
   const [renaming, setRenaming] = useState<Device | null>(null)
+  const insights = useDeviceInsights()
+  const bookings = new Map(insights.data?.map((d) => [d.id, d.bookings]))
+  const most = Math.max(1, ...bookings.values())
   const [revoking, setRevoking] = useState<Device | null>(null)
 
   const run = async (d: Device, act: "revoke" | "restore") => {
@@ -104,43 +110,53 @@ function DevicesContent() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("devices.title")} description={t("devices.description")} />
+      <PageHeader
+        title={t("devices.title")}
+        description={
+          <>
+            {data ? <span className="block">{t("insights.devices.count", { count: data.data.filter((d) => d.status === "active").length })}</span> : null}
+            <span className="text-xs">{t("devices.description")}</span>
+          </>
+        }
+      />
       {isLoading ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-24 rounded-2xl" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-96 rounded-3xl" />
           ))}
         </div>
       ) : error && !data ? (
         <QueryError error={error} onRetry={() => void refetch()} />
       ) : data?.data.length ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {data.data.map((d) => {
-            const Icon = ICONS[d.type] ?? Monitor
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {data.data.map((d, i) => {
+            const tone = TONES[i % TONES.length]!
+            const count = bookings.get(d.id) ?? 0
             return (
-              <div key={d.id} className="bg-card flex min-w-0 items-start gap-3 rounded-2xl border p-4 sm:gap-4">
-                <div className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-xl">
-                  <Icon className="size-5" />
+              <section
+                key={d.id}
+                className="gx-card gx-in flex min-w-0 flex-col gap-4"
+                style={{ "--n": i, opacity: d.status === "revoked" ? 0.7 : undefined } as CSSProperties}
+                aria-label={d.name}
+              >
+                <div className="gx-device" style={{ "--c": TONE[tone] } as CSSProperties} aria-hidden>
+                  <span data-shape={d.type === "phone" ? "phone" : d.type === "tablet" ? "tablet" : undefined} />
                 </div>
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                    <p className="min-w-0 truncate font-medium">{d.name}</p>
-                    {d.is_current ? <Badge variant="secondary">{t("devices.thisDevice")}</Badge> : null}
-                    {d.status === "revoked" ? <Badge variant="destructive">{t("devices.revokedBadge")}</Badge> : null}
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <h2 className="truncate font-semibold">{d.name}</h2>
+                    <p className="text-muted-foreground text-xs">
+                      {!d.last_seen_at
+                        ? t("devices.neverSeen")
+                        : d.last_user
+                          ? t("devices.lastSeenBy", { time: formatRelative(d.last_seen_at), name: d.last_user.name })
+                          : t("devices.lastSeen", { time: formatRelative(d.last_seen_at) })}
+                      {d.last_ip ? `, ${d.last_ip}` : ""}
+                    </p>
                   </div>
-                  <p className="text-muted-foreground text-xs">
-                    {!d.last_seen_at
-                      ? t("devices.neverSeen")
-                      : d.last_user
-                        ? t("devices.lastSeenBy", { time: formatRelative(d.last_seen_at), name: d.last_user.name })
-                        : t("devices.lastSeen", { time: formatRelative(d.last_seen_at) })}
-                    {d.last_ip ? ` · ${d.last_ip}` : ""}
-                  </p>
-                </div>
-                {can("devices.manage") ? (
-                  <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center">
+                  {can("devices.manage") ? (
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="icon-sm"
                       aria-label={t("devices.renameAria", { name: d.name })}
                       title={t("devices.rename")}
@@ -148,25 +164,38 @@ function DevicesContent() {
                     >
                       <Pencil />
                     </Button>
-                    {!d.is_current ? (
-                      d.status === "active" ? (
-                        <Button variant="outline" size="sm" className="text-destructive" onClick={() => setRevoking(d)}>
-                          <Ban /> {t("devices.revoke")}
-                        </Button>
-                      ) : (
-                        <Button variant="outline" size="sm" onClick={() => void run(d, "restore")}>
-                          <RotateCcw /> {t("devices.restore")}
-                        </Button>
-                      )
-                    ) : null}
+                  ) : null}
+                </div>
+                {insights.data ? (
+                  <div>
+                    <p className="gx-big tabular">{formatNumber(count)}</p>
+                    <p className="text-muted-foreground text-xs">{t("insights.devices.bookings")}</p>
+                    <ShareBar share={count / most} tone={tone} hatched />
                   </div>
                 ) : null}
-              </div>
+                <div className="mt-auto flex min-h-12 flex-wrap items-center gap-2">
+                  {d.is_current ? <Tag tone="grn">{t("devices.thisDevice")}</Tag> : null}
+                  {d.status === "revoked" ? <Tag tone="red">{t("devices.revokedBadge")}</Tag> : null}
+                  {can("devices.manage") && !d.is_current ? (
+                    d.status === "active" ? (
+                      <Button variant="outline" onClick={() => setRevoking(d)}>
+                        {t("devices.revoke")}
+                      </Button>
+                    ) : (
+                      <Button variant="outline" onClick={() => void run(d, "restore")}>
+                        <RotateCcw /> {t("devices.restore")}
+                      </Button>
+                    )
+                  ) : null}
+                </div>
+              </section>
             )
           })}
         </div>
       ) : (
-        <EmptyState icon={Smartphone} title={t("devices.emptyTitle")} description={t("devices.emptyDescription")} />
+        <Panel>
+          <EmptyState icon={Smartphone} title={t("devices.emptyTitle")} description={t("devices.emptyDescription")} />
+        </Panel>
       )}
       {renaming ? <RenameDialog device={renaming} onClose={() => setRenaming(null)} /> : null}
       <ReasonDialog

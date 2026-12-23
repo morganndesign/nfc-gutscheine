@@ -21,7 +21,7 @@ export default function ForgotPasswordPage() {
     <div className="bg-card rounded-2xl border p-6 shadow-sm sm:p-8">
       {state === "sent" ? (
         <div className="space-y-3 text-center">
-          <MailCheck className="mx-auto size-8 text-emerald-700" />
+          <MailCheck className="text-grn mx-auto size-8" />
           <h1 className="text-xl font-semibold">{t("forgotPassword.sentTitle")}</h1>
           <p className="text-muted-foreground text-sm">{t("forgotPassword.sentText", { email })}</p>
           <Button asChild variant="outline" className="w-full">
@@ -50,10 +50,10 @@ export default function ForgotPasswordPage() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="email">{t("manage.field.email")}</Label>
-            <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="h-10" autoFocus />
+            <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
           </div>
           {error ? <p className="text-destructive text-sm">{error}</p> : null}
-          <Button type="submit" className="h-10 w-full" disabled={state === "sending"}>
+          <Button type="submit" className="w-full" disabled={state === "sending"}>
             {state === "sending" ? <Loader2 className="animate-spin" /> : null} {t("forgotPassword.submit")}
           </Button>
           <p className="text-center text-sm">

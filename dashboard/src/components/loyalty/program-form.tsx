@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation"
 import { Loader2, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Segmented } from "@/components/common/segmented"
+import { Panel } from "@/components/design/panel"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
@@ -50,9 +50,16 @@ export function ProgramForm({ program }: { program?: LoyaltyProgram }) {
   const valid = name.trim() !== "" && stampsOk && pointsOk && welcomeOk && HEX.test(color) && rewardsOk
   const err = (key: string) => (errors[key] ? <p className="text-destructive text-xs">{errors[key]}</p> : null)
 
+  const submit = (
+    <Button type="submit" disabled={!valid || save.isPending}>
+      {save.isPending ? <Loader2 className="animate-spin" /> : null}
+      {t(program ? "loyalty.program.save" : "loyalty.program.create")}
+    </Button>
+  )
+
   return (
     <form method="post"
-      className="space-y-6"
+      className="space-y-4"
       onSubmit={async (e) => {
         e.preventDefault()
         if (!valid) return
@@ -85,8 +92,8 @@ export function ProgramForm({ program }: { program?: LoyaltyProgram }) {
         }
       }}
     >
-      <Card>
-        <CardContent className="space-y-5 pt-6">
+      <Panel title={program ? t("wallet.tab.settings") : undefined}>
+        <div className={program ? "mt-4 space-y-6" : "space-y-6"}>
           <div className="space-y-2">
             <Label>{t("loyalty.program.type")}</Label>
             {program ? (
@@ -183,7 +190,7 @@ export function ProgramForm({ program }: { program?: LoyaltyProgram }) {
                     aria-label={t("loyalty.program.color")}
                     value={HEX.test(color) ? color : "#000000"}
                     onChange={(e) => setColor(e.target.value.toUpperCase())}
-                    className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border bg-transparent p-1"
+                    className="bg-field size-12 shrink-0 cursor-pointer rounded-lg border p-1"
                   />
                   <Input
                     id="program-color"
@@ -217,16 +224,13 @@ export function ProgramForm({ program }: { program?: LoyaltyProgram }) {
             <p className="text-muted-foreground text-xs">{t("loyalty.program.termsHint")}</p>
             {err("terms")}
           </div>
-        </CardContent>
-      </Card>
+          {program ? submit : null}
+        </div>
+      </Panel>
 
       {program ? null : (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("loyalty.program.rewards")}</CardTitle>
-            <CardDescription>{t("loyalty.program.rewardsHint")}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
+        <Panel order={1} title={t("loyalty.program.rewards")} description={t("loyalty.program.rewardsHint")}>
+          <div className="mt-4 space-y-3">
             {rewards.map((r, i) => (
               <div key={i} className="flex items-end gap-2">
                 <div className="flex-1 space-y-1.5">
@@ -252,7 +256,7 @@ export function ProgramForm({ program }: { program?: LoyaltyProgram }) {
                 </div>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="outline"
                   size="icon"
                   aria-label={t("loyalty.program.removeReward")}
                   onClick={() => setRewards(rewards.filter((_, j) => j !== i))}
@@ -271,16 +275,11 @@ export function ProgramForm({ program }: { program?: LoyaltyProgram }) {
                 <Plus /> {t("loyalty.program.addReward")}
               </Button>
             ) : null}
-          </CardContent>
-        </Card>
+          </div>
+        </Panel>
       )}
 
-      <div className="flex justify-end">
-        <Button type="submit" disabled={!valid || save.isPending}>
-          {save.isPending ? <Loader2 className="animate-spin" /> : null}
-          {t(program ? "loyalty.program.save" : "loyalty.program.create")}
-        </Button>
-      </div>
+      {program ? null : submit}
     </form>
   )
 }

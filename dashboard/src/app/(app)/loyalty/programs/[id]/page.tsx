@@ -1,21 +1,22 @@
 "use client"
 
 import { use, useEffect, useState } from "react"
-import Link from "next/link"
-import { Archive, ArrowLeft, Download, ExternalLink, Loader2, Pencil, Plus, Trash2 } from "lucide-react"
+import { Archive, Download, ExternalLink, Gift, Loader2, Pencil, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { useConfirm } from "@/components/common/confirm"
 import { CopyButton } from "@/components/common/copy-button"
-import { PageHeader } from "@/components/common/page-header"
+import { BackLink, PageHeader } from "@/components/common/page-header"
 import { QueryError } from "@/components/common/query-error"
+import { Panel } from "@/components/design/panel"
+import { IconChip, Tag } from "@/components/design/tag"
+import { tilt } from "@/components/design/tilt"
 import { RequirePermission } from "@/components/layout/auth-guard"
 import { ProgramForm } from "@/components/loyalty/program-form"
 import { ProgramAutomation, ProgramMessages } from "@/components/loyalty/program-messages"
 import { loyaltyAmount } from "@/components/loyalty/units"
 import { WalletDesign } from "@/components/loyalty/wallet-design"
-import { Badge } from "@/components/ui/badge"
+import { LockScreen, sampleFields, useProgramLook, WalletPass } from "@/components/loyalty/wallet-pass"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -59,7 +60,7 @@ function RewardDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t(reward ? "loyalty.program.editReward" : "loyalty.program.addReward")}</DialogTitle>
         </DialogHeader>
@@ -137,51 +138,50 @@ function Rewards({ program, manage }: { program: LoyaltyProgram; manage: boolean
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("loyalty.program.rewards")}</CardTitle>
-        <CardDescription>{t("loyalty.program.rewardsHint")}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {program.rewards.length ? (
-          <ul className="divide-y rounded-xl border">
-            {program.rewards.map((r) => (
-              <li key={r.id} className="flex items-center gap-3 px-3 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{r.name}</p>
-                  <p className="text-muted-foreground text-xs">{loyaltyAmount(t, program.type, r.cost)}</p>
-                </div>
-                {r.active ? null : <Badge variant="outline">{t("loyalty.program.rewardHidden")}</Badge>}
-                {editable ? (
-                  <Button variant="ghost" size="icon" aria-label={t("loyalty.program.editReward")} onClick={() => (setEditing(r), setOpen(true))}>
-                    <Pencil />
-                  </Button>
-                ) : null}
-                {editable && r.removable ? (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("loyalty.program.deleteReward")}
-                    disabled={remove.isPending}
-                    onClick={() => void onDelete(r)}
-                  >
-                    <Trash2 />
-                  </Button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-muted-foreground text-sm">{t("loyalty.program.noRewards")}</p>
-        )}
-        {editable && program.rewards.length < 20 ? (
-          <Button variant="outline" size="sm" onClick={() => (setEditing(null), setOpen(true))}>
+    <Panel title={t("loyalty.program.rewards")} description={t("loyalty.program.rewardsHint")}>
+      {program.rewards.length ? (
+        <ul className="mt-4">
+          {program.rewards.map((r) => (
+            <li key={r.id} className="gx-line flex items-center gap-4 py-3">
+              <IconChip tone="pri">
+                <Gift className="size-5" />
+              </IconChip>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{r.name}</p>
+                <p className="text-muted-foreground text-xs">{loyaltyAmount(t, program.type, r.cost)}</p>
+              </div>
+              {r.active ? null : <Tag tone="dim">{t("loyalty.program.rewardHidden")}</Tag>}
+              {editable ? (
+                <Button variant="outline" size="icon-sm" aria-label={t("loyalty.program.editReward")} onClick={() => (setEditing(r), setOpen(true))}>
+                  <Pencil />
+                </Button>
+              ) : null}
+              {editable && r.removable ? (
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label={t("loyalty.program.deleteReward")}
+                  disabled={remove.isPending}
+                  onClick={() => void onDelete(r)}
+                >
+                  <Trash2 />
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted-foreground py-6">{t("loyalty.program.noRewards")}</p>
+      )}
+      {editable && program.rewards.length < 20 ? (
+        <div className="mt-4">
+          <Button variant="outline" onClick={() => (setEditing(null), setOpen(true))}>
             <Plus /> {t("loyalty.program.addReward")}
           </Button>
-        ) : null}
-      </CardContent>
+        </div>
+      ) : null}
       <RewardDialog program={program} reward={editing} open={open} onOpenChange={setOpen} />
-    </Card>
+    </Panel>
   )
 }
 
@@ -189,12 +189,8 @@ function JoinCard({ program }: { program: LoyaltyProgram }) {
   const t = useT()
   const qr = svgDataUrl(program.join_qr_svg)
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("loyalty.program.joinTitle")}</CardTitle>
-        <CardDescription>{t("loyalty.program.joinText")}</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-6 sm:grid-cols-[1fr_auto]">
+    <Panel title={t("loyalty.program.joinTitle")} description={t("loyalty.program.joinText")}>
+      <div className="mt-4 grid gap-6 sm:grid-cols-[1fr_auto]">
         <div className="space-y-3">
           <div className="flex gap-2">
             <Input value={program.join_url} readOnly aria-label={t("loyalty.program.joinTitle")} className="font-mono text-xs" />
@@ -208,15 +204,15 @@ function JoinCard({ program }: { program: LoyaltyProgram }) {
         </div>
         <div className="flex flex-col items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element -- generated QR */}
-          <img src={qr} alt={program.join_url} className="size-40 rounded-lg bg-white p-2" />
-          <Button asChild variant="ghost" size="sm">
+          <img src={qr} alt={program.join_url} className="size-40 rounded-2xl bg-white p-3" />
+          <Button asChild variant="outline" size="sm">
             <a href={qr} download={`loyalty-${program.join_code}.svg`}>
               <Download /> {t("loyalty.program.downloadQr")}
             </a>
           </Button>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </Panel>
   )
 }
 
@@ -232,62 +228,106 @@ function ProgramTabs({ program, manage }: { program: LoyaltyProgram; manage: boo
     return tabs.find((x) => x === asked) ?? tabs[0]
   })
   const label: Record<Tab, string> = {
-    messages: t("loyalty.messages.title"),
+    messages: t("insights.program.tab"),
     rewards: t("loyalty.program.rewards"),
     auto: t("loyalty.auto.title"),
     design: t("wallet.design.tab"),
     settings: t("wallet.tab.settings"),
   }
+  // What is being written in the messages and automatic tabs, for the lock screen beside it.
+  const [writing, setWriting] = useState("")
+  const look = useProgramLook(program)
+  const lockScreen = tab === "messages" || tab === "auto"
+  const sample = program.type === "stamps" ? Math.max(1, Math.round((program.stamps_required ?? 10) * 0.4)) : 120
 
   return (
     <Tabs
       value={tab}
       onValueChange={(value) => {
         setTab(value as Tab)
+        setWriting("")
         const url = new URL(window.location.href)
         url.searchParams.set("tab", value)
+        url.searchParams.delete("audience")
         window.history.replaceState(null, "", url)
       }}
-      className="space-y-4"
     >
       {tabs.length > 1 ? (
         // Wraps onto a second row on narrow screens instead of scrolling.
-        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 p-1 group-data-horizontal/tabs:h-auto">
+        <TabsList className="h-auto flex-wrap shadow-none">
           {tabs.map((x) => (
-            <TabsTrigger key={x} value={x} className="h-10 flex-none px-4">
+            <TabsTrigger key={x} value={x}>
               {label[x]}
             </TabsTrigger>
           ))}
         </TabsList>
       ) : null}
-      {manage ? (
-        <TabsContent value="messages">
-          <ProgramMessages program={program} />
+      {tab === "design" ? (
+        <TabsContent value="design" className="text-base">
+          <WalletDesign key={`design-${program.id}`} program={program} />
         </TabsContent>
-      ) : null}
-      <TabsContent value="rewards">
-        <Rewards program={program} manage={manage} />
-      </TabsContent>
-      {manage ? (
-        <>
-          <TabsContent value="auto">
-            <ProgramAutomation key={`auto-${program.id}`} program={program} />
-          </TabsContent>
-          <TabsContent value="design">
-            <WalletDesign key={`design-${program.id}`} program={program} />
-          </TabsContent>
-          <TabsContent value="settings">
-            <ProgramForm key={program.id} program={program} />
-          </TabsContent>
-        </>
-      ) : null}
+      ) : (
+        <div className="gx-grid">
+          <div className="gx-c8 gx-w text-base [&_[data-slot=tabs-content]]:text-base">
+            {manage ? (
+              <TabsContent value="messages">
+                <ProgramMessages program={program} onWriting={setWriting} />
+              </TabsContent>
+            ) : null}
+            <TabsContent value="rewards" className="space-y-4">
+              <Rewards program={program} manage={manage} />
+              {!manage && program.status !== "archived" ? <JoinCard program={program} /> : null}
+            </TabsContent>
+            {manage ? (
+              <>
+                <TabsContent value="auto">
+                  <ProgramAutomation key={`auto-${program.id}`} program={program} onWriting={setWriting} />
+                </TabsContent>
+                <TabsContent value="settings" className="space-y-4">
+                  <ProgramForm key={program.id} program={program} />
+                  <JoinCard program={program} />
+                </TabsContent>
+              </>
+            ) : null}
+          </div>
+          <Panel
+            className="gx-c4 gx-w self-start lg:sticky lg:top-24"
+            order={1}
+            title={t(lockScreen ? "insights.program.reaches" : "insights.program.guestCard")}
+          >
+            <div className="mx-auto mt-4 w-full max-w-[400px]">
+              {lockScreen ? (
+                <LockScreen
+                  look={look}
+                  text={
+                    writing.trim() || (tab === "messages" ? t("insights.program.sampleMessage") : (program.location_text ?? t("insights.program.sampleNear")))
+                  }
+                />
+              ) : (
+                <div className="gx-flip" {...tilt}>
+                  <div>
+                    <WalletPass
+                      look={look}
+                      type={program.type}
+                      balance={sample}
+                      required={program.stamps_required}
+                      fields={sampleFields(t, program, sample)}
+                      qr
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          </Panel>
+        </div>
+      )}
     </Tabs>
   )
 }
 
 function ProgramContent({ id }: { id: string }) {
   const t = useT()
-  const { can } = useAuth()
+  const { can, user } = useAuth()
   const confirm = useConfirm()
   const { data: program, isLoading, error, refetch } = useLoyaltyProgram(id)
   const archive = useArchiveProgram()
@@ -297,15 +337,15 @@ function ProgramContent({ id }: { id: string }) {
   if (error || !program) return <QueryError error={error} onRetry={() => void refetch()} />
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <Button asChild variant="ghost" size="sm" className="-ml-2">
-        <Link href="/loyalty">
-          <ArrowLeft /> {t("nav.loyalty")}
-        </Link>
-      </Button>
+    <div className="space-y-6">
       <PageHeader
+        back={<BackLink href="/loyalty">{t("nav.loyalty")}</BackLink>}
         title={program.name}
-        description={t(program.type === "stamps" ? "loyalty.type.stamps" : "loyalty.type.points")}
+        description={
+          program.type === "stamps"
+            ? t("loyalty.stampsRule", { count: program.stamps_required ?? 0 })
+            : t("loyalty.pointsRule", { count: program.points_per_unit ?? 0, currency: user?.restaurant?.currency ?? "EUR" })
+        }
         actions={
           manage && program.status === "active" ? (
             <Button
@@ -332,11 +372,7 @@ function ProgramContent({ id }: { id: string }) {
           ) : null
         }
       />
-      {program.status === "archived" ? (
-        <p className="bg-muted rounded-xl px-4 py-3 text-sm">{t("loyalty.program.archivedBanner")}</p>
-      ) : (
-        <JoinCard program={program} />
-      )}
+      {program.status === "archived" ? <p className="bg-card rounded-2xl px-6 py-4">{t("loyalty.program.archivedBanner")}</p> : null}
       <ProgramTabs program={program} manage={manage && program.status === "active"} />
     </div>
   )

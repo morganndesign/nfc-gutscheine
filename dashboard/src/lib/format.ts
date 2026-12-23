@@ -13,6 +13,11 @@ export function formatDateTime(iso: string | null | undefined, locale = regional
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone }).format(new Date(iso))
 }
 
+/** "18:33" in the restaurant's timezone. */
+export function formatTime(iso: string, locale = regionalLocale(), timeZone = regionalTimeZone()): string {
+  return new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone }).format(new Date(iso))
+}
+
 /** "3 hours ago" in the UI language ("Never" without a date). */
 export function formatRelative(iso: string | null | undefined, locale = intlTag(currentLanguage())): string {
   if (!iso) return CATALOGS[currentLanguage()]["common.never"]

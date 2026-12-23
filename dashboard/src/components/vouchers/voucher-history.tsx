@@ -8,6 +8,7 @@ import { QueryError } from "@/components/common/query-error"
 import { ReasonDialog } from "@/components/common/reason-dialog"
 import { PAYMENT_METHOD_LABELS } from "@/components/vouchers/payment-fields"
 import { TransactionTypeIcon, transactionLabelKey } from "@/components/vouchers/transaction-type"
+import { IconChip } from "@/components/design/tag"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useReverseTransaction, useVoucherHistory } from "@/lib/api/hooks"
@@ -43,15 +44,15 @@ export function VoucherHistory({ voucherId, currency }: { voucherId: string; cur
 
   return (
     <>
-      <ol className="relative space-y-1">
+      <ol>
         {data.map((entry) => (
-          <li key={entry.id} className="group hover:bg-muted/60 flex items-start gap-3 rounded-xl px-2 py-2.5">
+          <li key={entry.id} className="flex items-start gap-4 border-t py-3">
             {entry.kind === "transaction" ? (
               <TransactionTypeIcon type={entry.type as TransactionType} />
             ) : (
-              <span className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-full">
-                <History className="size-4" />
-              </span>
+              <IconChip>
+                <History className="size-5" />
+              </IconChip>
             )}
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-3">
@@ -66,41 +67,29 @@ export function VoucherHistory({ voucherId, currency }: { voucherId: string; cur
                   ) : null}
                 </p>
                 {entry.amount !== null ? (
-                  <span
-                    className={cn(
-                      "tabular text-sm font-medium",
-                      entry.amount > 0 && "text-emerald-700 dark:text-emerald-400",
-                      entry.reversed && "line-through opacity-60",
-                    )}
-                  >
+                  <span className={cn("tabular text-sm font-medium", entry.amount > 0 && "text-grn", entry.reversed && "line-through opacity-60")}>
                     {formatSignedMoney(entry.amount, currency)}
                   </span>
                 ) : null}
               </div>
               <p className="text-muted-foreground text-xs">
                 {formatDateTime(entry.created_at)}
-                {entry.user ? ` · ${entry.user}` : ""}
-                {entry.device ? ` · ${entry.device}` : ""}
+                {entry.user ? `, ${entry.user}` : ""}
+                {entry.device ? `, ${entry.device}` : ""}
                 {entry.payment_method
-                  ? ` · ${t("vouchers.history.payment", { method: PAYMENT_METHOD_LABELS[entry.payment_method] ? t(PAYMENT_METHOD_LABELS[entry.payment_method]) : entry.payment_method })}`
+                  ? `, ${t("vouchers.history.payment", { method: PAYMENT_METHOD_LABELS[entry.payment_method] ? t(PAYMENT_METHOD_LABELS[entry.payment_method]) : entry.payment_method })}`
                   : ""}
-                {entry.reference ? ` · ${t("vouchers.ref", { reference: entry.reference })}` : ""}
-                {entry.balance_after !== null ? ` · ${t("vouchers.history.balance", { amount: formatMoney(entry.balance_after, currency) })}` : ""}
+                {entry.reference ? `, ${t("vouchers.ref", { reference: entry.reference })}` : ""}
+                {entry.balance_after !== null ? `, ${t("vouchers.history.balance", { amount: formatMoney(entry.balance_after, currency) })}` : ""}
               </p>
               {entry.note ? <p className="text-muted-foreground mt-0.5 text-xs italic">“{entry.note}”</p> : null}
             </div>
             {entry.reversible ? (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="group-hover:opacity-100 focus-visible:opacity-100 sm:opacity-0"
-                aria-label={t("vouchers.history.reverse")}
-                onClick={() => setReversing(entry.id)}
-              >
+              <Button variant="outline" size="icon-sm" aria-label={t("vouchers.history.reverse")} onClick={() => setReversing(entry.id)}>
                 <RotateCcw />
               </Button>
             ) : can("transactions.reverse") ? (
-              <span className="size-7 shrink-0" aria-hidden />
+              <span className="size-10 shrink-0" aria-hidden />
             ) : null}
           </li>
         ))}

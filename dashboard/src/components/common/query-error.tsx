@@ -13,8 +13,8 @@ export function QueryError({ error, onRetry, fallback }: { error: unknown; onRet
   const t = useT()
   return (
     <div role="alert" className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
-      <div className="bg-destructive/10 text-destructive flex size-12 items-center justify-center rounded-2xl">
-        <AlertTriangle className="size-5" aria-hidden />
+      <div className="bg-destructive/10 text-red-ink flex size-16 items-center justify-center rounded-2xl">
+        <AlertTriangle className="size-6" aria-hidden />
       </div>
       <p className="text-muted-foreground max-w-sm text-sm">{errorMessage(error, fallback ?? t("errors.loadFailed"))}</p>
       {onRetry ? (

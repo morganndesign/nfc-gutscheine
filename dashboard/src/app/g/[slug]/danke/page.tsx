@@ -81,7 +81,7 @@ export default function ThanksPage({ params }: { params: Promise<{ slug: string 
       <Card>
         <CardContent className="space-y-4 py-10 text-center">
           {paid ? (
-            <CheckCircle2 className="mx-auto size-12 text-emerald-600" aria-hidden />
+            <CheckCircle2 className="text-grn mx-auto size-12" aria-hidden />
           ) : failed ? (
             <XCircle className="text-muted-foreground mx-auto size-12" aria-hidden />
           ) : (

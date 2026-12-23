@@ -74,7 +74,7 @@ function LoginForm() {
       <form method="post" onSubmit={onSubmit} className="space-y-4" noValidate>
         <div className="space-y-2">
           <Label htmlFor="email">{t("manage.field.email")}</Label>
-          <Input id="email" type="email" autoComplete="username" autoFocus className="h-10" aria-invalid={!!errors.email} {...form.register("email")} />
+          <Input id="email" type="email" autoComplete="username" autoFocus aria-invalid={!!errors.email} {...form.register("email")} />
           {errors.email ? <p className="text-destructive text-xs">{errors.email.message}</p> : null}
         </div>
         <div className="space-y-2">
@@ -88,7 +88,6 @@ function LoginForm() {
             id="password"
             type="password"
             autoComplete="current-password"
-            className="h-10"
             aria-invalid={!!errors.password}
             {...form.register("password")}
           />
@@ -102,11 +101,11 @@ function LoginForm() {
           </span>
         </label>
         {errors.root ? (
-          <p role="alert" className="bg-destructive/10 text-destructive rounded-lg px-3 py-2 text-sm">
+          <p role="alert" className="bg-destructive/10 text-red-ink rounded-lg px-3 py-2 text-sm">
             {errors.root.message}
           </p>
         ) : null}
-        <Button type="submit" className="h-10 w-full" disabled={isSubmitting}>
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? <Loader2 className="animate-spin" /> : null}
           {t("login.submit")}
         </Button>
@@ -183,7 +182,7 @@ function CodeStep({ pending, onBack }: { pending: { login: string; email: string
           </p>
         </div>
         {error ? (
-          <p role="alert" className="bg-destructive/10 text-destructive rounded-lg px-3 py-2 text-sm">
+          <p role="alert" className="bg-destructive/10 text-red-ink rounded-lg px-3 py-2 text-sm">
             {error}
           </p>
         ) : null}
@@ -192,7 +191,7 @@ function CodeStep({ pending, onBack }: { pending: { login: string; email: string
             {notice}
           </p>
         ) : null}
-        <Button type="submit" className="h-10 w-full" disabled={busy || !complete}>
+        <Button type="submit" className="w-full" disabled={busy || !complete}>
           {busy ? <Loader2 className="animate-spin" /> : null}
           {t("login.code.submit")}
         </Button>

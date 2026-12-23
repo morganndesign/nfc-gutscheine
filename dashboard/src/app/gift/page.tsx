@@ -64,14 +64,14 @@ export default function GiftPage() {
   if (addedToCard)
     return message(<MailCheck className="text-muted-foreground mx-auto size-10" aria-hidden />, t("gift.page.addedToCardTitle"), t("gift.page.addedToCardBody"))
   if (gift.state === "added" || !gift.gift) {
-    return message(<CircleCheck className="mx-auto size-10 text-emerald-600" aria-hidden />, t("gift.page.addedTitle"), t("gift.page.addedBody"))
+    return message(<CircleCheck className="text-grn mx-auto size-10" aria-hidden />, t("gift.page.addedTitle"), t("gift.page.addedBody"))
   }
 
   const g = gift.gift
   const color = gift.program?.color ?? "#1F2937"
   return (
     <LoyaltyFrame program={gift.program}>
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden !pt-0">
         <div className="space-y-2 px-6 pt-6 pb-4 text-center" style={{ borderTop: `6px solid ${color}` }}>
           <Gift className="mx-auto size-9" style={{ color }} aria-hidden />
           <p className="text-muted-foreground text-sm">

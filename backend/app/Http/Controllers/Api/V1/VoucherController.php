@@ -19,6 +19,7 @@ use App\Models\Card;
 use App\Models\LoyaltyCard;
 use App\Models\Medium;
 use App\Models\Voucher;
+use App\Services\Dashboard\InsightsService;
 use App\Services\Exports\CsvExporter;
 use App\Services\Loyalty\OneCard;
 use App\Services\Vouchers\GiftDeliveryService;
@@ -40,7 +41,7 @@ final class VoucherController extends Controller
     public function index(VoucherIndexRequest $request): AnonymousResourceCollection
     {
         $vouchers = $this->filteredQuery($request)
-            ->with('customer')
+            ->with(['customer', 'media'])
             ->paginate($this->perPage($request))
             ->withQueryString();
 
@@ -219,6 +220,9 @@ final class VoucherController extends Controller
             $query->loyalty();
         }
 
+        if (! empty($v['unused'])) {
+            InsightsService::unused($query);
+        }
         if (! empty($v['status'])) {
             $query->whereIn('status', $v['status']);
         }

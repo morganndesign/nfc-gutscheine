@@ -1,12 +1,12 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Cake, HeartHandshake, Loader2, LocateFixed, MapPin, Megaphone, Send } from "lucide-react"
+import { Cake, HeartHandshake, Loader2, LocateFixed, MapPin, Send } from "lucide-react"
 import { toast } from "sonner"
 import { useConfirm } from "@/components/common/confirm"
+import { Panel } from "@/components/design/panel"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -18,28 +18,26 @@ import { formatDateTime } from "@/lib/format"
 import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
-const AUDIENCES: LoyaltyMessageAudience[] = ["all", "inactive", "reward_ready"]
+const AUDIENCES: LoyaltyMessageAudience[] = ["all", "reward_ready", "inactive"]
 
 /** Messages to the members: they appear on the Wallet pass with a lock-screen notification (Faza 3). */
-export function ProgramMessages({ program }: { program: LoyaltyProgram }) {
+export function ProgramMessages({ program, onWriting }: { program: LoyaltyProgram; onWriting?: (text: string) => void }) {
   const t = useT()
   const confirm = useConfirm()
   const { data, isLoading } = useLoyaltyMessages(program.id)
   const send = useSendLoyaltyMessage()
-  const [audience, setAudience] = useState<LoyaltyMessageAudience>("all")
+  const [audience, setAudience] = useState<LoyaltyMessageAudience>(() => {
+    // Links from the hints open the page with the right guests picked (?audience=…).
+    const asked = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("audience") : null
+    return AUDIENCES.find((x) => x === asked) ?? "all"
+  })
   const [body, setBody] = useState("")
   const reach = data?.reach[audience]
   const valid = body.trim().length >= 3 && body.length <= 500 && (reach?.members ?? 0) > 0
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Megaphone className="size-5" aria-hidden /> {t("loyalty.messages.title")}
-        </CardTitle>
-        <CardDescription>{t("loyalty.messages.hint")}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5">
+    <Panel title={t("loyalty.messages.title")} description={t("loyalty.messages.hint")}>
+      <div className="mt-4 space-y-6">
         <form method="post"
           className="space-y-4"
           onSubmit={async (e) => {
@@ -55,13 +53,14 @@ export function ProgramMessages({ program }: { program: LoyaltyProgram }) {
               await send.mutateAsync({ programId: program.id, body: body.trim(), audience })
               toast.success(t("loyalty.messages.sent"))
               setBody("")
+              onWriting?.("")
             } catch (err) {
               toast.error(errorMessage(err))
             }
           }}
         >
           <fieldset className="space-y-2">
-            <legend className="mb-2 text-sm font-medium">{t("loyalty.messages.audience")}</legend>
+            <legend className="mb-2 text-xs font-medium">{t("loyalty.messages.audience")}</legend>
             <div role="radiogroup" className="grid gap-2 sm:grid-cols-3">
               {AUDIENCES.map((a) => {
                 const r = data?.reach[a]
@@ -74,11 +73,11 @@ export function ProgramMessages({ program }: { program: LoyaltyProgram }) {
                     aria-checked={active}
                     onClick={() => setAudience(a)}
                     className={cn(
-                      "rounded-xl border px-3 py-2 text-left transition-colors",
-                      active ? "border-primary bg-primary/5 ring-primary/30 ring-2" : "hover:bg-muted",
+                      "focus-visible:ring-ring/50 bg-field cursor-pointer rounded-2xl p-4 text-left transition-shadow outline-none focus-visible:ring-3",
+                      active ? "shadow-[inset_0_0_0_2px_var(--foreground)]" : "shadow-[inset_0_0_0_1px_var(--border)]",
                     )}
                   >
-                    <span className="block text-sm font-medium">{t(`loyalty.messages.audience.${a}`)}</span>
+                    <span className="block font-medium">{t(`loyalty.messages.audience.${a}`)}</span>
                     <span className="text-muted-foreground block text-xs">{r ? t("loyalty.messages.reach", { count: r.members, wallet: r.wallet }) : "…"}</span>
                   </button>
                 )
@@ -90,7 +89,10 @@ export function ProgramMessages({ program }: { program: LoyaltyProgram }) {
             <Textarea
               id="message-body"
               value={body}
-              onChange={(e) => setBody(e.target.value)}
+              onChange={(e) => {
+                setBody(e.target.value)
+                onWriting?.(e.target.value)
+              }}
               maxLength={500}
               rows={3}
               placeholder={t("loyalty.messages.placeholder")}
@@ -107,13 +109,13 @@ export function ProgramMessages({ program }: { program: LoyaltyProgram }) {
         </form>
 
         <div className="space-y-2">
-          <p className="text-sm font-medium">{t("loyalty.messages.history")}</p>
+          <h3 className="font-medium">{t("loyalty.messages.history")}</h3>
           {isLoading ? (
             <Skeleton className="h-16 w-full rounded-xl" />
           ) : data?.data.length ? (
-            <ul className="divide-y rounded-xl border">
+            <ul className="border-t">
               {data.data.map((m) => (
-                <li key={m.id} className="space-y-1 px-3 py-2.5">
+                <li key={m.id} className="gx-line space-y-1 py-3">
                   <div className="flex flex-wrap items-center gap-2">
                     {m.kind === "birthday" ? (
                       <Badge variant="outline">
@@ -128,7 +130,7 @@ export function ProgramMessages({ program }: { program: LoyaltyProgram }) {
                     )}
                     <span className="text-muted-foreground text-xs">{formatDateTime(m.created_at)}</span>
                   </div>
-                  <p className="text-sm whitespace-pre-line">{m.body}</p>
+                  <p className="font-medium whitespace-pre-line">{m.body}</p>
                   <p className="text-muted-foreground text-xs">{t("loyalty.messages.reach", { count: m.recipients, wallet: m.wallet_devices })}</p>
                 </li>
               ))}
@@ -137,8 +139,8 @@ export function ProgramMessages({ program }: { program: LoyaltyProgram }) {
             <p className="text-muted-foreground text-sm">{t("loyalty.messages.none")}</p>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </Panel>
   )
 }
 
@@ -157,7 +159,7 @@ function parseCoordinates(text: string): { lat: number; lng: number } | null {
 }
 
 /** Automatic birthday greeting, "we miss you" message and the restaurant's location on the pass. */
-export function ProgramAutomation({ program }: { program: LoyaltyProgram }) {
+export function ProgramAutomation({ program, onWriting }: { program: LoyaltyProgram; onWriting?: (text: string) => void }) {
   const t = useT()
   const save = useSaveProgram()
   const [birthday, setBirthday] = useState(program.birthday_message ?? "")
@@ -197,12 +199,8 @@ export function ProgramAutomation({ program }: { program: LoyaltyProgram }) {
   }, [where, coords, isLink])
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("loyalty.auto.title")}</CardTitle>
-        <CardDescription>{t("loyalty.auto.hint")}</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <Panel title={t("loyalty.auto.title")} description={t("loyalty.auto.hint")}>
+      <div className="mt-4">
         <form method="post"
           className="space-y-6"
           onSubmit={async (e) => {
@@ -233,14 +231,18 @@ export function ProgramAutomation({ program }: { program: LoyaltyProgram }) {
             <Textarea
               id="birthday-message"
               value={birthday}
-              onChange={(e) => setBirthday(e.target.value)}
+              onFocus={() => onWriting?.(birthday)}
+              onChange={(e) => {
+                setBirthday(e.target.value)
+                onWriting?.(e.target.value)
+              }}
               maxLength={300}
               rows={2}
               placeholder={t("loyalty.auto.birthdayPlaceholder", { name: "{name}" })}
             />
             <p className="text-muted-foreground text-xs">{t("loyalty.auto.birthdayHint", { name: "{name}" })}</p>
             {!program.ask_birthday && birthday.trim() !== "" ? (
-              <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">{t("loyalty.auto.askBirthdayOff")}</p>
+              <p className="text-amber rounded-lg bg-[color-mix(in_srgb,var(--amber)_12%,var(--card))] px-3 py-2 text-xs">{t("loyalty.auto.askBirthdayOff")}</p>
             ) : null}
           </div>
 
@@ -251,7 +253,11 @@ export function ProgramAutomation({ program }: { program: LoyaltyProgram }) {
             <Textarea
               id="winback-message"
               value={winback}
-              onChange={(e) => setWinback(e.target.value)}
+              onFocus={() => onWriting?.(winback)}
+              onChange={(e) => {
+                setWinback(e.target.value)
+                onWriting?.(e.target.value)
+              }}
               maxLength={300}
               rows={2}
               placeholder={t("loyalty.auto.winbackPlaceholder", { name: "{name}" })}
@@ -320,7 +326,11 @@ export function ProgramAutomation({ program }: { program: LoyaltyProgram }) {
                 <Input
                   id="location-text"
                   value={whereText}
-                  onChange={(e) => setWhereText(e.target.value)}
+                  onFocus={() => onWriting?.(whereText)}
+                  onChange={(e) => {
+                    setWhereText(e.target.value)
+                    onWriting?.(e.target.value)
+                  }}
                   maxLength={120}
                   placeholder={t("loyalty.auto.locationTextPlaceholder", { name: program.name })}
                 />
@@ -333,7 +343,7 @@ export function ProgramAutomation({ program }: { program: LoyaltyProgram }) {
             {t("common.save")}
           </Button>
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </Panel>
   )
 }

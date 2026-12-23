@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Dashboard redesign (owner's design, 2026-12-22):** every page has the new look: menu at the top instead of the
+  sidebar, new colours, type and charts, light and dark, phone and desktop. All functions stay. New on the pages:
+  hints worth acting on, revenue and visits compared with the period before, when guests come, who sells most, how
+  full the loyalty cards are, a timeline in the audit log. *Karten-Design* is a studio with style presets, undo and a
+  live card. The figures come from the new `GET /insights/*` and `GET /transactions/summary`.
+- **Audit log:** loyalty, online shop, POS partner and module events are shown in words, with their own filter.
 - **Who sells vouchers (decision 2026-12-22):** *Team → Gutscheine verkaufen* lists everyone with a switch per manager
   and waiter: may they sell and top up vouchers. Owners always may. Nothing changes until the owner decides (managers
   yes, waiters no). Effective at once, also on phones signed in to the waiter app. A waiter who may sell gets

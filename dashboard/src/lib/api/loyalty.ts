@@ -186,7 +186,7 @@ export function useAdjustCard() {
   return useMutation({
     mutationFn: ({ id, amount, reason, idempotencyKey }: { id: string; amount: number; reason: string; idempotencyKey: string }) =>
       api<LoyaltyResult>(`/loyalty/cards/${id}/adjust`, { method: "POST", body: { amount, reason }, idempotencyKey }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.loyaltyCards }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.loyalty }),
   })
 }
 
@@ -195,7 +195,7 @@ export function useCardStatus() {
   return useMutation({
     mutationFn: ({ id, block, reason }: { id: string; block: boolean; reason?: string }) =>
       api<{ data: LoyaltyCard }>(`/loyalty/cards/${id}/${block ? "block" : "unblock"}`, { method: "POST", body: { reason } }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.loyaltyCards }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.loyalty }),
   })
 }
 
@@ -228,7 +228,7 @@ export function useEarn() {
       programId?: string
       idempotencyKey: string
     }) => api<LoyaltyResult>("/loyalty/earn", { method: "POST", body: { code, count, spend, program_id: programId }, idempotencyKey }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.loyaltyCards }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.loyalty }),
   })
 }
 
@@ -237,7 +237,7 @@ export function useRedeemReward() {
   return useMutation({
     mutationFn: ({ code, rewardId, programId, idempotencyKey }: { code: string; rewardId: string; programId?: string; idempotencyKey: string }) =>
       api<LoyaltyResult>("/loyalty/redeem", { method: "POST", body: { code, reward_id: rewardId, program_id: programId }, idempotencyKey }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.loyaltyCards }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.loyalty }),
   })
 }
 

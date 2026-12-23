@@ -65,7 +65,7 @@ export function ReasonDialog({
         onOpenChange(o)
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}
@@ -85,7 +85,7 @@ export function ReasonDialog({
                     type="button"
                     onClick={() => setReason(s)}
                     aria-pressed={reason === s}
-                    className="hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground focus-visible:ring-ring/50 rounded-full border px-3 py-1 text-xs font-medium transition outline-none focus-visible:ring-[3px]"
+                    className="hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground focus-visible:ring-ring/50 bg-field min-h-10 cursor-pointer rounded-lg border px-3 text-xs font-medium transition outline-none focus-visible:ring-[3px]"
                   >
                     {s}
                   </button>

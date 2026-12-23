@@ -57,12 +57,12 @@ export function ReissueDialog({ voucher, open, onOpenChange }: { voucher: Vouche
 
   return (
     <Dialog open={open} onOpenChange={(o) => void close(o)}>
-      <DialogContent className={qrSvg ? "sm:max-w-2xl" : "sm:max-w-md"}>
+      <DialogContent className={qrSvg ? "sm:max-w-2xl" : undefined}>
         <DialogHeader>
           <DialogTitle>{t("vouchers.reissue.title")}</DialogTitle>
           <DialogDescription>{qrSvg ? t("vouchers.reissue.printNow") : t("vouchers.reissue.description")}</DialogDescription>
           {!qrSvg && voucher.media?.some((m) => m.type === "wallet" && m.status === "active") ? (
-            <p role="alert" className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+            <p role="alert" className="bg-warning/10 text-amber-ink rounded-xl px-4 py-3 text-sm">
               {t("vouchers.reissue.offWalletCard")}
             </p>
           ) : null}
@@ -78,7 +78,7 @@ export function ReissueDialog({ voucher, open, onOpenChange }: { voucher: Vouche
               currency={voucher.currency}
             />
             {giftUrl ? <GiftLinkShare url={giftUrl} /> : null}
-            <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            <div className="bg-warning/10 text-amber-ink flex items-start gap-2 rounded-xl px-3 py-2 text-sm">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>{t("vouchers.reissue.shownOnce")}</span>
             </div>
@@ -129,7 +129,7 @@ export function ReissueDialog({ voucher, open, onOpenChange }: { voucher: Vouche
                 </span>
               </label>
             ) : null}
-            {error ? <p className="bg-destructive/10 text-destructive rounded-lg px-3 py-2 text-sm">{error}</p> : null}
+            {error ? <p className="bg-destructive/10 text-red-ink rounded-lg px-3 py-2 text-sm">{error}</p> : null}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => void close(false)}>
                 {t("common.cancel")}

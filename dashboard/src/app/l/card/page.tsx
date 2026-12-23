@@ -66,7 +66,7 @@ export default function GuestCardPage() {
   return (
     <LoyaltyFrame program={program}>
       <div className="space-y-4">
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden !pt-0">
           <div className="px-6 py-5 text-white" style={{ background: program.color }}>
             <p className="text-sm opacity-80">{program.name}</p>
             <p className="mt-1 text-xl font-semibold">{card.first_name ? t("loyalty.guestCard.hello", { name: card.first_name }) : program.restaurant.name}</p>
@@ -94,7 +94,7 @@ export default function GuestCardPage() {
           </div>
           <CardContent className="flex flex-col items-center gap-3 pt-6">
             {blocked ? (
-              <p className="bg-destructive/10 text-destructive w-full rounded-lg px-3 py-2 text-center text-sm">{t("loyalty.guestCard.blocked")}</p>
+              <p className="bg-destructive/10 text-red-ink w-full rounded-lg px-3 py-2 text-center text-sm">{t("loyalty.guestCard.blocked")}</p>
             ) : (
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element -- generated QR */}

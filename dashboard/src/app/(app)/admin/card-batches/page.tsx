@@ -37,7 +37,7 @@ function OrderDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("admin.batches.order")}</DialogTitle>
           <DialogDescription>{t("admin.batches.orderDescription")}</DialogDescription>
@@ -133,7 +133,7 @@ function SpecialStatusDialog({ batch, onClose }: { batch: CardBatch; onClose: ()
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>
             {batch.batch_code} · {batch.restaurant?.name}
@@ -199,7 +199,7 @@ function ShipDialog({ batch, onClose }: { batch: CardBatch; onClose: () => void 
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("admin.batches.shipTitle", { code: batch.batch_code })}</DialogTitle>
           <DialogDescription>
@@ -249,7 +249,7 @@ function HoldDialog({ batch, onClose }: { batch: CardBatch; onClose: () => void 
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("admin.batches.resolveTitle", { code: batch.batch_code })}</DialogTitle>
           <DialogDescription>{t("admin.batches.resolveDescription", { counted: report?.counted ?? "?", expected: report?.expected ?? "?" })}</DialogDescription>
@@ -362,7 +362,7 @@ function Content() {
         }
       />
       <CardOrderInbox />
-      <div className="bg-card overflow-hidden rounded-2xl border">
+      <div className="gx-card overflow-hidden !p-0">
         <div className="flex items-center gap-3 border-b p-3">
           <Select value={status} onValueChange={(v) => (setStatus(v as CardBatchStatus | "all"), setPage(1))}>
             <SelectTrigger className="w-48" aria-label={t("admin.batches.filterStatus")}>
@@ -430,7 +430,9 @@ function Content() {
                 ))}
               </TableBody>
             </Table>
-            <PaginationBar page={data.meta} onPageChange={setPage} />
+            <div className="px-4 pb-4">
+              <PaginationBar page={data.meta} onPageChange={setPage} />
+            </div>
           </>
         ) : (
           <EmptyState icon={Package} title={t("admin.batches.empty")} description={t("admin.batches.emptyHint")} />

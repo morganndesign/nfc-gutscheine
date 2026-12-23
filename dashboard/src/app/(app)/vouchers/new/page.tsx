@@ -59,10 +59,7 @@ function SaleComplete({ sale, sent, onNext }: { sale: SaleResult; sent: GiftSend
       {sale.wallet_card ? (
         <Card>
           <CardContent className="space-y-4 pt-6 text-sm">
-            <p
-              className="flex items-start gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200"
-              role="status"
-            >
+            <p className="bg-grn/10 text-grn-ink flex items-start gap-2 rounded-2xl px-4 py-3" role="status">
               <Wallet className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>
                 {t("vouchers.sale.onWalletCard", {
@@ -95,14 +92,14 @@ function SaleComplete({ sale, sent, onNext }: { sale: SaleResult; sent: GiftSend
           />
           <div className="space-y-4">
             {sent ? (
-              <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200" role="status">
+              <p className="bg-grn/10 text-grn-ink rounded-2xl px-4 py-3 text-sm" role="status">
                 {sent.sendOn
                   ? t("gift.sale.scheduled", { email: sent.email.trim(), date: formatDate(sent.sendOn) })
                   : t("gift.sale.sent", { email: sent.email.trim() })}
               </p>
             ) : null}
             {printable.gift_url ? <GiftLinkShare url={printable.gift_url} /> : null}
-            <div className="flex items-start gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            <div className="bg-warning/10 text-amber-ink flex items-start gap-2 rounded-2xl px-4 py-3 text-sm">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>{t("vouchers.sale.printWarning")}</span>
             </div>
@@ -327,7 +324,7 @@ function SellVoucherContent() {
         <PageHeader title={t("vouchers.sale.title")} description={t("vouchers.sale.description")} />
       </div>
 
-      <fieldset disabled={uncertain} className="contents">
+      <fieldset disabled={uncertain} className="min-w-0 space-y-4">
         <Card>
           <CardHeader>
             <CardTitle>{t("vouchers.sale.value")}</CardTitle>
@@ -342,7 +339,7 @@ function SellVoucherContent() {
                   aria-pressed={valueCents === p}
                   onClick={() => form.setValue("value", centsToInput(p), { shouldValidate: true })}
                   className={cn(
-                    "tabular hover:bg-muted focus-visible:ring-ring/50 min-h-9 rounded-full border px-4 py-1.5 text-sm font-medium transition outline-none focus-visible:ring-[3px]",
+                    "tabular hover:bg-muted focus-visible:ring-ring/50 bg-field min-h-12 rounded-lg border px-5 py-2 text-sm font-medium transition outline-none focus-visible:ring-[3px]",
                     valueCents === p && "border-primary bg-primary text-primary-foreground hover:bg-primary",
                   )}
                 >
@@ -442,7 +439,7 @@ function SellVoucherContent() {
               </div>
             ) : null}
             {walletChoice ? (
-              <div className="flex items-start gap-3 rounded-2xl border border-emerald-300 bg-emerald-50/60 p-4 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+              <div className="bg-grn/10 flex items-start gap-3 rounded-2xl p-4">
                 <Checkbox id="onto_card" checked={ontoCard} onCheckedChange={(v) => setOntoCard(v === true)} className="mt-0.5" />
                 <Label htmlFor="onto_card" className="block space-y-1 font-normal">
                   <span className="block font-medium">
@@ -488,13 +485,7 @@ function SellVoucherContent() {
       </fieldset>
 
       {errors.root ? (
-        <p
-          role="alert"
-          className={cn(
-            "rounded-xl px-4 py-3 text-sm",
-            uncertain ? "bg-amber-50 text-amber-900 dark:bg-amber-500/10 dark:text-amber-200" : "bg-destructive/10 text-destructive",
-          )}
-        >
+        <p role="alert" className={cn("rounded-xl px-4 py-3 text-sm", uncertain ? "bg-warning/10 text-amber-ink" : "bg-destructive/10 text-red-ink")}>
           {errors.root.message}
         </p>
       ) : null}

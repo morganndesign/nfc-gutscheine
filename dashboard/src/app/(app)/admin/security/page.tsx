@@ -61,7 +61,7 @@ function Content() {
   return (
     <div className="space-y-6">
       <PageHeader title={t("nav.securityAlerts")} description={t("admin.security.description")} />
-      <div className="bg-card overflow-hidden rounded-2xl border">
+      <div className="gx-card overflow-hidden !p-0">
         <div className="border-b p-3">
           <Segmented
             label={t("admin.security.alertStatus")}
@@ -117,7 +117,9 @@ function Content() {
                 ))}
               </TableBody>
             </Table>
-            <PaginationBar page={data.meta} onPageChange={setPage} />
+            <div className="px-4 pb-4">
+              <PaginationBar page={data.meta} onPageChange={setPage} />
+            </div>
           </>
         ) : (
           <EmptyState icon={ShieldAlert} title={status === "open" ? t("admin.security.noOpen") : t("admin.security.noneAcknowledged")} />

@@ -2,24 +2,25 @@
 
 import { use, useState } from "react"
 import Link from "next/link"
-import { ArrowLeft, Ban, CircleCheck, Mail, SlidersHorizontal } from "lucide-react"
+import { ChevronRight, Gift, Lock, LockOpen, Mail, SlidersHorizontal, Star } from "lucide-react"
 import { toast } from "sonner"
 import { useConfirm } from "@/components/common/confirm"
-import { PageHeader } from "@/components/common/page-header"
+import { BackLink, PageHeader } from "@/components/common/page-header"
 import { QueryError } from "@/components/common/query-error"
 import { ReasonDialog } from "@/components/common/reason-dialog"
+import { Avatar } from "@/components/design/avatar"
+import { Panel } from "@/components/design/panel"
+import { IconChip, Tag } from "@/components/design/tag"
 import { RequirePermission } from "@/components/layout/auth-guard"
+import { GuestPass } from "@/components/loyalty/card-booking"
 import { loyaltyAmount } from "@/components/loyalty/units"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { errorMessage, newIdempotencyKey } from "@/lib/api/client"
 import { useAdjustCard, useCardStatus, useLoyaltyCard, useSendCardLink } from "@/lib/api/loyalty"
-import type { LoyaltyCard, LoyaltyEvent } from "@/lib/api/types"
+import type { LoyaltyEvent } from "@/lib/api/types"
 import { useAuth } from "@/lib/auth"
 import { formatDate, formatDateTime } from "@/lib/format"
 import { useT, type Translate } from "@/lib/i18n"
@@ -36,32 +37,9 @@ function eventLabel(t: Translate, e: LoyaltyEvent, currency: string): string {
       return e.note ? `${t("loyalty.card.event.adjust")}: ${e.note}` : t("loyalty.card.event.adjust")
     default:
       return e.spend !== null
-        ? `${t("loyalty.card.event.earn")} · ${t("loyalty.card.spend", { amount: formatMoney(e.spend, currency) })}`
+        ? `${t("loyalty.card.event.earn")}, ${t("loyalty.card.spend", { amount: formatMoney(e.spend, currency) })}`
         : t("loyalty.card.event.earn")
   }
-}
-
-function Progress({ card }: { card: LoyaltyCard }) {
-  const t = useT()
-  const required = card.program?.stamps_required ?? 0
-  if (card.program?.type !== "stamps" || required < 1) {
-    return <p className="text-3xl font-semibold tabular-nums">{loyaltyAmount(t, card.program?.type, card.balance)}</p>
-  }
-  const filled = Math.min(card.balance, required)
-  return (
-    <div className="space-y-2">
-      <p className="text-3xl font-semibold tabular-nums">{t("loyalty.card.progress", { count: card.balance, required })}</p>
-      <div className="flex flex-wrap gap-1.5" aria-hidden>
-        {Array.from({ length: required }).map((_, i) => (
-          <span
-            key={i}
-            className="size-5 rounded-full border-2"
-            style={i < filled ? { background: card.program?.color, borderColor: card.program?.color } : { borderColor: card.program?.color }}
-          />
-        ))}
-      </div>
-    </div>
-  )
 }
 
 function CardContentView({ id }: { id: string }) {
@@ -89,18 +67,19 @@ function CardContentView({ id }: { id: string }) {
   const blocked = card.status === "blocked"
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <Button asChild variant="ghost" size="sm" className="-ml-2">
-        <Link href="/loyalty">
-          <ArrowLeft /> {t("nav.loyalty")}
-        </Link>
-      </Button>
+    <div className="space-y-6">
       <PageHeader
-        title={name}
-        description={`${t("loyalty.card.title", { number: card.number })} · ${card.program?.name ?? ""}`}
+        back={<BackLink href="/loyalty">{t("nav.loyalty")}</BackLink>}
+        title={
+          <span className="flex min-w-0 items-center gap-4">
+            <Avatar name={name} seed={card.customer?.id} className="size-12 text-sm" />
+            <span className="min-w-0">{name}</span>
+          </span>
+        }
+        description={`${t("loyalty.card.title", { number: card.number })}, ${card.program?.name ?? ""}`}
         actions={
           manage ? (
-            <div className="flex flex-wrap gap-2">
+            <>
               {card.customer?.email ? (
                 <Button
                   variant="outline"
@@ -129,108 +108,109 @@ function CardContentView({ id }: { id: string }) {
                 </Button>
               ) : null}
               <Button variant={blocked ? "default" : "outline"} onClick={() => setBlocking(true)}>
-                {blocked ? <CircleCheck /> : <Ban />} {t(blocked ? "loyalty.card.unblock" : "loyalty.card.block")}
+                {blocked ? <LockOpen /> : <Lock />} {t(blocked ? "loyalty.card.unblock" : "loyalty.card.block")}
               </Button>
-            </div>
+            </>
           ) : null
         }
       />
 
-      {blocked ? <p className="bg-destructive/10 text-destructive rounded-xl px-4 py-3 text-sm">{t("loyalty.card.blockedBanner")}</p> : null}
+      {blocked ? <p className="bg-destructive/10 text-red-ink rounded-2xl px-4 py-3">{t("loyalty.card.blockedBanner")}</p> : null}
 
-      <div className="grid gap-4 md:grid-cols-[2fr_1fr]">
-        <Card>
-          <CardContent className="space-y-5 pt-6">
-            <Progress card={card} />
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
+      <div className="gx-grid">
+        <div className="gx-c5 gx-w grid content-start gap-4">
+          <GuestPass card={card} />
+          <Panel title={t("loyalty.card.guest")}>
+            <div className="mt-4">
+              <p className="font-medium">{card.customer?.full_name || "–"}</p>
+              {card.customer?.email ? <p className="text-muted-foreground break-all">{card.customer.email}</p> : null}
+              {card.customer?.phone ? <p className="text-muted-foreground">{card.customer.phone}</p> : null}
+              {card.customer && can("customers.view") ? (
+                <Button asChild variant="outline" size="sm" className="mt-4">
+                  <Link href={`/customers/${card.customer.id}`}>
+                    {t("nav.customers")} <ChevronRight />
+                  </Link>
+                </Button>
+              ) : null}
+            </div>
+          </Panel>
+        </div>
+        <div className="gx-c7 gx-w grid content-start gap-4">
+          <Panel
+            order={1}
+            title={
+              type === "stamps" && card.program?.stamps_required
+                ? t("loyalty.card.progress", { count: card.balance, required: card.program.stamps_required })
+                : loyaltyAmount(t, type, card.balance)
+            }
+            description={t("loyalty.col.balance")}
+          >
+            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
               <Stat label={t("loyalty.card.visits")} value={String(card.visits)} />
               <Stat label={t("loyalty.card.lifetime")} value={loyaltyAmount(t, type, card.lifetime_earned)} />
               <Stat label={t("loyalty.card.redeemed")} value={String(card.rewards_redeemed)} />
-              <Stat label={t("loyalty.card.lastVisit")} value={card.last_visit_at ? formatDate(card.last_visit_at) : "—"} />
+              <Stat label={t("loyalty.card.lastVisit")} value={card.last_visit_at ? formatDate(card.last_visit_at) : "–"} />
               <Stat label={t("loyalty.card.since")} value={formatDate(card.created_at)} />
               {card.birthday ? <Stat label={t("loyalty.card.birthday")} value={formatDate(card.birthday)} /> : null}
             </dl>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("loyalty.card.guest")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-1 text-sm">
-            <p className="font-medium">{card.customer?.full_name || "—"}</p>
-            {card.customer?.email ? <p className="text-muted-foreground break-all">{card.customer.email}</p> : null}
-            {card.customer?.phone ? <p className="text-muted-foreground">{card.customer.phone}</p> : null}
-            {card.customer && can("customers.view") ? (
-              <Link href={`/customers/${card.customer.id}`} className="text-primary inline-block pt-2 text-xs hover:underline">
-                {t("nav.customers")} →
-              </Link>
-            ) : null}
-          </CardContent>
-        </Card>
-      </div>
+          </Panel>
 
-      {card.available_rewards?.length ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("loyalty.card.rewards")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-y rounded-xl border">
-              {card.available_rewards.map((r) => (
-                <li key={r.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
-                  <span className="min-w-0 truncate font-medium">{r.name}</span>
-                  <span className="text-muted-foreground shrink-0 text-xs">{loyaltyAmount(t, type, r.cost)}</span>
-                  {r.affordable ? (
-                    <Badge>{t("loyalty.card.ready")}</Badge>
-                  ) : (
-                    <Badge variant="outline">{t("loyalty.card.missing", { missing: loyaltyAmount(t, type, r.cost - card.balance) })}</Badge>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("loyalty.card.history")}</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          {data.events.length ? (
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="pl-6">{t("loyalty.card.col.when")}</TableHead>
-                  <TableHead>{t("loyalty.card.col.what")}</TableHead>
-                  <TableHead className="text-right">{t("loyalty.card.col.change")}</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">{t("loyalty.card.col.after")}</TableHead>
-                  <TableHead className="hidden pr-6 md:table-cell">{t("loyalty.card.col.by")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.events.map((e) => (
-                  <TableRow key={e.id}>
-                    <TableCell className="text-muted-foreground pl-6 whitespace-nowrap">{formatDateTime(e.created_at)}</TableCell>
-                    <TableCell className="max-w-xs truncate">{eventLabel(t, e, currency)}</TableCell>
-                    <TableCell
-                      className={
-                        e.amount < 0 ? "tabular text-right text-red-600 dark:text-red-400" : "tabular text-right text-emerald-700 dark:text-emerald-400"
-                      }
-                    >
-                      {e.amount > 0 ? `+${e.amount}` : e.amount}
-                    </TableCell>
-                    <TableCell className="tabular hidden text-right sm:table-cell">{e.balance_after}</TableCell>
-                    <TableCell className="text-muted-foreground hidden pr-6 md:table-cell">{e.user?.name ?? "—"}</TableCell>
-                  </TableRow>
+          {card.available_rewards?.length ? (
+            <Panel order={2} title={t("loyalty.card.rewards")}>
+              <ul className="mt-2">
+                {card.available_rewards.map((r) => (
+                  <li key={r.id} className="gx-line flex items-center gap-4 py-3">
+                    <IconChip tone={r.affordable ? "grn" : "dim"}>
+                      <Gift className="size-5" aria-hidden />
+                    </IconChip>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{r.name}</p>
+                      <p className="text-muted-foreground text-xs">{loyaltyAmount(t, type, r.cost)}</p>
+                    </div>
+                    {r.affordable ? (
+                      <Tag tone="grn">{t("loyalty.card.ready")}</Tag>
+                    ) : (
+                      <Tag tone="dim">{t("loyalty.card.missing", { missing: loyaltyAmount(t, type, r.cost - card.balance) })}</Tag>
+                    )}
+                  </li>
                 ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <p className="text-muted-foreground px-6 pb-6 text-sm">{t("loyalty.card.historyEmpty")}</p>
-          )}
-        </CardContent>
-      </Card>
+              </ul>
+            </Panel>
+          ) : null}
+
+          <Panel order={3} title={t("loyalty.card.history")}>
+            {data.events.length ? (
+              <ul className="mt-2">
+                {data.events.map((e) => (
+                  <li key={e.id} className="gx-line flex items-center gap-4 py-3">
+                    <IconChip tone={e.type === "redeem" ? "vio" : e.type === "adjust" ? "amber" : "pri"}>
+                      {e.type === "redeem" ? (
+                        <Gift className="size-5" />
+                      ) : e.type === "adjust" ? (
+                        <SlidersHorizontal className="size-5" />
+                      ) : (
+                        <Star className="size-5" />
+                      )}
+                    </IconChip>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium [overflow-wrap:anywhere]">{eventLabel(t, e, currency)}</p>
+                      <p className="text-muted-foreground text-xs">{[formatDateTime(e.created_at), e.user?.name].filter(Boolean).join(", ")}</p>
+                    </div>
+                    <p className="tabular shrink-0 text-right">
+                      <span className={e.amount > 0 ? "text-grn font-medium" : "font-medium"}>{e.amount > 0 ? `+${e.amount}` : `−${Math.abs(e.amount)}`}</span>
+                      <span className="text-muted-foreground block text-xs">
+                        {t("loyalty.card.col.after")} {e.balance_after}
+                      </span>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground py-6">{t("loyalty.card.historyEmpty")}</p>
+            )}
+          </Panel>
+        </div>
+      </div>
 
       <ReasonDialog
         open={adjusting}
@@ -285,7 +265,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-muted-foreground text-xs">{label}</dt>
-      <dd className="font-medium tabular-nums">{value}</dd>
+      <dd className="tabular text-lg font-semibold">{value}</dd>
     </div>
   )
 }

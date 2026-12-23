@@ -89,6 +89,9 @@ export interface VoucherFilters {
   customer_id?: string
   expires_to?: string
   min_balance?: number
+  max_balance?: number
+  /** 1 = never used since a sale at least 60 days ago. */
+  unused?: 1
 }
 
 export function useVouchers(filters: VoucherFilters) {

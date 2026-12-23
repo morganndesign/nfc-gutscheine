@@ -40,7 +40,7 @@ function MailDeliveryCard() {
           <Skeleton className="h-10 w-full" />
         ) : data.delivers ? (
           <p className="flex items-center gap-2">
-            <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+            <CheckCircle2 className="text-grn size-4 shrink-0" />
             <span>
               {t("admin.mail.deliveredWith")} <span className="font-mono">{data.mailer}</span>
               {data.host ? (

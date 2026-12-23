@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./design.css" layer(components);
 
 @custom-variant dark (&:is(.dark *));
 /* Short viewports (iPhone SE / small Android with browser chrome): compact the waiter terminal so the
@@ -13,14 +14,6 @@
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "SF Pro Text", sans-serif;
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -43,91 +36,126 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
   --color-surface: var(--surface);
+  --color-field: var(--field);
+  --color-pri: var(--pri);
+  --color-vio: var(--vio);
+  --color-grn: var(--grn);
+  --color-red: var(--red);
   --color-success: var(--success);
   --color-warning: var(--warning);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-amber: var(--amber);
+  /* The same colours as text on their own tint, pulled towards the text colour so they stay readable. */
+  --color-pri-ink: color-mix(in srgb, var(--pri) 74%, var(--foreground));
+  --color-vio-ink: color-mix(in srgb, var(--vio) 66%, var(--foreground));
+  --color-grn-ink: color-mix(in srgb, var(--grn) 74%, var(--foreground));
+  --color-red-ink: color-mix(in srgb, var(--red) 74%, var(--foreground));
+  --color-amber-ink: color-mix(in srgb, var(--amber) 74%, var(--foreground));
+  /* 8 inside, 16 for buttons and fields, 24 for cards, 32 for dialogs. */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 2rem;
+  --radius-4xl: 2.5rem;
+  --ease-soft: cubic-bezier(0.2, 0.85, 0.2, 1);
 }
 
+/* The design of 2026-12-22: cool greys, ink buttons, blue, pink and green for figures. */
 :root {
-  --radius: 0.75rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.21 0.006 285.9);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.006 285.9);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.006 285.9);
-  --primary: oklch(0.21 0.006 285.9);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.967 0.001 286.4);
-  --secondary-foreground: oklch(0.21 0.006 285.9);
-  --muted: oklch(0.975 0.001 286.4);
-  --muted-foreground: oklch(0.52 0.014 285.9);
-  --accent: oklch(0.96 0.003 286.3);
-  --accent-foreground: oklch(0.21 0.006 285.9);
-  --destructive: oklch(0.577 0.215 27.3);
-  --border: oklch(0.925 0.004 286.3);
-  --input: oklch(0.91 0.004 286.3);
-  --ring: oklch(0.55 0.17 262);
-  --surface: oklch(0.982 0.001 286.4);
-  --success: oklch(0.6 0.15 155);
-  --warning: oklch(0.72 0.15 70);
-  /* Chart series (validated categorical pair, see docs/ARCHITECTURE.md#charts) */
-  --chart-1: #2a78d6;
-  --chart-2: #eb6834;
-  --chart-3: #1baf7a;
-  --chart-4: #eda100;
-  --chart-5: #e87ba4;
-  --sidebar: oklch(0.982 0.001 286.4);
-  --sidebar-foreground: oklch(0.21 0.006 285.9);
-  --sidebar-primary: oklch(0.21 0.006 285.9);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.945 0.002 286.3);
-  --sidebar-accent-foreground: oklch(0.21 0.006 285.9);
-  --sidebar-border: oklch(0.93 0.004 286.3);
-  --sidebar-ring: oklch(0.55 0.17 262);
+  --ease-soft: cubic-bezier(0.2, 0.85, 0.2, 1);
+  --radius: 1rem;
+  --background: #ededee;
+  --foreground: #111214;
+  --card: #f8f8f9;
+  --card-foreground: #111214;
+  --popover: #ffffff;
+  --popover-foreground: #111214;
+  --primary: #111214;
+  --primary-foreground: #ededee;
+  --secondary: #e9e9eb;
+  --secondary-foreground: #111214;
+  --muted: #e9e9eb;
+  --muted-foreground: #66686e;
+  --accent: #ededee;
+  --accent-foreground: #111214;
+  --destructive: #c42a1c;
+  --border: #e0e0e3;
+  --input: #e0e0e3;
+  --ring: #1f5eff;
+  --surface: #ededee;
+  --field: #ffffff;
+  --pri: #1f5eff;
+  --vio: #e5307f;
+  --grn: #0b7f33;
+  --red: #c42a1c;
+  --success: #0b7f33;
+  --warning: #b45309;
+  --amber: #b45309;
+  --chart-1: #1f5eff;
+  --chart-2: #e5307f;
+  --chart-3: #0b7f33;
+  --chart-4: #b45309;
+  --chart-5: #66686e;
+  --card-edge: #ffffff;
+  --card-drop: #0000000f;
 }
 
 .dark {
-  --background: oklch(0.16 0.004 286);
-  --foreground: oklch(0.97 0 0);
-  --card: oklch(0.2 0.005 286);
-  --card-foreground: oklch(0.97 0 0);
-  --popover: oklch(0.22 0.005 286);
-  --popover-foreground: oklch(0.97 0 0);
-  --primary: oklch(0.97 0 0);
-  --primary-foreground: oklch(0.2 0.005 286);
-  --secondary: oklch(0.26 0.006 286);
-  --secondary-foreground: oklch(0.97 0 0);
-  --muted: oklch(0.24 0.006 286);
-  --muted-foreground: oklch(0.71 0.013 286);
-  --accent: oklch(0.27 0.006 286);
-  --accent-foreground: oklch(0.97 0 0);
-  --destructive: oklch(0.7 0.19 22.2);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.62 0.17 262);
-  --surface: oklch(0.185 0.005 286);
-  --success: oklch(0.7 0.15 155);
-  --warning: oklch(0.78 0.14 70);
-  --chart-1: #3987e5;
-  --chart-2: #d95926;
-  --chart-3: #199e70;
-  --chart-4: #c98500;
-  --chart-5: #d55181;
-  --sidebar: oklch(0.185 0.005 286);
-  --sidebar-foreground: oklch(0.97 0 0);
-  --sidebar-primary: oklch(0.97 0 0);
-  --sidebar-primary-foreground: oklch(0.2 0.005 286);
-  --sidebar-accent: oklch(0.26 0.006 286);
-  --sidebar-accent-foreground: oklch(0.97 0 0);
-  --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.62 0.17 262);
+  --background: #0e0f11;
+  --foreground: #f4f5f7;
+  --card: #191a1d;
+  --card-foreground: #f4f5f7;
+  --popover: #25272b;
+  --popover-foreground: #f4f5f7;
+  --primary: #f4f5f7;
+  --primary-foreground: #0e0f11;
+  --secondary: #25272b;
+  --secondary-foreground: #f4f5f7;
+  --muted: #25272b;
+  --muted-foreground: #a0a3ab;
+  --accent: #32353a;
+  --accent-foreground: #f4f5f7;
+  --destructive: #ff8a7a;
+  --border: #2e3035;
+  --input: #2e3035;
+  --ring: #5a8cff;
+  --surface: #0e0f11;
+  --field: #25272b;
+  --pri: #5a8cff;
+  --vio: #ff6aa8;
+  --grn: #4fd07c;
+  --red: #ff8a7a;
+  --success: #4fd07c;
+  --warning: #f5a524;
+  --amber: #f5a524;
+  --chart-1: #5a8cff;
+  --chart-2: #ff6aa8;
+  --chart-3: #4fd07c;
+  --chart-4: #f5a524;
+  --chart-5: #a0a3ab;
+  --card-edge: #ffffff0d;
+  --card-drop: #00000000;
+}
+
+/* Staff pages (and their dialogs, which sit directly in <body>) read in two sizes: 16 and 14 px. Guest pages and the
+   printed voucher keep the usual scale. */
+body:has([data-staff-app]) {
+  --text-xs: 0.875rem;
+  --text-xs--line-height: calc(1.25 / 0.875);
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.5;
+}
+body:has([data-staff-app]) .voucher-print-root {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: calc(1 / 0.75);
+  --text-sm: 0.875rem;
+  --text-sm--line-height: calc(1.25 / 0.875);
+}
+
+/* The design's icons are drawn a little finer. */
+body:has([data-staff-app]) .lucide {
+  stroke-width: 1.7;
 }
 
 @layer base {

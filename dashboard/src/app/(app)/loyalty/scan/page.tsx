@@ -1,26 +1,28 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { Camera, CircleCheck, Gift, Loader2, Search } from "lucide-react"
+import { CircleCheck, Loader2, ScanLine, Search, Star } from "lucide-react"
 import { toast } from "sonner"
-import { useConfirm } from "@/components/common/confirm"
-import { MoneyInput } from "@/components/common/money-input"
 import { PageHeader } from "@/components/common/page-header"
+import { Avatar } from "@/components/design/avatar"
+import { Panel } from "@/components/design/panel"
+import { Chip, IconChip } from "@/components/design/tag"
 import { RequirePermission } from "@/components/layout/auth-guard"
+import { CardBooking } from "@/components/loyalty/card-booking"
+import { GuestSearch } from "@/components/loyalty/guest-search"
 import { OneCardTill } from "@/components/loyalty/one-card-till"
-import { loyaltyAmount, pointsFor } from "@/components/loyalty/units"
+import { loyaltyAmount } from "@/components/loyalty/units"
 import { QrScanner } from "@/components/waiter/qr-scanner"
 import { WaiterTerminal } from "@/components/waiter/terminal"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { errorMessage, newIdempotencyKey } from "@/lib/api/client"
+import { useLoyaltyInsights } from "@/lib/api/insights"
 import { useEarn, useRedeemReward, useScanCard } from "@/lib/api/loyalty"
 import type { LoyaltyCard, OneCardView } from "@/lib/api/types"
 import { useAuth } from "@/lib/auth"
 import { useT } from "@/lib/i18n"
-import { parseMoneyInput } from "@/lib/money"
 
 /** The printed QR of a gift voucher (PrintableQrService::PREFIX). */
 const PAPER_VOUCHER_PREFIX = "GCPV1."
@@ -37,7 +39,6 @@ function ScanContent() {
   const { user, can } = useAuth()
   const canRedeemPaper = can("vouchers.redeem") && !!user?.modules.includes("vouchers")
   const [paperVoucher, setPaperVoucher] = useState<string | null>(null)
-  const confirm = useConfirm()
   const scan = useScanCard()
   const earn = useEarn()
   const redeem = useRedeemReward()
@@ -46,7 +47,8 @@ function ScanContent() {
   const [card, setCard] = useState<LoyaltyCard | null>(null)
   // One card for everything (trial): all the guest's programs and the money; null when the restaurant has it off.
   const [oneCard, setOneCard] = useState<OneCardView | null>(null)
-  const [bill, setBill] = useState("")
+  // The stamps given last land on the card one after the other.
+  const [fresh, setFresh] = useState(0)
   const [done, setDone] = useState<string | null>(null)
   const pendingKey = useRef<{ action: string; key: string } | null>(null)
 
@@ -73,7 +75,7 @@ function ScanContent() {
       setCode(trimmed)
       setCard(r.data)
       setOneCard(r.one_card ?? null)
-      setBill("")
+      setFresh(0)
       pendingKey.current = null
     } catch (err) {
       setCard(null)
@@ -87,214 +89,170 @@ function ScanContent() {
     setCode("")
     setCard(null)
     setOneCard(null)
-    setBill("")
+    setFresh(0)
     setDone(null)
     pendingKey.current = null
   }
 
   const type = card?.program?.type
-  const spend = parseMoneyInput(bill)
-  const points = spend !== null && card?.program?.points_per_unit ? pointsFor(spend, card.program.points_per_unit) : 0
   const busy = earn.isPending || redeem.isPending
   // A typed card number gives stamps or points; rewards need the scanned QR (decision 2026-12-17).
   const byNumber = /^\d{8}$/.test(code.replace(/\s+/g, ""))
+  const canSearch = can("loyalty.view")
+  const today = useLoyaltyInsights(undefined, canSearch).data?.today
 
-  const book = async (count?: number) => {
-    if (!card) return
-    const action = count !== undefined ? `stamps:${count}` : `points:${spend}`
+  const book = async (booking: { count: number } | { spend: number }): Promise<boolean> => {
+    if (!card) return false
+    const action = "count" in booking ? `stamps:${booking.count}` : `points:${booking.spend}`
     try {
-      const r = await earn.mutateAsync({ code, count, spend: count === undefined ? (spend ?? undefined) : undefined, idempotencyKey: keyFor(action) })
+      const r = await earn.mutateAsync({ code, ...booking, idempotencyKey: keyFor(action) })
       pendingKey.current = null
       setCard(r.card)
-      setBill("")
+      setFresh(r.data.amount)
       setDone(t("loyalty.scan.earned", { amount: loyaltyAmount(t, type, r.data.amount), balance: loyaltyAmount(t, type, r.card.balance) }))
+      return true
     } catch (err) {
       toast.error(errorMessage(err))
+      return false
     }
   }
 
-  return (
-    <div className="mx-auto max-w-xl space-y-6">
-      <PageHeader title={t("nav.loyaltyScan")} description={t("loyalty.scan.description")} />
+  const name = card?.customer?.full_name || card?.customer?.email || card?.number || ""
+  const required = card?.program?.stamps_required ?? 0
 
-      {paperVoucher ? (
-        <div className="flex min-h-[32rem] flex-col gap-4">
-          <WaiterTerminal initialCredential={paperVoucher} onExit={reset} />
-          <Button variant="outline" size="lg" className="h-12 w-full rounded-2xl" onClick={reset}>
-            {t("loyalty.scan.backToCards")}
-          </Button>
-        </div>
-      ) : camera ? (
-        <div className="space-y-3">
-          <QrScanner
-            onResult={(value) => {
-              setCamera(false)
-              void lookUp(value)
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={t("nav.loyaltyScan")}
+        description={t("loyalty.scan.description")}
+        actions={
+          today ? (
+            <>
+              <Chip label={t("insights.bookings.todayTitle")}>{t("insights.till.stamps", { count: today.stamps })}</Chip>
+              <Chip label={t("insights.bookings.todayTitle")}>{t("insights.till.rewards", { count: today.rewards })}</Chip>
+            </>
+          ) : null
+        }
+      />
+
+      <div className="gx-grid">
+        <Panel className="gx-c5 gx-w gap-6 self-start">
+          {camera ? (
+            <div className="space-y-3">
+              <QrScanner
+                onResult={(value) => {
+                  setCamera(false)
+                  void lookUp(value)
+                }}
+                onError={(message) => {
+                  setCamera(false)
+                  toast.error(message)
+                }}
+              />
+              <Button variant="outline" className="w-full" onClick={() => setCamera(false)}>
+                {t("common.cancel")}
+              </Button>
+            </div>
+          ) : (
+            <button type="button" className="gx-scan focus-visible:ring-ring/50 outline-none focus-visible:ring-3" onClick={() => setCamera(true)}>
+              <span className="grid justify-items-center gap-4">
+                <ScanLine className="size-8" aria-hidden />
+                {t("insights.till.camera")}
+              </span>
+            </button>
+          )}
+          <form method="post"
+            className="space-y-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void lookUp(code)
             }}
-            onError={(message) => {
-              setCamera(false)
-              toast.error(message)
-            }}
-          />
-          <Button variant="outline" className="w-full" onClick={() => setCamera(false)}>
-            {t("common.cancel")}
-          </Button>
-        </div>
-      ) : !card ? (
-        <Card>
-          <CardContent className="space-y-4 pt-6">
-            <Button size="lg" className="h-14 w-full rounded-2xl text-base" onClick={() => setCamera(true)}>
-              <Camera /> {t("loyalty.scan.camera")}
-            </Button>
-            <form method="post"
-              className="space-y-2"
-              onSubmit={(e) => {
-                e.preventDefault()
-                void lookUp(code)
-              }}
-            >
-              <Label htmlFor="loyalty-code">{t("loyalty.scan.codeLabel")}</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="loyalty-code"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  placeholder={t("loyalty.scan.codePlaceholder")}
-                  autoComplete="off"
-                  autoFocus
-                  className="font-mono"
-                />
-                <Button type="submit" variant="outline" disabled={!code.trim() || scan.isPending}>
-                  {scan.isPending ? <Loader2 className="animate-spin" /> : <Search />}
-                  <span className="sr-only sm:not-sr-only">{t("loyalty.scan.find")}</span>
+          >
+            <Label htmlFor="loyalty-code">{t(canSearch ? "insights.till.search" : "loyalty.scan.codeLabel")}</Label>
+            <div className="flex gap-2">
+              <Input
+                id="loyalty-code"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder={t("loyalty.scan.codePlaceholder")}
+                autoComplete="off"
+                // Another code belongs to another card.
+                readOnly={!!card}
+                autoFocus
+              />
+              <Button type="submit" variant="outline" disabled={!code.trim() || !!card || scan.isPending}>
+                {scan.isPending ? <Loader2 className="animate-spin" /> : <Search />}
+                <span className="sr-only sm:not-sr-only">{t("loyalty.scan.find")}</span>
+              </Button>
+            </div>
+          </form>
+          {canSearch ? <GuestSearch search={card ? "" : code} disabled={scan.isPending} onPick={(picked) => void lookUp(picked.number)} /> : null}
+        </Panel>
+
+        <div className="gx-c7 gx-w max-lg:order-none">
+          {paperVoucher ? (
+            <Panel order={1} className="min-h-[32rem] gap-4">
+              <WaiterTerminal initialCredential={paperVoucher} onExit={reset} />
+              <Button variant="outline" className="w-full" onClick={reset}>
+                {t("loyalty.scan.backToCards")}
+              </Button>
+            </Panel>
+          ) : !card ? (
+            <Panel order={1} className="h-full">
+              <div className="grid min-h-76 flex-1 place-content-center justify-items-center gap-2 text-center">
+                <IconChip tone="pri" className="size-16 rounded-[24px]">
+                  <Star className="size-6" />
+                </IconChip>
+                <h2 className="font-semibold">{t("insights.till.emptyTitle")}</h2>
+                <p className="text-muted-foreground">{t("insights.till.emptyText")}</p>
+              </div>
+            </Panel>
+          ) : oneCard ? (
+            <OneCardTill code={code} view={oneCard} onView={setOneCard} onNext={reset} />
+          ) : (
+            <Panel order={1} className="gap-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex min-w-0 items-center gap-4">
+                  <Avatar name={name} seed={card.customer?.id} />
+                  <div className="min-w-0">
+                    <h2 className="truncate font-semibold">{name}</h2>
+                    <p className="tabular text-muted-foreground text-xs">{t("insights.till.card", { number: card.number })}</p>
+                  </div>
+                </div>
+                <Button variant="outline" onClick={reset}>
+                  {t("loyalty.scan.next")}
                 </Button>
               </div>
-            </form>
-          </CardContent>
-        </Card>
-      ) : oneCard ? (
-        <div className="space-y-4">
-          <OneCardTill code={code} view={oneCard} onView={setOneCard} />
-          <Button variant="outline" size="lg" className="h-12 w-full rounded-2xl" onClick={reset}>
-            {t("loyalty.scan.next")}
-          </Button>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <Card className="overflow-hidden">
-            <div className="h-2" style={{ background: card.program?.color }} />
-            <CardContent className="space-y-1 pt-4">
-              <p className="text-muted-foreground text-sm">
-                {card.program?.name} · {card.number}
-              </p>
-              <p className="text-lg font-semibold">{card.customer?.full_name || card.customer?.email || card.number}</p>
-              <p className="text-3xl font-semibold tabular-nums">
-                {type === "stamps" && card.program?.stamps_required
-                  ? t("loyalty.card.progress", { count: card.balance, required: card.program.stamps_required })
-                  : loyaltyAmount(t, type, card.balance)}
-              </p>
-            </CardContent>
-          </Card>
-
-          {done ? (
-            <p
-              className="flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200"
-              role="status"
-            >
-              <CircleCheck className="size-4 shrink-0" /> {done}
-            </p>
-          ) : null}
-
-          {card.status === "blocked" ? (
-            <p className="bg-destructive/10 text-destructive rounded-xl px-4 py-3 text-sm">{t("loyalty.card.blockedBanner")}</p>
-          ) : (
-            <>
-              <Card>
-                <CardContent className="space-y-3 pt-6">
-                  {type === "stamps" ? (
-                    <>
-                      <p className="text-sm font-medium">{t("loyalty.scan.addStamps")}</p>
-                      <div className="grid grid-cols-3 gap-2">
-                        {[1, 2, 3].map((n) => (
-                          <Button key={n} size="lg" className="h-14 rounded-2xl text-lg" disabled={busy} onClick={() => void book(n)}>
-                            +{n}
-                          </Button>
-                        ))}
-                      </div>
-                    </>
-                  ) : (
-                    <form method="post"
-                      className="space-y-2"
-                      onSubmit={(e) => {
-                        e.preventDefault()
-                        if (spend !== null && spend > 0) void book()
-                      }}
-                    >
-                      <Label htmlFor="loyalty-bill">{t("loyalty.scan.bill")}</Label>
-                      <MoneyInput id="loyalty-bill" value={bill} onChange={(e) => setBill(e.target.value)} />
-                      {spend !== null && spend > 0 ? (
-                        <p className="text-muted-foreground text-xs">{t("loyalty.scan.pointsPreview", { points: loyaltyAmount(t, type, points) })}</p>
-                      ) : null}
-                      <Button type="submit" size="lg" className="h-12 w-full rounded-2xl" disabled={busy || spend === null || spend <= 0}>
-                        {earn.isPending ? <Loader2 className="animate-spin" /> : null}
-                        {t("loyalty.scan.addPoints")}
-                      </Button>
-                    </form>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="space-y-2 pt-6">
-                  <p className="text-sm font-medium">{t("loyalty.card.rewards")}</p>
-                  {byNumber && card.available_rewards?.length ? <p className="text-muted-foreground text-sm">{t("loyalty.scan.rewardsNeedQr")}</p> : null}
-                  {card.available_rewards?.length ? (
-                    <ul className="divide-y rounded-xl border">
-                      {card.available_rewards.map((r) => (
-                        <li key={r.id} className="flex items-center gap-3 px-3 py-2.5">
-                          <Gift className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium">{r.name}</p>
-                            <p className="text-muted-foreground text-xs">{loyaltyAmount(t, type, r.cost)}</p>
-                          </div>
-                          <Button
-                            size="sm"
-                            disabled={!r.affordable || busy || byNumber}
-                            onClick={async () => {
-                              const ok = await confirm({
-                                title: t("loyalty.scan.redeemTitle", { name: r.name }),
-                                description: t("loyalty.scan.redeemBody", { cost: loyaltyAmount(t, type, r.cost) }),
-                                confirmLabel: t("loyalty.scan.redeem"),
-                              })
-                              if (!ok) return
-                              try {
-                                const res = await redeem.mutateAsync({ code, rewardId: r.id, idempotencyKey: keyFor(`redeem:${r.id}`) })
-                                pendingKey.current = null
-                                setCard(res.card)
-                                setDone(t("loyalty.scan.redeemedToast", { name: r.name }))
-                              } catch (err) {
-                                toast.error(errorMessage(err))
-                              }
-                            }}
-                          >
-                            {t("loyalty.scan.redeem")}
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-muted-foreground text-sm">{t("loyalty.scan.noRewards")}</p>
-                  )}
-                </CardContent>
-              </Card>
-            </>
+              {done ? (
+                <p className="text-grn-ink flex items-center gap-2 rounded-2xl bg-[color-mix(in_srgb,var(--grn)_12%,var(--card))] px-4 py-3" role="status">
+                  <CircleCheck className="size-5 shrink-0" /> {done}
+                </p>
+              ) : null}
+              <CardBooking
+                key={card.id}
+                card={card}
+                busy={busy}
+                byNumber={byNumber}
+                fresh={type === "stamps" ? fresh : 0}
+                celebrate={type === "stamps" && fresh > 0 && required > 0 && card.balance >= required && card.balance - fresh < required}
+                onStamps={(count) => void book({ count })}
+                onPoints={(spend) => book({ spend })}
+                onReward={async (r) => {
+                  try {
+                    const res = await redeem.mutateAsync({ code, rewardId: r.id, idempotencyKey: keyFor(`redeem:${r.id}`) })
+                    pendingKey.current = null
+                    setFresh(0)
+                    setCard(res.card)
+                    setDone(t("loyalty.scan.redeemedToast", { name: r.name }))
+                  } catch (err) {
+                    toast.error(errorMessage(err))
+                  }
+                }}
+              />
+            </Panel>
           )}
-
-          <Button variant="outline" size="lg" className="h-12 w-full rounded-2xl" onClick={reset}>
-            {t("loyalty.scan.next")}
-          </Button>
         </div>
-      )}
+      </div>
     </div>
   )
 }

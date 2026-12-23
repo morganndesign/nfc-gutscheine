@@ -54,7 +54,7 @@ function ModuleRow({
       <div className="space-y-1">
         <Label htmlFor={id}>{t(LABEL[module])}</Label>
         <p className="text-muted-foreground text-xs">{t(HINT[module])}</p>
-        {note ? <p className="text-xs text-amber-600 dark:text-amber-400">{note}</p> : null}
+        {note ? <p className="text-warning text-xs">{note}</p> : null}
       </div>
       <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
     </div>

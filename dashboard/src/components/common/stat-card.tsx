@@ -19,14 +19,12 @@ export function StatCard({
   className?: string
 }) {
   return (
-    <div className={cn("bg-card min-w-0 rounded-2xl border p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-5", className)}>
-      <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs sm:text-sm">
+    <div className={cn("gx-card", className)}>
+      <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
         <span>{label}</span>
-        {Icon ? <Icon className="size-4" aria-hidden /> : null}
+        {Icon ? <Icon className="size-5" aria-hidden /> : null}
       </div>
-      <div className="tabular mt-2 truncate text-xl font-semibold tracking-tight sm:mt-3 sm:text-2xl">
-        {loading ? <Skeleton className="h-8 w-28" /> : value}
-      </div>
+      <div className="tabular mt-2 truncate text-2xl leading-8 font-semibold tracking-[-0.025em]">{loading ? <Skeleton className="h-8 w-28" /> : value}</div>
       {hint ? <div className="text-muted-foreground mt-1 text-xs">{loading ? <Skeleton className="h-3 w-20" /> : hint}</div> : null}
     </div>
   )
