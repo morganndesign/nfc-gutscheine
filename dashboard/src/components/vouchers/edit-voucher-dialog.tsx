@@ -23,7 +23,7 @@ export function EditVoucherDialog({ voucher, open, onOpenChange }: { voucher: Vo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("vouchers.edit.title")}</DialogTitle>
         </DialogHeader>

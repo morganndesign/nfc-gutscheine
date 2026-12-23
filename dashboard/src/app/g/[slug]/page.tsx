@@ -86,7 +86,7 @@ export default function ShopPage({ params }: { params: Promise<{ slug: string }>
 
   return (
     <ShopFrame shop={shop}>
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden !pt-0">
         <div className="px-6 pt-6 pb-2" style={{ borderTop: "6px solid var(--shop-brand)" }}>
           <h1 className="text-2xl font-semibold tracking-tight">{shop.headline ?? shop.restaurant.name}</h1>
           {shop.intro ? <p className="text-muted-foreground mt-2 text-sm whitespace-pre-line">{shop.intro}</p> : null}
@@ -95,9 +95,7 @@ export default function ShopPage({ params }: { params: Promise<{ slug: string }>
           </p>
         </div>
         <CardContent className="space-y-5 pt-4">
-          {cancelled ? (
-            <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">{t("shop.cancelled")}</p>
-          ) : null}
+          {cancelled ? <p className="bg-warning/10 text-amber-ink rounded-lg px-3 py-2 text-sm">{t("shop.cancelled")}</p> : null}
           <form method="post"
             className="space-y-5"
             onSubmit={async (e) => {
@@ -234,7 +232,7 @@ export default function ShopPage({ params }: { params: Promise<{ slug: string }>
             </label>
 
             {error ? (
-              <p role="alert" className="bg-destructive/10 text-destructive rounded-lg px-3 py-2 text-sm">
+              <p role="alert" className="bg-destructive/10 text-red-ink rounded-lg px-3 py-2 text-sm">
                 {error}
               </p>
             ) : null}

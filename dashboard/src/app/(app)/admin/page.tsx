@@ -180,11 +180,11 @@ function AdminContent() {
         <StatCard label={t("admin.stats.transactionsMonth")} icon={Receipt} loading={stats.isLoading} value={formatNumber(s?.transactions_this_month ?? 0)} />
         <StatCard label={t("admin.stats.volumeMonth")} icon={Euro} loading={stats.isLoading} value={formatMoney(s?.volume_sold_this_month ?? 0, "EUR")} />
       </div>
-      <div className="bg-card overflow-hidden rounded-2xl border">
+      <div className="gx-card overflow-hidden !p-0">
         <div className="flex flex-col gap-3 border-b p-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-            <Input value={search} onChange={(e) => (setSearch(e.target.value), setPage(1))} placeholder={t("admin.restaurants.search")} className="h-9 pl-9" />
+            <Search className="text-muted-foreground absolute top-1/2 left-4 size-5 -translate-y-1/2" />
+            <Input value={search} onChange={(e) => (setSearch(e.target.value), setPage(1))} placeholder={t("admin.restaurants.search")} className="pl-11" />
           </div>
           <Segmented
             label={t("admin.col.status")}
@@ -262,7 +262,9 @@ function AdminContent() {
                 ))}
               </TableBody>
             </Table>
-            <PaginationBar page={data.meta} onPageChange={setPage} />
+            <div className="px-4 pb-4">
+              <PaginationBar page={data.meta} onPageChange={setPage} />
+            </div>
           </>
         ) : (
           <EmptyState

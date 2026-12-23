@@ -49,7 +49,7 @@ function Content() {
   return (
     <div className="space-y-6">
       <PageHeader title={t("nav.platformAudit")} description={t("admin.audit.description")} />
-      <div className="bg-card overflow-hidden rounded-2xl border">
+      <div className="gx-card overflow-hidden !p-0">
         <div className="flex flex-col gap-3 border-b p-3 sm:flex-row sm:items-center">
           <Select value={restaurant} onValueChange={setRestaurant}>
             <SelectTrigger className="w-full sm:w-64" aria-label={t("admin.audit.filterRestaurant")}>
@@ -69,12 +69,12 @@ function Content() {
             </SelectContent>
           </Select>
           <div className="relative flex-1">
-            <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+            <Search className="text-muted-foreground absolute top-1/2 left-4 size-5 -translate-y-1/2" />
             <Input
               value={action}
               onChange={(e) => (setAction(e.target.value), setPage(1))}
               placeholder={t("admin.audit.filterActionPlaceholder")}
-              className="h-9 pl-9"
+              className="pl-11"
               aria-label={t("admin.audit.filterAction")}
             />
           </div>
@@ -86,7 +86,9 @@ function Content() {
         ) : data?.data.length ? (
           <>
             <AuditTable logs={data.data} showRestaurant={restaurant === ALL} />
-            <PaginationBar page={data.meta} onPageChange={setPage} />
+            <div className="px-4 pb-4">
+              <PaginationBar page={data.meta} onPageChange={setPage} />
+            </div>
           </>
         ) : (
           <EmptyState icon={ShieldCheck} title={t("audit.empty")} description={action || restaurant !== ALL ? t("admin.audit.noMatch") : undefined} />

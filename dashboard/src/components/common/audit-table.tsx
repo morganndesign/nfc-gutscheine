@@ -9,6 +9,24 @@ import { formatDateTime } from "@/lib/format"
 import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
+export function AuditDetails({ log }: { log: AuditLog }) {
+  const t = useT()
+  return (
+    <>
+      <div className="grid gap-4 md:grid-cols-3">
+        <Values label={t("audit.before")} values={log.old_values} />
+        <Values label={t("audit.after")} values={log.new_values} />
+        <Values label={t("audit.details")} values={log.metadata} />
+      </div>
+      <p className="text-muted-foreground mt-2 font-mono text-xs [overflow-wrap:anywhere]">
+        {[log.auditable_type ? `${log.auditable_type} ${log.auditable_id}` : "", log.request_id ? t("audit.request", { id: log.request_id }) : ""]
+          .filter(Boolean)
+          .join(", ")}
+      </p>
+    </>
+  )
+}
+
 function Values({ label, values }: { label: string; values: Record<string, unknown> | null }) {
   if (!values || !Object.keys(values).length) return null
   return (
@@ -53,13 +71,13 @@ export function AuditTable({ logs, showRestaurant = false }: { logs: AuditLog[];
                 </button>
               </TableCell>
               <TableCell>
-                <span className={cn("font-medium", isAuditAlert(log.action) && "text-red-700 dark:text-red-400")}>
+                <span className={cn("font-medium", isAuditAlert(log.action) && "text-destructive")}>
                   {isAuditAlert(log.action) ? <ShieldAlert className="mr-1 inline size-4 -translate-y-px" aria-label={t("audit.securityAlert")} /> : null}
                   {auditLabel(log.action)}
                 </span>
                 <span className="text-muted-foreground block text-xs">
                   {auditCategory(log.action)}
-                  <span className="sm:hidden"> · {log.user?.name ?? t("audit.system")}</span>
+                  <span className="sm:hidden">, {log.user?.name ?? t("audit.system")}</span>
                 </span>
               </TableCell>
               {showRestaurant ? <TableCell className="text-muted-foreground">{log.restaurant?.name ?? t("audit.platform")}</TableCell> : null}
@@ -70,15 +88,7 @@ export function AuditTable({ logs, showRestaurant = false }: { logs: AuditLog[];
             {open === log.id ? (
               <TableRow className="hover:bg-transparent">
                 <TableCell colSpan={showRestaurant ? 6 : 5} className="bg-surface px-6 py-4">
-                  <div className="grid gap-4 md:grid-cols-3">
-                    <Values label={t("audit.before")} values={log.old_values} />
-                    <Values label={t("audit.after")} values={log.new_values} />
-                    <Values label={t("audit.details")} values={log.metadata} />
-                  </div>
-                  <p className="text-muted-foreground mt-2 font-mono text-[11px]">
-                    {log.auditable_type ? `${log.auditable_type} ${log.auditable_id}` : ""}{" "}
-                    {log.request_id ? `· ${t("audit.request", { id: log.request_id })}` : ""}
-                  </p>
+                  <AuditDetails log={log} />
                 </TableCell>
               </TableRow>
             ) : null}

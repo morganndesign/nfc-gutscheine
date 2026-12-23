@@ -21,7 +21,11 @@ export function Segmented<T extends string>({
   className?: string
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn("bg-muted inline-flex h-8 w-fit items-center rounded-lg p-[3px]", className)}>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cn("bg-background inline-flex w-fit max-w-full [scrollbar-width:none] items-center overflow-x-auto rounded-lg p-1", className)}
+    >
       {options.map((o) => {
         const active = o.value === value
         return (
@@ -32,10 +36,8 @@ export function Segmented<T extends string>({
             aria-checked={active}
             onClick={() => onChange(o.value)}
             className={cn(
-              "focus-visible:ring-ring/50 inline-flex h-full flex-1 items-center justify-center rounded-md border border-transparent px-2 text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:ring-[3px]",
-              active
-                ? "bg-background text-foreground dark:border-input dark:bg-input/30 shadow-sm"
-                : "text-foreground/70 hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground",
+              "focus-visible:ring-ring/50 inline-flex min-h-10 flex-none cursor-pointer items-center justify-center gap-2 rounded-md px-4 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-inset",
+              active ? "bg-field text-foreground shadow-[0_1px_4px_#0002]" : "text-muted-foreground hover:text-foreground",
             )}
           >
             {o.label}

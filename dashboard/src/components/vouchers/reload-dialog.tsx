@@ -71,7 +71,7 @@ export function ReloadDialog({
 
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("vouchers.reload.title")}</DialogTitle>
           <DialogDescription>
@@ -119,7 +119,7 @@ export function ReloadDialog({
             {tooMuch ? <p className="text-destructive text-xs">{t("vouchers.reload.tooMuch", { max: formatMoney(maxBalance, currency) })}</p> : null}
           </div>
           {denied ? (
-            <p className="bg-destructive/10 text-destructive rounded-lg px-3 py-2 text-sm">{t("payment.loyaltyOnlyDenied")}</p>
+            <p className="bg-destructive/10 text-red-ink rounded-lg px-3 py-2 text-sm">{t("payment.loyaltyOnlyDenied")}</p>
           ) : !uncertain ? (
             <PaymentFields value={payment} onChange={setPayment} loyalty={loyalty} loyaltyOnly={loyalty} />
           ) : null}
@@ -127,7 +127,7 @@ export function ReloadDialog({
             <Label htmlFor="note">{t("vouchers.field.note")}</Label>
             <Input id="note" disabled={uncertain} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
           </div>
-          {error ? <p className="bg-destructive/10 text-destructive rounded-lg px-3 py-2 text-sm">{error}</p> : null}
+          {error ? <p className="bg-destructive/10 text-red-ink rounded-lg px-3 py-2 text-sm">{error}</p> : null}
           <DialogFooter>
             {!uncertain ? (
               <Button type="button" variant="outline" onClick={() => changeOpen(false)}>

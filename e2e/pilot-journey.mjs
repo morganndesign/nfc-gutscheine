@@ -68,7 +68,8 @@ async function acceptInvitation(page, email, password) {
   assert.notEqual(policies[0], policies[1], 'a new nonce per response')
 }
 
-const desktop = { viewport: { width: 1440, height: 900 } }
+// Reduced motion: the accessibility scan measures the finished page, not a card halfway through fading in.
+const desktop = { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }
 const owner = { email: `owner-${run}@pilot.test`, password: `Owner-${run}-2026` }
 const waiter = { email: `waiter-${run}@pilot.test`, password: `Waiter-${run}-2026` }
 

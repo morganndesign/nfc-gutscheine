@@ -101,39 +101,41 @@ function ConnectionCard({ state }: { state: OnlineShopState }) {
                 : t("online.connect.pending")}
         </CardDescription>
       </CardHeader>
-      <CardFooter className="flex flex-wrap gap-2">
-        {state.configured && (account === null || !account.details_submitted || !account.charges_enabled) ? (
-          <Button onClick={() => void start()} disabled={connect.isPending}>
-            {connect.isPending ? <Loader2 className="animate-spin" /> : <ExternalLink />}
-            {account === null ? t("online.connect.button") : t("online.connect.continue")}
-          </Button>
-        ) : null}
-        {account !== null ? (
-          <>
-            <Button variant="outline" onClick={() => action.mutate("refresh", { onError: (e) => toast.error(errorMessage(e)) })} disabled={action.isPending}>
-              <RefreshCw className={action.isPending ? "animate-spin" : undefined} /> {t("online.connect.refresh")}
+      {state.configured || account !== null ? (
+        <CardFooter className="flex flex-wrap gap-2">
+          {state.configured && (account === null || !account.details_submitted || !account.charges_enabled) ? (
+            <Button onClick={() => void start()} disabled={connect.isPending}>
+              {connect.isPending ? <Loader2 className="animate-spin" /> : <ExternalLink />}
+              {account === null ? t("online.connect.button") : t("online.connect.continue")}
             </Button>
-            <Button
-              variant="ghost"
-              className="text-destructive"
-              onClick={async () => {
-                if (
-                  await confirm({
-                    title: t("online.connect.disconnectTitle"),
-                    description: t("online.connect.disconnectBody"),
-                    confirmLabel: t("online.connect.disconnect"),
-                    destructive: true,
-                  })
-                ) {
-                  action.mutate("disconnect", { onError: (e) => toast.error(errorMessage(e)) })
-                }
-              }}
-            >
-              {t("online.connect.disconnect")}
-            </Button>
-          </>
-        ) : null}
-      </CardFooter>
+          ) : null}
+          {account !== null ? (
+            <>
+              <Button variant="outline" onClick={() => action.mutate("refresh", { onError: (e) => toast.error(errorMessage(e)) })} disabled={action.isPending}>
+                <RefreshCw className={action.isPending ? "animate-spin" : undefined} /> {t("online.connect.refresh")}
+              </Button>
+              <Button
+                variant="ghost"
+                className="text-destructive"
+                onClick={async () => {
+                  if (
+                    await confirm({
+                      title: t("online.connect.disconnectTitle"),
+                      description: t("online.connect.disconnectBody"),
+                      confirmLabel: t("online.connect.disconnect"),
+                      destructive: true,
+                    })
+                  ) {
+                    action.mutate("disconnect", { onError: (e) => toast.error(errorMessage(e)) })
+                  }
+                }}
+              >
+                {t("online.connect.disconnect")}
+              </Button>
+            </>
+          ) : null}
+        </CardFooter>
+      ) : null}
     </Card>
   )
 }

@@ -66,8 +66,8 @@ export default function JoinPage({ params }: { params: Promise<{ code: string }>
 
   return (
     <LoyaltyFrame program={program}>
-      <Card className="overflow-hidden">
-        <div className="px-6 pt-6 pb-2" style={{ borderTop: `6px solid ${program.color}` }}>
+      <Card className="overflow-hidden !pt-0">
+        <div className="px-(--card-spacing) pt-6" style={{ borderTop: `6px solid ${program.color}` }}>
           <h1 className="text-2xl font-semibold tracking-tight">{program.name}</h1>
           {program.description ? <p className="text-muted-foreground mt-2 text-sm whitespace-pre-line">{program.description}</p> : null}
           <p className="mt-3 text-sm">
@@ -90,7 +90,7 @@ export default function JoinPage({ params }: { params: Promise<{ code: string }>
             </ul>
           ) : null}
         </div>
-        <CardContent className="pt-4">
+        <CardContent>
           <JoinForm
             program={program}
             submitLabel={t("loyalty.join.submit")}

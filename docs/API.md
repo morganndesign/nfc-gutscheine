@@ -479,6 +479,14 @@ ever changed. `Payment`: `id, method, method_label, amount, currency, reference,
 | GET | `/dashboard/charts?days=7\|30\|90` | `daily[] {date, sold, redeemed, transactions}`, `monthly[] {month, revenue, redeemed}` (12 months), `status_distribution[] {status, count, balance}` |
 | GET | `/dashboard/activity?limit=10` | Latest transactions (max. 50) |
 | GET | `/dashboard/loyalty?days=30` | Loyalty overview: members, visits, rewards, programs, daily series, latest stamps (loyalty module, `loyalty.view`) |
+| GET | `/insights/overview?days=7\|30\|90` | Overview charts: revenue and redemptions against the period before, per weekday and month, unused vouchers |
+| GET | `/insights/vouchers` | Vouchers by remaining balance and by kind |
+| GET | `/insights/customers` | Most frequent guests, visits per weekday, guests who stayed away |
+| GET | `/insights/loyalty?program_id=` | How full the cards are, waiting rewards, today's stamps, summary per program |
+| GET | `/insights/team` | Sales per person and bookings per hour, last 30 days |
+| GET | `/insights/devices` | Bookings per device, last 30 days |
+| GET | `/insights/audit` | Audit log entries per area, last 30 days |
+| GET | `/transactions/summary` | Totals and daily series for the filtered ledger (same filters as `/transactions`) |
 
 ### Customers
 

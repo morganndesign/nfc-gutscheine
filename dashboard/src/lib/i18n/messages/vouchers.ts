@@ -31,10 +31,6 @@ export const vouchers = defineMessages({
     "payment.loyaltyOnly": "Loyalty voucher: topped up with Loyalty only – no payment, not revenue. Just give the reason.",
     "payment.loyaltyOnlyDenied": "This voucher is topped up with Loyalty only, and you may not give Loyalty. The owner can allow it.",
 
-    "voucherVisual.digital": "Digital voucher",
-    "voucherVisual.card": "Card voucher",
-    "voucherVisual.validUntil": "Valid until {date}",
-
     "vouchers.title": "Vouchers",
     "vouchers.sell": "Sell voucher",
     "vouchers.anonymous": "Anonymous",
@@ -56,10 +52,7 @@ export const vouchers = defineMessages({
     "vouchers.col.customer": "Customer",
     "vouchers.col.status": "Status",
     "vouchers.col.balance": "Balance",
-    "vouchers.col.expires": "Expires",
-    "vouchers.col.issued": "Issued",
 
-    "vouchers.list.count": "{count, plural, one {# voucher} other {# vouchers}}",
     "vouchers.list.description": "All vouchers of your restaurant",
     "vouchers.list.export": "Export CSV",
     "vouchers.list.searchPlaceholder": "Search by voucher number, customer, recipient or note …",
@@ -264,10 +257,6 @@ export const vouchers = defineMessages({
     "payment.loyaltyOnly": "Loyalty-Gutschein: nur mit Loyalty aufladen – ohne Zahlung, kein Umsatz. Nur den Grund angeben.",
     "payment.loyaltyOnlyDenied": "Dieser Gutschein wird nur mit Loyalty aufgeladen, und Sie dürfen kein Loyalty vergeben. Der Inhaber kann es erlauben.",
 
-    "voucherVisual.digital": "Digitaler Gutschein",
-    "voucherVisual.card": "Kartengutschein",
-    "voucherVisual.validUntil": "Gültig bis {date}",
-
     "vouchers.title": "Gutscheine",
     "vouchers.sell": "Gutschein verkaufen",
     "vouchers.anonymous": "Anonym",
@@ -289,10 +278,7 @@ export const vouchers = defineMessages({
     "vouchers.col.customer": "Kunde",
     "vouchers.col.status": "Status",
     "vouchers.col.balance": "Guthaben",
-    "vouchers.col.expires": "Gültig bis",
-    "vouchers.col.issued": "Verkauft",
 
-    "vouchers.list.count": "{count, plural, one {# Gutschein} other {# Gutscheine}}",
     "vouchers.list.description": "Alle Gutscheine Ihres Restaurants",
     "vouchers.list.export": "CSV exportieren",
     "vouchers.list.searchPlaceholder": "Nach Gutscheinnummer, Kunde, Empfänger oder Notiz suchen …",
@@ -501,10 +487,6 @@ export const vouchers = defineMessages({
     "payment.loyaltyOnly": "Loyalty vaučer: dopuna samo Loyalty-jem – bez plaćanja, nije prihod. Samo upišite razlog.",
     "payment.loyaltyOnlyDenied": "Ovaj vaučer se dopunjava samo Loyalty-jem, a vi ne smijete davati Loyalty. Vlasnik to može dozvoliti.",
 
-    "voucherVisual.digital": "Digitalni vaučer",
-    "voucherVisual.card": "Vaučer na kartici",
-    "voucherVisual.validUntil": "Vrijedi do {date}",
-
     "vouchers.title": "Vaučeri",
     "vouchers.sell": "Prodaj vaučer",
     "vouchers.anonymous": "Anonimno",
@@ -526,10 +508,7 @@ export const vouchers = defineMessages({
     "vouchers.col.customer": "Kupac",
     "vouchers.col.status": "Status",
     "vouchers.col.balance": "Stanje",
-    "vouchers.col.expires": "Ističe",
-    "vouchers.col.issued": "Prodan",
 
-    "vouchers.list.count": "{count, plural, one {# vaučer} few {# vaučera} other {# vaučera}}",
     "vouchers.list.description": "Svi vaučeri vašeg restorana",
     "vouchers.list.export": "Izvezi CSV",
     "vouchers.list.searchPlaceholder": "Pretraži po broju vaučera, kupcu, primaocu ili napomeni …",

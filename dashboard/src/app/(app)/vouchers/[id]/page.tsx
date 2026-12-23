@@ -2,7 +2,7 @@
 
 import { use, useState } from "react"
 import Link from "next/link"
-import { ArrowDownLeft, ArrowLeft, Ban, CheckCircle2, Clock, Loader2, MoreHorizontal, Pencil, QrCode, RotateCcw, Undo2 } from "lucide-react"
+import { ArrowDown, ArrowUp, CheckCircle2, Clock, Loader2, Lock, LockOpen, MoreHorizontal, Pencil, QrCode, RotateCcw, Undo2 } from "lucide-react"
 import { toast } from "sonner"
 import { LoyaltyBadge, OnlineBadge, StatusBadge, displayStatus } from "@/components/common/status-badge"
 import { useConfirm } from "@/components/common/confirm"
@@ -10,13 +10,17 @@ import { PAYMENT_METHOD_LABELS } from "@/components/vouchers/payment-fields"
 import { ReasonDialog } from "@/components/common/reason-dialog"
 import { VoucherVisual } from "@/components/vouchers/voucher-visual"
 import { VoucherHistory } from "@/components/vouchers/voucher-history"
+import { VoucherBalancePanel } from "@/components/vouchers/voucher-balance-panel"
+import { voucherMedium } from "@/components/vouchers/voucher-medium"
 import { EditVoucherDialog } from "@/components/vouchers/edit-voucher-dialog"
 import { RefundDialog } from "@/components/vouchers/refund-dialog"
 import { ReissueDialog } from "@/components/vouchers/reissue-dialog"
 import { ReloadDialog } from "@/components/vouchers/reload-dialog"
+import { BackLink, PageHeader } from "@/components/common/page-header"
+import { Panel } from "@/components/design/panel"
 import { RequirePermission } from "@/components/layout/auth-guard"
+import { featureHidden } from "@/components/layout/nav"
 import { Button } from "@/components/ui/button"
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
@@ -36,9 +40,9 @@ type DialogName = "reload" | "block" | "expire" | "reinstate" | "edit" | "refund
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-2.5 text-sm">
+    <div className="flex items-start justify-between gap-4 border-t py-2 text-sm">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right font-medium">{children}</dd>
+      <dd className="min-w-0 text-right [overflow-wrap:anywhere]">{children}</dd>
     </div>
   )
 }
@@ -52,7 +56,7 @@ function ReinstateDialog({ voucher, open, onOpenChange }: { voucher: Voucher; op
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("vouchers.reinstate.title")}</DialogTitle>
           <DialogDescription>{t("vouchers.reinstate.description", { amount: formatMoney(voucher.balance, voucher.currency) })}</DialogDescription>
@@ -102,6 +106,18 @@ function VoucherDetail({ voucher }: { voucher: Voucher }) {
   const settings = user?.restaurant?.settings
   const canReload = can("vouchers.reload") && voucher.status === "active" && !voucher.is_expired && !!settings?.allow_reload
 
+  const canBlock = can("vouchers.block") && voucher.status !== "blocked" && voucher.status !== "refunded"
+  const canUnblock = can("vouchers.unblock") && voucher.status === "blocked"
+  const shown = displayStatus(voucher)
+  // Redeeming needs the guest's QR code: the button opens the till this person works with.
+  const till = !can("vouchers.redeem")
+    ? null
+    : user?.modules.includes("loyalty") && can("loyalty.stamp")
+      ? "/loyalty/scan"
+      : featureHidden(user, "web_till")
+        ? null
+        : "/waiter"
+
   const run = async (name: "unblock" | "block" | "expire", reason?: string, message?: string) => {
     try {
       await action.mutateAsync({ action: name, reason })
@@ -110,6 +126,15 @@ function VoucherDetail({ voucher }: { voucher: Voucher }) {
     } catch (e) {
       toast.error(errorMessage(e))
     }
+  }
+
+  const unblock = async () => {
+    const ok = await confirm({
+      title: t("vouchers.unblock.title"),
+      description: t("vouchers.unblock.description"),
+      confirmLabel: t("vouchers.detail.unblock"),
+    })
+    if (ok) await run("unblock", undefined, t("vouchers.unblock.done"))
   }
 
   // A sale booked by mistake: unused, sold today, the seller only within 15 minutes (the server decides, audit Q5).
@@ -133,36 +158,31 @@ function VoucherDetail({ voucher }: { voucher: Voucher }) {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <Button variant="ghost" size="sm" asChild className="-ml-2">
-          <Link href="/vouchers">
-            <ArrowLeft /> {t("vouchers.title")}
-          </Link>
-        </Button>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="card-number text-xl font-semibold sm:text-2xl">{voucher.voucher_number_formatted}</h1>
-            <StatusBadge status={displayStatus(voucher)} size="lg" />
-            {voucher.loyalty ? <LoyaltyBadge /> : null}
-            {voucher.online ? <OnlineBadge /> : null}
-            {voucher.card_pickup ? (
-              <span className="text-muted-foreground text-sm">
-                {voucher.card_pickup.open
-                  ? t("online.voucher.pickupOpen", {
-                      date: voucher.card_pickup.from
-                        ? new Date(voucher.card_pickup.from).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" })
-                        : "",
-                    })
-                  : t("online.voucher.pickupDone")}
-              </span>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {canReload ? (
-              <Button variant="outline" onClick={() => setDialog("reload")}>
-                <ArrowDownLeft /> {t("vouchers.detail.reload")}
-              </Button>
-            ) : null}
+      <PageHeader
+        back={<BackLink href="/vouchers">{t("vouchers.title")}</BackLink>}
+        title={
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="card-number text-2xl leading-12 tracking-[-0.01em]">{voucher.voucher_number_formatted}</span>
+            <span className="flex flex-wrap items-center gap-2 font-normal tracking-normal">
+              <StatusBadge status={shown} />
+              {voucher.loyalty ? <LoyaltyBadge /> : null}
+              {voucher.online ? <OnlineBadge /> : null}
+            </span>
+          </span>
+        }
+        description={
+          voucher.card_pickup
+            ? voucher.card_pickup.open
+              ? t("online.voucher.pickupOpen", {
+                  date: voucher.card_pickup.from
+                    ? new Date(voucher.card_pickup.from).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" })
+                    : "",
+                })
+              : t("online.voucher.pickupDone")
+            : undefined
+        }
+        actions={
+          <>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon" aria-label={t("vouchers.detail.moreActions")}>
@@ -181,17 +201,8 @@ function VoucherDetail({ voucher }: { voucher: Voucher }) {
                   </DropdownMenuItem>
                 ) : null}
                 <DropdownMenuSeparator />
-                {can("vouchers.unblock") && voucher.status === "blocked" ? (
-                  <DropdownMenuItem
-                    onSelect={async () => {
-                      const ok = await confirm({
-                        title: t("vouchers.unblock.title"),
-                        description: t("vouchers.unblock.description"),
-                        confirmLabel: t("vouchers.detail.unblock"),
-                      })
-                      if (ok) await run("unblock", undefined, t("vouchers.unblock.done"))
-                    }}
-                  >
+                {canUnblock ? (
+                  <DropdownMenuItem onSelect={() => void unblock()}>
                     <CheckCircle2 /> {t("vouchers.detail.unblock")}
                   </DropdownMenuItem>
                 ) : null}
@@ -210,9 +221,9 @@ function VoucherDetail({ voucher }: { voucher: Voucher }) {
                     <Undo2 /> {t("vouchers.detail.refundMenu")}
                   </DropdownMenuItem>
                 ) : null}
-                {can("vouchers.block") && voucher.status !== "blocked" && voucher.status !== "refunded" ? (
+                {canBlock ? (
                   <DropdownMenuItem variant="destructive" onSelect={() => setDialog("block")}>
-                    <Ban /> {t("vouchers.detail.block")}
+                    <Lock /> {t("vouchers.detail.block")}
                   </DropdownMenuItem>
                 ) : null}
                 {can("vouchers.expire") && voucher.status === "active" ? (
@@ -222,17 +233,39 @@ function VoucherDetail({ voucher }: { voucher: Voucher }) {
                 ) : null}
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
-        </div>
-      </div>
+            {canBlock ? (
+              <Button variant="outline" onClick={() => setDialog("block")}>
+                <Lock /> {t("vouchers.detail.block")}
+              </Button>
+            ) : null}
+            {canUnblock ? (
+              <Button variant="outline" onClick={() => void unblock()}>
+                <LockOpen /> {t("vouchers.detail.unblock")}
+              </Button>
+            ) : null}
+            {canReload ? (
+              <Button variant="outline" onClick={() => setDialog("reload")}>
+                <ArrowUp /> {t("vouchers.detail.reload")}
+              </Button>
+            ) : null}
+            {till && shown === "active" ? (
+              <Button asChild>
+                <Link href={till} title={t("insights.voucher.redeemHint")}>
+                  <ArrowDown /> {t("insights.voucher.redeem")}
+                </Link>
+              </Button>
+            ) : null}
+          </>
+        }
+      />
 
       {voucher.status === "blocked" && voucher.blocked_reason ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+        <div className="text-destructive rounded-lg bg-[color-mix(in_srgb,var(--red)_12%,var(--card))] px-4 py-3 text-sm">
           {t("vouchers.detail.blockedBanner", { when: formatRelative(voucher.blocked_at), reason: voucher.blocked_reason })}
         </div>
       ) : null}
       {voucher.status === "expired" ? (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+        <div className="text-amber rounded-lg bg-[color-mix(in_srgb,var(--amber)_12%,var(--card))] px-4 py-3 text-sm">
           {t(can("vouchers.reinstate") ? "vouchers.detail.expiredBanner" : "vouchers.detail.expiredBannerOwner", {
             when: formatRelative(voucher.expired_at),
             amount: formatMoney(voucher.balance, voucher.currency),
@@ -240,145 +273,147 @@ function VoucherDetail({ voucher }: { voucher: Voucher }) {
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <div className="space-y-6">
-          <div className="max-w-md">
-            <VoucherVisual
-              restaurantName={user?.restaurant?.name ?? ""}
-              kind={voucher.kind}
-              balance={voucher.balance}
-              currency={voucher.currency}
-              expiresAt={voucher.expires_at}
-              status={voucher.status === "active" && voucher.is_expired ? "expired" : voucher.status}
-              brandColor={settings?.brand_color}
-            />
-          </div>
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("vouchers.detail.details")}</CardTitle>
-              {can("vouchers.update") ? (
-                <CardAction>
-                  <Button variant="ghost" size="sm" onClick={() => setDialog("edit")}>
-                    <Pencil /> {t("common.edit")}
-                  </Button>
-                </CardAction>
-              ) : null}
-            </CardHeader>
-            <CardContent>
-              <dl className="divide-y">
-                <Detail label={t("vouchers.col.balance")}>{formatMoney(voucher.balance, voucher.currency)}</Detail>
-                <Detail label={t("vouchers.detail.initialValue")}>{formatMoney(voucher.initial_value, voucher.currency)}</Detail>
-                <Detail label={t("vouchers.detail.reloaded")}>{formatMoney(voucher.total_loaded - voucher.initial_value, voucher.currency)}</Detail>
-                <Detail label={t("vouchers.detail.redeemed")}>{formatMoney(voucher.total_redeemed, voucher.currency)}</Detail>
-                <Detail label={t("vouchers.detail.kind")}>{voucher.kind === "digital" ? t("vouchers.detail.kindDigital") : t("vouchers.detail.card")}</Detail>
-                {voucher.kind === "digital" ? (
-                  <Detail label={t("vouchers.detail.qrCode")}>
-                    {onWalletCard ? (
-                      onWalletCard.loyalty_card_id && can("loyalty.view") ? (
-                        <Link href={`/loyalty/cards/${onWalletCard.loyalty_card_id}`} className="underline-offset-4 hover:underline">
-                          {t("vouchers.detail.onWalletCard")}
-                        </Link>
-                      ) : (
-                        t("vouchers.detail.onWalletCard")
-                      )
-                    ) : activeQr ? (
-                      t("vouchers.detail.qrActiveSince", { date: formatDate(activeQr.created_at) })
-                    ) : (
-                      t("vouchers.detail.noActiveQr")
-                    )}
-                  </Detail>
-                ) : (
-                  <Detail label={t("vouchers.detail.card")}>
-                    {activeCard?.card_number ? (
-                      <Link href={`/cards?search=${encodeURIComponent(activeCard.card_number)}`} className="font-mono underline-offset-4 hover:underline">
-                        {activeCard.card_number}
+      <div className="gx-grid">
+        <div className="gx-c5 gx-w grid content-start gap-4">
+          <VoucherVisual
+            restaurantName={user?.restaurant?.name ?? ""}
+            medium={voucherMedium(voucher)}
+            balance={voucher.balance}
+            currency={voucher.currency}
+            holder={voucher.recipient_name ?? voucher.customer?.full_name}
+            last4={voucher.voucher_number.slice(-4)}
+            muted={shown !== "active"}
+          />
+          <Panel
+            title={t("vouchers.detail.details")}
+            aside={
+              can("vouchers.update") ? (
+                <Button variant="outline" size="sm" onClick={() => setDialog("edit")}>
+                  <Pencil /> {t("common.edit")}
+                </Button>
+              ) : null
+            }
+          >
+            <dl className="mt-4">
+              <Detail label={t("vouchers.col.balance")}>{formatMoney(voucher.balance, voucher.currency)}</Detail>
+              <Detail label={t("vouchers.detail.initialValue")}>{formatMoney(voucher.initial_value, voucher.currency)}</Detail>
+              <Detail label={t("vouchers.detail.reloaded")}>{formatMoney(voucher.total_loaded - voucher.initial_value, voucher.currency)}</Detail>
+              <Detail label={t("vouchers.detail.redeemed")}>{formatMoney(voucher.total_redeemed, voucher.currency)}</Detail>
+              <Detail label={t("vouchers.detail.kind")}>{voucher.kind === "digital" ? t("vouchers.detail.kindDigital") : t("vouchers.detail.card")}</Detail>
+              {voucher.kind === "digital" ? (
+                <Detail label={t("vouchers.detail.qrCode")}>
+                  {onWalletCard ? (
+                    onWalletCard.loyalty_card_id && can("loyalty.view") ? (
+                      <Link href={`/loyalty/cards/${onWalletCard.loyalty_card_id}`} className="underline-offset-4 hover:underline">
+                        {t("vouchers.detail.onWalletCard")}
                       </Link>
                     ) : (
-                      t("vouchers.detail.noActiveCard")
-                    )}
-                    {earlierCards.length ? (
-                      <span className="text-muted-foreground block text-xs">
-                        {t("vouchers.detail.replaced", { cards: earlierCards.map((m) => m.card_number).join(", ") })}
-                      </span>
-                    ) : null}
-                  </Detail>
-                )}
-                {voucher.gift_deliveries?.length ? (
-                  <Detail label={t("gift.detail.label")}>
-                    {voucher.gift_deliveries.map((d, i) => (
-                      <span key={i} className="block">
-                        {d.email}
-                        <span className="text-muted-foreground block text-xs">
-                          {d.status === "sent"
-                            ? t("gift.detail.sent", { date: formatDate(d.sent_at) })
-                            : d.status === "pending"
-                              ? d.send_on
-                                ? t("gift.detail.scheduled", { date: formatDate(d.send_on) })
-                                : t("gift.detail.sending")
-                              : d.status === "cancelled"
-                                ? t("gift.detail.cancelled")
-                                : t("gift.detail.failed")}
-                        </span>
-                      </span>
-                    ))}
-                  </Detail>
-                ) : null}
-                <Detail label={t("vouchers.detail.validUntil")}>
-                  <span className={voucher.is_expired ? "text-amber-700 dark:text-amber-400" : undefined}>
-                    {voucher.expires_at ? formatDate(voucher.expires_at) : t("vouchers.noExpiry")}
-                  </span>
-                </Detail>
-                <Detail label={t("vouchers.col.customer")}>
-                  {voucher.customer ? (
-                    <Link href={`/customers/${voucher.customer.id}`} className="hover:underline">
-                      {voucher.customer.full_name}
-                    </Link>
+                      t("vouchers.detail.onWalletCard")
+                    )
+                  ) : activeQr ? (
+                    t("vouchers.detail.qrActiveSince", { date: formatDate(activeQr.created_at) })
                   ) : (
-                    t("vouchers.anonymous")
+                    t("vouchers.detail.noActiveQr")
                   )}
                 </Detail>
-                <Detail label={t("vouchers.field.recipient")}>{voucher.recipient_name ?? t("common.none")}</Detail>
-                <Detail label={t("vouchers.detail.sold")}>
-                  {formatDateTime(voucher.created_at)}
-                  {voucher.issued_by ? (
-                    <span className="text-muted-foreground block text-xs font-normal">{t("vouchers.detail.soldBy", { name: voucher.issued_by.name })}</span>
+              ) : (
+                <Detail label={t("vouchers.detail.card")}>
+                  {activeCard?.card_number ? (
+                    <Link href={`/cards?search=${encodeURIComponent(activeCard.card_number)}`} className="font-mono underline-offset-4 hover:underline">
+                      {activeCard.card_number}
+                    </Link>
+                  ) : (
+                    t("vouchers.detail.noActiveCard")
+                  )}
+                  {earlierCards.length ? (
+                    <span className="text-muted-foreground block text-xs">
+                      {t("vouchers.detail.replaced", { cards: earlierCards.map((m) => m.card_number).join(", ") })}
+                    </span>
                   ) : null}
                 </Detail>
-                <Detail label={t("vouchers.detail.lastUsed")}>{voucher.last_used_at ? formatRelative(voucher.last_used_at) : t("common.never")}</Detail>
-              </dl>
-              {voucher.notes ? <p className="bg-surface text-muted-foreground mt-3 rounded-xl p-3 text-sm whitespace-pre-line">{voucher.notes}</p> : null}
-            </CardContent>
-          </Card>
-          {voucher.payments?.length ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("vouchers.detail.payments")}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <dl className="divide-y">
-                  {voucher.payments.map((p) => (
-                    <Detail key={p.id} label={`${formatDateTime(p.created_at)} · ${t(PAYMENT_METHOD_LABELS[p.method])}`}>
-                      {formatMoney(p.amount, p.currency)}
-                      {p.reference ? (
-                        <span className="text-muted-foreground block text-xs font-normal">{t("vouchers.ref", { reference: p.reference })}</span>
-                      ) : null}
-                      {p.reason ? <span className="text-muted-foreground block text-xs font-normal">{p.reason}</span> : null}
-                    </Detail>
+              )}
+              {voucher.gift_deliveries?.length ? (
+                <Detail label={t("gift.detail.label")}>
+                  {voucher.gift_deliveries.map((d, i) => (
+                    <span key={i} className="block">
+                      {d.email}
+                      <span className="text-muted-foreground block text-xs">
+                        {d.status === "sent"
+                          ? t("gift.detail.sent", { date: formatDate(d.sent_at) })
+                          : d.status === "pending"
+                            ? d.send_on
+                              ? t("gift.detail.scheduled", { date: formatDate(d.send_on) })
+                              : t("gift.detail.sending")
+                            : d.status === "cancelled"
+                              ? t("gift.detail.cancelled")
+                              : t("gift.detail.failed")}
+                      </span>
+                    </span>
                   ))}
-                </dl>
-              </CardContent>
-            </Card>
+                </Detail>
+              ) : null}
+              <Detail label={t("vouchers.detail.validUntil")}>
+                <span className={voucher.is_expired ? "text-amber" : undefined}>
+                  {voucher.expires_at ? formatDate(voucher.expires_at) : t("vouchers.noExpiry")}
+                </span>
+              </Detail>
+              <Detail label={t("vouchers.col.customer")}>
+                {voucher.customer ? (
+                  <Link href={`/customers/${voucher.customer.id}`} className="hover:underline">
+                    {voucher.customer.full_name}
+                  </Link>
+                ) : (
+                  t("vouchers.anonymous")
+                )}
+              </Detail>
+              <Detail label={t("vouchers.field.recipient")}>{voucher.recipient_name ?? t("common.none")}</Detail>
+              <Detail label={t("vouchers.detail.sold")}>
+                {formatDateTime(voucher.created_at)}
+                {voucher.issued_by ? (
+                  <span className="text-muted-foreground block text-xs font-normal">{t("vouchers.detail.soldBy", { name: voucher.issued_by.name })}</span>
+                ) : null}
+              </Detail>
+              <Detail label={t("vouchers.detail.lastUsed")}>{voucher.last_used_at ? formatRelative(voucher.last_used_at) : t("common.never")}</Detail>
+            </dl>
+            {voucher.notes ? <p className="bg-surface text-muted-foreground mt-3 rounded-xl p-3 text-sm whitespace-pre-line">{voucher.notes}</p> : null}
+          </Panel>
+          {voucher.payments?.length ? (
+            <Panel title={t("vouchers.detail.payments")} order={1}>
+              <dl className="mt-4">
+                {voucher.payments.map((p) => (
+                  <Detail key={p.id} label={`${formatDateTime(p.created_at)} · ${t(PAYMENT_METHOD_LABELS[p.method])}`}>
+                    {formatMoney(p.amount, p.currency)}
+                    {p.reference ? (
+                      <span className="text-muted-foreground block text-xs font-normal">{t("vouchers.ref", { reference: p.reference })}</span>
+                    ) : null}
+                    {p.reason ? <span className="text-muted-foreground block text-xs font-normal">{p.reason}</span> : null}
+                  </Detail>
+                ))}
+              </dl>
+            </Panel>
           ) : null}
         </div>
 
-        <Card className="self-start">
-          <CardHeader>
-            <CardTitle>{t("vouchers.history.title")}</CardTitle>
-          </CardHeader>
-          <CardContent className="px-3">
+        <div className="gx-c7 gx-w grid content-start gap-4">
+          <VoucherBalancePanel voucher={voucher} />
+          <Panel title={t("vouchers.history.title")} order={2}>
+            <dl className="mt-4 mb-2 grid grid-cols-3 gap-4">
+              {(
+                [
+                  [t("vouchers.detail.sold"), voucher.initial_value],
+                  [t("vouchers.detail.reloaded"), voucher.total_loaded - voucher.initial_value],
+                  [t("vouchers.detail.redeemed"), voucher.total_redeemed],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label} className="flex min-w-0 flex-col-reverse justify-end">
+                  <dt className="text-muted-foreground text-xs">{label}</dt>
+                  <dd className="tabular text-base font-semibold sm:text-2xl sm:leading-8 sm:tracking-[-0.025em]">{formatMoney(value, voucher.currency)}</dd>
+                </div>
+              ))}
+            </dl>
             <VoucherHistory voucherId={voucher.id} currency={voucher.currency} />
-          </CardContent>
-        </Card>
+          </Panel>
+        </div>
       </div>
 
       <ReloadDialog
@@ -477,10 +512,10 @@ function VoucherPageContent({ id }: { id: string }) {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-10 w-72" />
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Skeleton className="aspect-[1.586] w-full max-w-sm rounded-2xl" />
-          <Skeleton className="h-96 w-full rounded-2xl" />
+        <Skeleton className="h-12 w-72" />
+        <div className="gx-grid">
+          <Skeleton className="gx-c5 gx-w aspect-[1.586] w-full rounded-2xl" />
+          <Skeleton className="gx-c7 gx-w h-96 w-full rounded-2xl" />
         </div>
       </div>
     )

@@ -1,7 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { CreditCard } from "lucide-react"
+import { BrandMark } from "@/components/layout/brand-mark"
 import { LANGUAGES, useI18n, type Language } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
@@ -34,13 +34,11 @@ function LanguageSwitcher() {
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="bg-surface flex min-h-dvh flex-col">
+    <div data-staff-app className="bg-surface flex min-h-dvh flex-col">
       <main className="flex flex-1 items-center justify-center px-4 py-12">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex flex-col items-center gap-3 text-center">
-            <div className="bg-primary text-primary-foreground flex size-12 items-center justify-center rounded-2xl shadow-sm">
-              <CreditCard className="size-6" aria-hidden />
-            </div>
+            <BrandMark className="size-12" />
             <span className="text-muted-foreground text-sm font-medium">GiftCard Pro</span>
           </div>
           {children}

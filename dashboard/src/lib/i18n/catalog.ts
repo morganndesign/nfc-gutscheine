@@ -12,6 +12,7 @@ import { partners } from "@/lib/i18n/messages/partners"
 import { operations } from "@/lib/i18n/messages/operations"
 import { overview } from "@/lib/i18n/messages/overview"
 import { vouchers } from "@/lib/i18n/messages/vouchers"
+import { insights } from "@/lib/i18n/messages/insights"
 import { gift } from "@/lib/i18n/messages/gift"
 import { wallet } from "@/lib/i18n/messages/wallet"
 
@@ -19,7 +20,25 @@ import { wallet } from "@/lib/i18n/messages/wallet"
  * Every area's texts. Add an area here when you create `messages/<area>.ts`; keys are `<area>.<name>` and must be
  * unique across areas.
  */
-const AREAS = [common, errors, design, layout, vouchers, operations, admin, manage, online, pos, partners, loyalty, onecard, wallet, overview, gift] as const
+const AREAS = [
+  common,
+  errors,
+  design,
+  layout,
+  vouchers,
+  operations,
+  admin,
+  manage,
+  online,
+  pos,
+  partners,
+  loyalty,
+  onecard,
+  wallet,
+  overview,
+  gift,
+  insights,
+] as const
 
 type Area = (typeof AREAS)[number]
 type Union<T> = T extends unknown ? keyof T : never

@@ -26,7 +26,7 @@ export function WaiterShell({ children }: { children: ReactNode }) {
   useDocumentTitle(t("nav.redeem"))
 
   return (
-    <div className="bg-background flex min-h-dvh flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+    <div data-staff-app className="bg-background flex min-h-dvh flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <PlatformNotice />
       <header className="short:py-1.5 flex items-center justify-between px-5 py-3">
         <div className="min-w-0">

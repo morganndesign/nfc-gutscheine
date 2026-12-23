@@ -48,7 +48,7 @@ function ColorField({ id, label, value, onChange }: { id: string; label: string;
           aria-label={label}
           value={HEX.test(value) ? value : "#000000"}
           onChange={(e) => onChange(e.target.value.toUpperCase())}
-          className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border bg-transparent p-1"
+          className="bg-field size-12 shrink-0 cursor-pointer rounded-lg border p-1"
         />
         <Input id={id} value={value} maxLength={7} onChange={(e) => onChange(e.target.value)} className="font-mono" aria-invalid={!HEX.test(value)} />
       </div>
@@ -322,7 +322,7 @@ export function VoucherDesignForm({ settings }: { settings: RestaurantSettings }
                 <Printer /> {t("design.testPrint")}
               </Button>
             </div>
-            {dirty ? <p className="text-xs font-medium text-amber-600 dark:text-amber-400">{t("design.unsaved")}</p> : null}
+            {dirty ? <p className="text-warning text-xs font-medium">{t("design.unsaved")}</p> : null}
             <p className="text-muted-foreground text-xs">{t("design.testPrintHint")}</p>
           </aside>
         </div>

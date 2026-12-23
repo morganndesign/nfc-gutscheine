@@ -227,7 +227,7 @@ export function InviteAgainDialog({
         onOpenChange(o)
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("admin.invite.again")}</DialogTitle>
           <DialogDescription>{t("admin.invite.againDescription", { name: person.name })}</DialogDescription>
@@ -311,7 +311,7 @@ export function DeleteRestaurantDialog({
         onOpenChange(o)
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("admin.delete.title", { name: restaurant.name })}</DialogTitle>
           <DialogDescription>{t("admin.delete.description")}</DialogDescription>

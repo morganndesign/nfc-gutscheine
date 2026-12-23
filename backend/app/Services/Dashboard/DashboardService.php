@@ -19,7 +19,6 @@ use App\Models\Restaurant;
 use App\Models\Voucher;
 use App\Models\VoucherTransaction;
 use App\Services\Vouchers\VoucherService;
-use DateTimeZone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -30,12 +29,14 @@ use Illuminate\Support\Facades\DB;
  */
 final class DashboardService
 {
-    private const NOT_REVERSED = 'NOT EXISTS (SELECT 1 FROM voucher_transactions r WHERE r.related_transaction_id = voucher_transactions.id)';
+    use BucketsLocalTime;
 
-    private const PAID = 'NOT EXISTS (SELECT 1 FROM payments p WHERE p.id = voucher_transactions.payment_id AND p.method = ?)';
+    public const NOT_REVERSED = 'NOT EXISTS (SELECT 1 FROM voucher_transactions r WHERE r.related_transaction_id = voucher_transactions.id)';
+
+    public const PAID = 'NOT EXISTS (SELECT 1 FROM payments p WHERE p.id = voucher_transactions.payment_id AND p.method = ?)';
 
     /** Money kept, per ledger entry: paid sales and reloads that were not reversed, minus refund payouts (like the KPI). */
-    private const KEPT = 'SUM(CASE WHEN type IN (?, ?) AND '.self::NOT_REVERSED.' AND '.self::PAID.' THEN amount'
+    public const KEPT = 'SUM(CASE WHEN type IN (?, ?) AND '.self::NOT_REVERSED.' AND '.self::PAID.' THEN amount'
         .' WHEN type = ? THEN -COALESCE((SELECT p.amount FROM payments p WHERE p.id = voucher_transactions.payment_id), 0)'
         .' ELSE 0 END)';
 
@@ -110,7 +111,7 @@ final class DashboardService
 
         $rows = VoucherTransaction::query()
             ->selectRaw("{$bucket} as bucket")
-            ->selectRaw(self::KEPT.' as sold', $this->keptBindings())
+            ->selectRaw(self::KEPT.' as sold', self::keptBindings())
             ->selectRaw('SUM(CASE WHEN type = ? AND '.self::NOT_REVERSED.' THEN -amount ELSE 0 END) as redeemed', [TransactionType::Redemption->value])
             ->selectRaw('COUNT(*) as transactions')
             ->where('created_at', '>=', $start->copy()->utc())
@@ -148,7 +149,7 @@ final class DashboardService
 
         $rows = VoucherTransaction::query()
             ->selectRaw("{$bucket} as bucket")
-            ->selectRaw(self::KEPT.' as revenue', $this->keptBindings())
+            ->selectRaw(self::KEPT.' as revenue', self::keptBindings())
             ->selectRaw('SUM(CASE WHEN type = ? AND '.self::NOT_REVERSED.' THEN -amount ELSE 0 END) as redeemed', [TransactionType::Redemption->value])
             ->where('created_at', '>=', $start->copy()->utc())
             ->groupBy('bucket')
@@ -361,51 +362,13 @@ final class DashboardService
     }
 
     /** @return list<string> */
-    private function keptBindings(): array
+    public static function keptBindings(): array
     {
         return [TransactionType::Issue->value, TransactionType::Reload->value, PaymentMethod::Complimentary->value, TransactionType::Refund->value];
     }
 
-    /**
-     * SQL expression grouping a UTC timestamp column into the restaurant's local calendar days or months. Each row
-     * is shifted by the UTC offset in force at its own moment (the timezone's transitions between $from and $to,
-     * e.g. Europe/Vienna's summer time), so a sale at 00:30 local time stays on its day whatever today's offset is.
-     * Offsets and instants come from the timezone database, never from user input.
-     */
-    private function dateBucket(string $column, string $timezone, Carbon $from, Carbon $to, string $unit): string
-    {
-        $transitions = (new DateTimeZone($timezone))->getTransitions($from->getTimestamp(), $to->getTimestamp()) ?: [];
-        $initial = $transitions === [] ? $from->utcOffset() * 60 : (int) $transitions[0]['offset'];
-
-        $expression = $this->shifted($column, intdiv($initial, 60), $unit);
-        if (count($transitions) < 2) {
-            return $expression;
-        }
-
-        $case = 'CASE';
-        $offset = $initial;
-        foreach (array_slice($transitions, 1) as $transition) {
-            $at = Carbon::createFromTimestampUTC((int) $transition['ts'])->format('Y-m-d H:i:s');
-            $case .= " WHEN {$column} < '{$at}' THEN ".$this->shifted($column, intdiv($offset, 60), $unit);
-            $offset = (int) $transition['offset'];
-        }
-
-        return $case.' ELSE '.$this->shifted($column, intdiv($offset, 60), $unit).' END';
-    }
-
-    private function shifted(string $column, int $offset, string $unit): string
-    {
-        return match (DB::connection()->getDriverName()) {
-            'sqlite' => $unit === 'month'
-                ? "strftime('%Y-%m', {$column}, '".($offset >= 0 ? '+' : '')."{$offset} minutes')"
-                : "date({$column}, '".($offset >= 0 ? '+' : '')."{$offset} minutes')",
-            'pgsql' => "to_char({$column} + interval '{$offset} minutes', '".($unit === 'month' ? 'YYYY-MM' : 'YYYY-MM-DD')."')",
-            default => "DATE_FORMAT(DATE_ADD({$column}, INTERVAL {$offset} MINUTE), '".($unit === 'month' ? '%Y-%m' : '%Y-%m-%d')."')",
-        };
-    }
-
     /** @return Builder<Voucher> */
-    private function sold(): Builder
+    public function sold(): Builder
     {
         return Voucher::query()->where('is_loyalty', false)->whereDoesntHave('transactions', static fn ($q) => $q
             ->where('type', TransactionType::Refund->value)->where('note', 'like', VoucherService::SALE_CANCELLED_NOTE.'%'));

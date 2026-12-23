@@ -158,7 +158,7 @@ export function WaiterTerminal({ initialCredential, onExit }: { initialCredentia
   if (mode === "success" && success) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center" role="status" aria-live="assertive">
-        <div className="animate-in zoom-in-50 flex size-24 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/30 duration-300">
+        <div className="animate-in zoom-in-50 bg-grn text-background flex size-24 items-center justify-center rounded-full shadow-lg duration-300">
           <Check className="size-12" strokeWidth={3} />
         </div>
         <div className="space-y-1">
@@ -214,9 +214,7 @@ export function WaiterTerminal({ initialCredential, onExit }: { initialCredentia
             role="alert"
             className={cn(
               "flex items-start gap-2 rounded-2xl border px-4 py-3 text-sm",
-              voucher.status === "blocked"
-                ? "border-red-200 bg-red-50 text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200"
-                : "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200",
+              voucher.status === "blocked" ? "border-destructive/30 bg-destructive/10 text-red-ink" : "border-warning/30 bg-warning/10 text-amber-ink",
             )}
           >
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -264,13 +262,7 @@ export function WaiterTerminal({ initialCredential, onExit }: { initialCredentia
               </p>
             ) : null}
             {redeemError ? (
-              <p
-                role="alert"
-                className={cn(
-                  "rounded-2xl px-4 py-3 text-sm",
-                  uncertain ? "bg-amber-50 text-amber-900 dark:bg-amber-500/10 dark:text-amber-200" : "bg-destructive/10 text-destructive",
-                )}
-              >
+              <p role="alert" className={cn("rounded-2xl px-4 py-3 text-sm", uncertain ? "bg-warning/10 text-amber-ink" : "bg-destructive/10 text-red-ink")}>
                 {redeemError}
               </p>
             ) : null}
@@ -341,7 +333,7 @@ export function WaiterTerminal({ initialCredential, onExit }: { initialCredentia
       </button>
 
       {scanError ? (
-        <p role="alert" className="bg-destructive/10 text-destructive max-w-sm rounded-2xl px-4 py-3 text-center text-sm">
+        <p role="alert" className="bg-destructive/10 text-red-ink max-w-sm rounded-2xl px-4 py-3 text-center text-sm">
           {scanError}
         </p>
       ) : (

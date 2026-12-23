@@ -96,24 +96,15 @@ function ResetForm() {
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="h-10"
         />
         <p className="text-muted-foreground text-xs">{t("resetPassword.rules")}</p>
       </div>
       <div className="space-y-2">
         <Label htmlFor="confirmation">{t("resetPassword.repeat")}</Label>
-        <Input
-          id="confirmation"
-          type="password"
-          autoComplete="new-password"
-          required
-          value={confirmation}
-          onChange={(e) => setConfirmation(e.target.value)}
-          className="h-10"
-        />
+        <Input id="confirmation" type="password" autoComplete="new-password" required value={confirmation} onChange={(e) => setConfirmation(e.target.value)} />
       </div>
       {error ? <p className="text-destructive text-sm">{error}</p> : null}
-      <Button type="submit" className="h-10 w-full" disabled={pending}>
+      <Button type="submit" className="w-full" disabled={pending}>
         {pending ? <Loader2 className="animate-spin" /> : null} {t("resetPassword.submit")}
       </Button>
     </form>

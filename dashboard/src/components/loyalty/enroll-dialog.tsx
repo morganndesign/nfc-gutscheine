@@ -43,7 +43,7 @@ export function EnrollDialog({ programs, open, onOpenChange }: { programs: Loyal
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("loyalty.addMember")}</DialogTitle>
           <DialogDescription>{t("loyalty.enroll.text")}</DialogDescription>

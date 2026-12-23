@@ -146,6 +146,8 @@ export interface Customer {
   vouchers_balance?: number
   /** Has the restaurant's Wallet card (in the customer list): a voucher can go straight onto it. */
   has_wallet_card?: boolean
+  /** The guest's cards in active programs (in the customer list, for those who may see loyalty). */
+  loyalty_cards?: { id: string; program: string; type: LoyaltyProgramType; balance: number; stamps_required: number | null; last_visit_at: string | null }[]
   created_at: string
 }
 
@@ -592,6 +594,93 @@ export interface DashboardCharts {
   daily: { date: string; sold: number; redeemed: number; transactions: number }[]
   monthly: { month: string; revenue: number; redeemed: number }[]
   status_distribution: { status: VoucherStatus; count: number; balance: number }[]
+}
+
+/** How a guest carries a voucher: in the Wallet, on a plastic card or as a printed or mailed QR code. */
+export type VoucherMedium = "wallet" | "nfc_card" | "printable_qr"
+
+export interface OpenBalance {
+  vouchers: number
+  balance: number
+  media: { medium: VoucherMedium; vouchers: number; balance: number }[]
+}
+
+/** Guests by name, at most three; `count` is everybody. */
+export interface GuestNames {
+  count: number
+  names: string[]
+}
+
+/** The overview's charts (GET /insights/overview). */
+export interface OverviewInsights {
+  currency: string
+  /** Money kept in the period; `other` is money without a recorded payment. */
+  revenue: { total: number; previous: number; by_method: Partial<Record<PaymentMethod | "other", number>> }
+  days: { date: string; sales: number; redemptions: number }[]
+  previous: { sales: number; redemptions: number }
+  funnel: { sold: number; used: number; half: number; empty: number }
+  outstanding: OpenBalance
+  top_vouchers: {
+    id: string
+    last4: string
+    balance: number
+    medium: VoucherMedium
+    customer: string | null
+    recipient_name: string | null
+    created_at: string
+  }[]
+  /** Never used since their sale, 60 days ago or longer. */
+  unused: { vouchers: number; balance: number }
+  /** The last 30 days. */
+  redemptions: { count: number; amount: number }
+}
+
+export interface VoucherInsights {
+  currency: string
+  outstanding: OpenBalance
+  buckets: { from: number; to: number | null; vouchers: number; balance: number }[]
+  unused: { vouchers: number; balance: number }
+  /** Vouchers per status as staff see it; a status without vouchers may be missing. */
+  counts: Partial<Record<VoucherStatus | "empty", number>>
+}
+
+export interface TransactionSummary {
+  currency: string
+  count: number
+  sold: number
+  reloaded: number
+  gifted: number
+  redeemed: number
+  refunded: number
+  unit: "day" | "month"
+  series: { date: string; in: number; out: number }[]
+}
+
+export interface CustomerInsights {
+  top: { id: string; name: string | null; visits: number }[]
+  days: { date: string; visits: number }[]
+  inactive: GuestNames
+}
+
+export interface LoyaltyInsights {
+  /** Cards by how full they are: below 25, 50, 80, 100 % and full. */
+  fill: number[]
+  ready: GuestNames
+  rewards: number
+  today: { visits: number; stamps: number; rewards: number }
+  programs: { id: string; members: number; average: number; reward_ready: number }[]
+}
+
+export interface TeamInsights {
+  currency: string
+  people: { id: string; name: string; sold: number; bookings: number }[]
+  /** Bookings per hour of the day, 0 to 23. */
+  hours: number[]
+}
+
+export interface AuditInsights {
+  total: number
+  areas: Record<string, number>
 }
 
 export interface PlatformStats {

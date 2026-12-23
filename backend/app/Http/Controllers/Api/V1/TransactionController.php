@@ -11,6 +11,7 @@ use App\Http\Requests\ReasonRequest;
 use App\Http\Requests\Vouchers\TransactionIndexRequest;
 use App\Http\Resources\TransactionResource;
 use App\Models\VoucherTransaction;
+use App\Services\Dashboard\InsightsService;
 use App\Services\Exports\CsvExporter;
 use App\Services\Vouchers\VoucherService;
 use App\Support\Actor;
@@ -31,6 +32,19 @@ final class TransactionController extends Controller
             ->withQueryString();
 
         return TransactionResource::collection($transactions);
+    }
+
+    /** What the filtered list adds up to, with a series for its chart. */
+    public function summary(TransactionIndexRequest $request, InsightsService $insights): JsonResponse
+    {
+        $v = $request->validated();
+
+        return response()->json(['data' => $insights->transactions(
+            $this->tenant()->require(),
+            $this->filteredQuery($request),
+            $v['from'] ?? null,
+            $v['to'] ?? null,
+        )]);
     }
 
     public function show(VoucherTransaction $transaction): TransactionResource

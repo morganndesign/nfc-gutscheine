@@ -32,7 +32,7 @@ export function OrderCardsDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("cards.order.title")}</DialogTitle>
           <DialogDescription>{t("cards.order.description")}</DialogDescription>
@@ -131,7 +131,7 @@ export function CardOrders() {
   const { data } = useCardOrders()
   if (!data?.length) return null
   return (
-    <div className="bg-card overflow-hidden rounded-2xl border">
+    <div className="gx-card overflow-hidden !p-0">
       <div className="border-b px-4 py-3">
         <h2 className="text-sm font-medium">{t("cards.order.listTitle")}</h2>
         <p className="text-muted-foreground text-xs">{t("cards.order.listHint")}</p>

@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useI18n } from "@/lib/i18n"
 
 const SELECT_CLASS =
-  "border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 h-9 min-w-0 rounded-lg border bg-transparent px-2 text-base outline-none focus-visible:ring-3 md:text-sm"
+  "border-input focus-visible:border-ring focus-visible:ring-ring/50 bg-field h-12 min-w-0 rounded-lg border px-3 text-sm outline-none focus-visible:ring-3"
 
 function daysIn(year: number, month: number): number {
   // Without a year yet, allow 29 February.

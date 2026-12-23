@@ -14,6 +14,7 @@ use App\Services\Audit\AuditLogger;
 use App\Services\Auth\AccessRevoker;
 use App\Services\Security\SecurityEventRecorder;
 use App\Support\Actor;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 
 /**
@@ -60,7 +61,13 @@ final class DeviceService
                 'last_seen_at' => Carbon::now(),
                 'last_ip' => $ip,
                 'last_user_id' => $user->getKey(),
-            ])->save();
+            ]);
+            try {
+                $device->save();
+            } catch (UniqueConstraintViolationException) {
+                // A new browser opens a page with several requests at once; another one registered it just now.
+                return $scoped()->withTrashed()->where('fingerprint', $fingerprint)->firstOrFail();
+            }
 
             $this->audit->log('device.registered', new Actor($user, $device, $ip, $userAgent, atTill: $atTill), $device, null, ['name' => $device->name], restaurantId: $restaurant?->getKey());
             $this->events->record(SecurityEventType::DeviceRegister, new Actor($user, $device, $ip, $userAgent, atTill: $atTill), subject: $device, data: [

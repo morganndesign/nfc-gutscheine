@@ -37,10 +37,10 @@ export function GettingStarted() {
             <li key={step.href}>
               <Link
                 href={step.href}
-                className="group hover:bg-muted/60 focus-visible:ring-ring/50 flex h-full items-start gap-3 rounded-xl border p-4 transition-colors outline-none focus-visible:ring-[3px]"
+                className="group bg-field hover:bg-muted/60 focus-visible:ring-ring/50 flex h-full items-start gap-3 rounded-xl border p-4 transition-colors outline-none focus-visible:ring-[3px]"
               >
-                <span className="bg-muted text-foreground flex size-9 shrink-0 items-center justify-center rounded-full" aria-hidden>
-                  <step.icon className="size-4" />
+                <span className="bg-muted text-foreground flex size-10 shrink-0 items-center justify-center rounded-full" aria-hidden>
+                  <step.icon className="size-5" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium">{t(step.title)}</span>

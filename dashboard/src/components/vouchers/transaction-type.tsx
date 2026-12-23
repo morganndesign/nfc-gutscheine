@@ -1,15 +1,15 @@
-import { ArrowDownLeft, ArrowUpRight, CreditCard, RotateCcw, Undo2 } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { ArrowDown, ArrowUp, CreditCard, RotateCcw, Undo2 } from "lucide-react"
+import { IconChip, type TagTone } from "@/components/design/tag"
 import type { TransactionType } from "@/lib/api/types"
 import { tr } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n/catalog"
 
-const TYPES: Record<TransactionType, { label: MessageKey; icon: typeof CreditCard; className: string }> = {
-  issue: { label: "transactionType.issue", icon: CreditCard, className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400" },
-  reload: { label: "transactionType.reload", icon: ArrowDownLeft, className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400" },
-  redemption: { label: "transactionType.redemption", icon: ArrowUpRight, className: "bg-zinc-100 text-zinc-700 dark:bg-zinc-500/15 dark:text-zinc-300" },
-  reversal: { label: "transactionType.reversal", icon: RotateCcw, className: "bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-400" },
-  refund: { label: "transactionType.refund", icon: Undo2, className: "bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-400" },
+const TYPES: Record<TransactionType, { label: MessageKey; icon: typeof CreditCard; tone: TagTone }> = {
+  issue: { label: "transactionType.issue", icon: CreditCard, tone: "pri" },
+  reload: { label: "transactionType.reload", icon: ArrowUp, tone: "grn" },
+  redemption: { label: "transactionType.redemption", icon: ArrowDown, tone: "vio" },
+  reversal: { label: "transactionType.reversal", icon: RotateCcw, tone: "dim" },
+  refund: { label: "transactionType.refund", icon: Undo2, tone: "amber" },
 }
 
 export const TRANSACTION_TYPES = Object.keys(TYPES) as TransactionType[]
@@ -27,8 +27,8 @@ export function TransactionTypeIcon({ type, className }: { type: TransactionType
   const cfg = TYPES[type]
   const Icon = cfg.icon
   return (
-    <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", cfg.className, className)} aria-hidden>
-      <Icon className="size-4" />
-    </span>
+    <IconChip tone={cfg.tone} className={className}>
+      <Icon className="size-5" />
+    </IconChip>
   )
 }

@@ -1,12 +1,15 @@
 "use client"
 
-import { useState } from "react"
-import { Gift, KeyRound, Loader2, MoreHorizontal, Pencil, Plus, Ticket, UserCheck, UserX, Users } from "lucide-react"
+import { useState, type CSSProperties, type ReactNode } from "react"
+import { KeyRound, Loader2, MoreHorizontal, Pencil, Plus, UserCheck, UserX, Users } from "lucide-react"
 import { toast } from "sonner"
 import { UserStatusBadge } from "@/components/common/user-status-badge"
 import { PageHeader } from "@/components/common/page-header"
 import { EmptyState } from "@/components/common/empty-state"
 import { QueryError } from "@/components/common/query-error"
+import { Avatar } from "@/components/design/avatar"
+import { Bars, Stair } from "@/components/design/charts"
+import { Panel } from "@/components/design/panel"
 import { RequirePermission } from "@/components/layout/auth-guard"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -16,12 +19,14 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useLoyaltyGrant, useRoles, useSaveUser, useSellingGrant, useUserAction, useUsers } from "@/lib/api/hooks"
 import { ApiError, errorMessage } from "@/lib/api/client"
-import type { StaffUser } from "@/lib/api/types"
+import { useTeamInsights } from "@/lib/api/insights"
+import type { StaffUser, TeamInsights } from "@/lib/api/types"
 import { useAuth } from "@/lib/auth"
 import { formatRelative } from "@/lib/format"
+import { formatMoney, formatMoneyShort } from "@/lib/money"
+import { cn } from "@/lib/utils"
 import { useConfirm } from "@/components/common/confirm"
 import { LANGUAGES, toLanguage, useT, type Language } from "@/lib/i18n"
 import type { MessageKey } from "@/lib/i18n/catalog"
@@ -46,7 +51,7 @@ function UserDialog({ user, open, onOpenChange }: { user?: StaffUser; open: bool
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{user ? t("team.dialog.editTitle") : t("team.dialog.inviteTitle")}</DialogTitle>
           {!user ? <DialogDescription>{t("team.dialog.inviteDescription")}</DialogDescription> : null}
@@ -138,125 +143,204 @@ function UserDialog({ user, open, onOpenChange }: { user?: StaffUser; open: bool
   )
 }
 
-/**
- * Loyalty (decision 2026-10-05): owners give it by role; the owner chooses which managers may too. Waiters never.
- */
-function LoyaltyGrants({ users }: { users: StaffUser[] }) {
+/** Who sold most, and at which hours the till is busy (last 30 days). */
+function TeamCharts({ data }: { data: TeamInsights }) {
   const t = useT()
-  const grant = useLoyaltyGrant()
-  const managers = users.filter((u) => u.role?.slug === "manager")
-  const [pending, setPending] = useState<string | null>(null)
-
-  const change = async (u: StaffUser, allowed: boolean) => {
-    setPending(u.id)
-    try {
-      await grant.mutateAsync({ id: u.id, allowed })
-      toast.success(allowed ? t("team.loyalty.allowed", { name: u.name }) : t("team.loyalty.revoked", { name: u.name }))
-    } catch (e) {
-      toast.error(errorMessage(e))
-    } finally {
-      setPending(null)
-    }
+  const people = data.people.slice(0, 5)
+  const first = (name: string) => name.split(" ")[0]!
+  const busiest = Math.max(...data.hours)
+  const peak = data.hours.indexOf(busiest)
+  // From the first to the last hour with bookings, and never fewer than eleven columns.
+  let from = Math.max(
+    0,
+    data.hours.findIndex((n) => n > 0),
+  )
+  let to = Math.max(
+    from,
+    data.hours.findLastIndex((n) => n > 0),
+  )
+  while (to - from < 10) {
+    if (to < 23) to++
+    if (to - from < 10 && from > 0) from--
   }
-
   return (
-    <section aria-labelledby="loyalty-grants" className="bg-card rounded-2xl border p-4 sm:p-5">
-      <div className="flex items-start gap-3">
-        <Gift className="text-muted-foreground mt-0.5 size-5 shrink-0" aria-hidden />
-        <div className="space-y-1">
-          <h2 id="loyalty-grants" className="font-medium">
-            {t("team.loyalty.title")}
-          </h2>
-          <p className="text-muted-foreground text-sm">{t("team.loyalty.description")}</p>
-        </div>
-      </div>
-      {managers.length ? (
-        <ul className="mt-4 divide-y">
-          {managers.map((u) => (
-            <li key={u.id} className="flex items-center justify-between gap-4 py-3">
-              <div className="min-w-0">
-                <div className="truncate text-sm font-medium">{u.name}</div>
-                <div className="text-muted-foreground truncate text-xs">
-                  {u.status === "active" ? u.email : t("team.loyalty.inactive")}
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                {pending === u.id ? <Loader2 className="text-muted-foreground size-4 animate-spin" aria-hidden /> : null}
-                <Switch
-                  checked={!!u.can_give_loyalty}
-                  disabled={pending !== null}
-                  aria-label={t("team.loyalty.switch", { name: u.name })}
-                  onCheckedChange={(v) => void change(u, v)}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-muted-foreground mt-4 text-sm">{t("team.loyalty.noManagers")}</p>
-      )}
-    </section>
+    <div className="gx-grid">
+      <Panel
+        className="gx-c7 gx-w"
+        title={people[0]?.sold ? t("insights.team.best", { name: first(people[0].name) }) : t("insights.team.bestNone")}
+        description={t("insights.team.bestText")}
+      >
+        {people.length ? (
+          <Stair
+            active={0}
+            steps={people.map((person) => ({
+              key: person.id,
+              label: first(person.name),
+              value: person.sold,
+              figure: formatMoneyShort(person.sold, data.currency),
+              note: t("insights.team.times", { count: person.bookings }),
+              tip: t("insights.team.tip", { name: person.name, amount: formatMoney(person.sold, data.currency), count: person.bookings }),
+            }))}
+          />
+        ) : null}
+      </Panel>
+      <Panel
+        className="gx-c5 gx-w"
+        order={1}
+        title={busiest > 0 ? t("insights.team.busy", { hour: peak }) : t("insights.team.busyNone")}
+        description={t("insights.team.busyText")}
+      >
+        <Bars
+          tone="grn"
+          active={peak - from}
+          label={t("insights.team.busyText")}
+          bars={data.hours.slice(from, to + 1).map((value, i) => ({
+            key: String(from + i),
+            label: String(from + i),
+            value,
+            tip: t("insights.team.busyTip", { from: from + i, to: from + i + 1, count: value }),
+          }))}
+        />
+      </Panel>
+    </div>
+  )
+}
+
+function AccessLine({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="gx-line flex min-h-12 items-center justify-between gap-4">
+      <span>{label}</span>
+      {children}
+    </div>
   )
 }
 
 /**
- * Who sells and tops up vouchers (decision 2026-12-22): owners always, everyone else as the owner chooses. Until then
- * managers do and waiters do not.
+ * One person with what they may do. Selling (decision 2026-12-22): owners always, everyone else as the owner chooses.
+ * Loyalty (decision 2026-10-05): owners always, managers if the owner allows it, waiters never.
  */
-function SellingGrants({ users }: { users: StaffUser[] }) {
+function PersonCard({
+  person: u,
+  order,
+  self,
+  manage,
+  grants,
+  sells,
+  onEdit,
+  onAction,
+}: {
+  person: StaffUser
+  order: number
+  self: boolean
+  manage: boolean
+  /** The owner sees and sets who may sell and who may give free credit. */
+  grants: boolean
+  sells: boolean
+  onEdit: () => void
+  onAction: (action: "deactivate" | "activate" | "password-reset") => void
+}) {
   const t = useT()
-  const grant = useSellingGrant()
-  const [pending, setPending] = useState<string | null>(null)
+  const selling = useSellingGrant()
+  const loyalty = useLoyaltyGrant()
+  const role = u.role?.slug
+  const fixed = (text: string) => <span className="text-muted-foreground text-xs">{text}</span>
 
-  const change = async (u: StaffUser, allowed: boolean) => {
-    setPending(u.id)
+  const change = async (grant: typeof selling, allowed: boolean, message: MessageKey) => {
     try {
       await grant.mutateAsync({ id: u.id, allowed })
-      toast.success(t(allowed ? "team.selling.allowed" : "team.selling.revoked", { name: u.name }))
+      toast.success(t(message, { name: u.name }))
     } catch (e) {
       toast.error(errorMessage(e))
-    } finally {
-      setPending(null)
     }
   }
 
   return (
-    <section aria-labelledby="selling-grants" className="bg-card rounded-2xl border p-4 sm:p-5">
-      <div className="flex items-start gap-3">
-        <Ticket className="text-muted-foreground mt-0.5 size-5 shrink-0" aria-hidden />
-        <div className="space-y-1">
-          <h2 id="selling-grants" className="font-medium">
-            {t("team.selling.title")}
-          </h2>
-          <p className="text-muted-foreground text-sm">{t("team.selling.description")}</p>
+    <section className="gx-card gx-in flex flex-col gap-6" style={{ "--n": order } as CSSProperties} aria-label={u.name}>
+      <div className="flex items-center gap-4">
+        <Avatar name={u.name} seed={u.id} className={cn("size-16 text-2xl", u.status !== "active" && "opacity-50 grayscale")} />
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate font-semibold">{u.name}</h2>
+          <p className="text-muted-foreground text-xs">
+            {role ? t(`roles.${role}` as MessageKey) : null} {self ? t("team.you") : null}
+          </p>
         </div>
+        {manage && !self ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon-sm" aria-label={t("team.actionsFor", { name: u.name })}>
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={onEdit}>
+                <Pencil /> {t("common.edit")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onAction("password-reset")}>
+                <KeyRound /> {u.last_login_at ? t("team.sendPasswordReset") : t("team.resendInvitation")}
+              </DropdownMenuItem>
+              {u.status === "active" ? (
+                <DropdownMenuItem variant="destructive" onSelect={() => onAction("deactivate")}>
+                  <UserX /> {t("team.deactivate")}
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem onSelect={() => onAction("activate")}>
+                  <UserCheck /> {t("team.reactivate")}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
       </div>
-      <ul className="mt-4 divide-y">
-        {users.map((u) => (
-          <li key={u.id} className="flex items-center justify-between gap-4 py-3">
-            <div className="min-w-0">
-              <div className="truncate text-sm font-medium">{u.name}</div>
-              <div className="text-muted-foreground truncate text-xs">
-                {u.role ? t(`roles.${u.role.slug}` as MessageKey) : null}
-                {u.status === "active" ? null : ` · ${t("team.loyalty.inactive")}`}
-              </div>
-            </div>
+      <div>
+        <AccessLine label={t("insights.team.access")}>
+          {manage && !self ? (
+            <Switch
+              checked={u.status === "active"}
+              aria-label={t("insights.team.accessFor", { name: u.name })}
+              onCheckedChange={(on) => onAction(on ? "activate" : "deactivate")}
+            />
+          ) : (
+            fixed(role === "owner" ? t("insights.team.always") : t(u.status === "active" ? "userStatus.active" : "userStatus.deactivated"))
+          )}
+        </AccessLine>
+        {grants && sells ? (
+          <AccessLine label={t("insights.team.sell")}>
             {u.can_sell_vouchers === null ? (
-              <span className="text-muted-foreground text-sm">{t("team.selling.always")}</span>
+              fixed(t("team.selling.always"))
             ) : (
-              <div className="flex items-center gap-2">
-                {pending === u.id ? <Loader2 className="text-muted-foreground size-4 animate-spin" aria-hidden /> : null}
-                <Switch
-                  checked={u.can_sell_vouchers}
-                  disabled={pending !== null}
-                  aria-label={t("team.selling.switch", { name: u.name })}
-                  onCheckedChange={(v) => void change(u, v)}
-                />
-              </div>
+              <Switch
+                checked={u.can_sell_vouchers}
+                disabled={selling.isPending}
+                aria-label={t("team.selling.switch", { name: u.name })}
+                onCheckedChange={(on) => void change(selling, on, on ? "team.selling.allowed" : "team.selling.revoked")}
+              />
             )}
-          </li>
-        ))}
-      </ul>
+          </AccessLine>
+        ) : null}
+        {grants ? (
+          <AccessLine label={t("insights.team.give")}>
+            {role === "manager" ? (
+              <Switch
+                checked={!!u.can_give_loyalty}
+                disabled={loyalty.isPending}
+                aria-label={t("team.loyalty.switch", { name: u.name })}
+                onCheckedChange={(on) => void change(loyalty, on, on ? "team.loyalty.allowed" : "team.loyalty.revoked")}
+              />
+            ) : (
+              fixed(t(role === "owner" ? "insights.team.always" : "insights.team.never"))
+            )}
+          </AccessLine>
+        ) : null}
+      </div>
+      <div className="mt-auto flex items-end justify-between gap-4">
+        <p className="text-muted-foreground min-w-0 text-xs">
+          <span className="block truncate" title={u.email}>
+            {u.email}
+          </span>
+          {u.last_login_at ? t("insights.team.last", { time: formatRelative(u.last_login_at) }) : t("insights.team.lastNever")}
+        </p>
+        <UserStatusBadge user={u} />
+      </div>
     </section>
   )
 }
@@ -268,7 +352,10 @@ function TeamContent() {
   const { data, isLoading, error, refetch } = useUsers()
   const action = useUserAction()
   const [editing, setEditing] = useState<StaffUser | "new" | null>(null)
+  const insights = useTeamInsights()
   const manage = can("users.manage")
+  const grants = manage && me?.role.slug === "owner"
+  const sells = !!me?.modules.includes("vouchers")
 
   const run = async (u: StaffUser, act: "deactivate" | "activate" | "password-reset") => {
     const invited = !u.last_login_at
@@ -318,7 +405,9 @@ function TeamContent() {
     <div className="space-y-6">
       <PageHeader
         title={t("team.title")}
-        description={t("team.description")}
+        description={
+          data ? t("insights.team.count", { active: data.data.filter((u) => u.status === "active").length, total: data.data.length }) : t("team.description")
+        }
         actions={
           manage ? (
             <Button onClick={() => setEditing("new")}>
@@ -327,79 +416,56 @@ function TeamContent() {
           ) : null
         }
       />
-      <div className="bg-card overflow-hidden rounded-2xl border">
+      <div className="space-y-4">
+        {insights.data && sells ? <TeamCharts data={insights.data} /> : null}
         {isLoading ? (
-          <div className="space-y-2 p-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-12 w-full" />
+              <Skeleton key={i} className="h-80 rounded-3xl" />
             ))}
           </div>
         ) : error && !data ? (
-          <QueryError error={error} onRetry={() => void refetch()} />
+          <Panel>
+            <QueryError error={error} onRetry={() => void refetch()} />
+          </Panel>
         ) : data?.data.length ? (
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="pl-4">{t("manage.field.name")}</TableHead>
-                <TableHead className="hidden sm:table-cell">{t("team.role")}</TableHead>
-                <TableHead>{t("team.column.status")}</TableHead>
-                <TableHead className="hidden md:table-cell">{t("team.column.lastSignIn")}</TableHead>
-                <TableHead className="w-10 pr-4" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.data.map((u) => (
-                <TableRow key={u.id}>
-                  <TableCell className="pl-4">
-                    <div className="font-medium">
-                      {u.name} {u.id === me?.id ? <span className="text-muted-foreground text-xs font-normal">{t("team.you")}</span> : null}
-                    </div>
-                    <div className="text-muted-foreground text-xs">{u.email}</div>
-                    <div className="text-muted-foreground text-xs sm:hidden">{u.role ? t(`roles.${u.role.slug}` as MessageKey) : null}</div>
-                  </TableCell>
-                  <TableCell className="hidden sm:table-cell">{u.role ? t(`roles.${u.role.slug}` as MessageKey) : null}</TableCell>
-                  <TableCell>
-                    <UserStatusBadge user={u} />
-                  </TableCell>
-                  <TableCell className="text-muted-foreground hidden md:table-cell">{formatRelative(u.last_login_at)}</TableCell>
-                  <TableCell className="pr-4">
-                    {manage && u.id !== me?.id ? (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon-sm" aria-label={t("team.actionsFor", { name: u.name })}>
-                            <MoreHorizontal />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onSelect={() => setEditing(u)}>
-                            <Pencil /> {t("common.edit")}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => void run(u, "password-reset")}>
-                            <KeyRound /> {u.last_login_at ? t("team.sendPasswordReset") : t("team.resendInvitation")}
-                          </DropdownMenuItem>
-                          {u.status === "active" ? (
-                            <DropdownMenuItem variant="destructive" onSelect={() => void run(u, "deactivate")}>
-                              <UserX /> {t("team.deactivate")}
-                            </DropdownMenuItem>
-                          ) : (
-                            <DropdownMenuItem onSelect={() => void run(u, "activate")}>
-                              <UserCheck /> {t("team.reactivate")}
-                            </DropdownMenuItem>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    ) : null}
-                  </TableCell>
-                </TableRow>
+          <>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {data.data.map((u, i) => (
+                <PersonCard
+                  key={u.id}
+                  person={u}
+                  order={i + 2}
+                  self={u.id === me?.id}
+                  manage={manage}
+                  grants={grants}
+                  sells={sells}
+                  onEdit={() => setEditing(u)}
+                  onAction={(act) => void run(u, act)}
+                />
               ))}
-            </TableBody>
-          </Table>
+            </div>
+            {grants ? (
+              <dl className="text-muted-foreground grid gap-4 px-6 text-xs md:grid-cols-2">
+                {sells ? (
+                  <div>
+                    <dt className="text-foreground font-medium">{t("insights.team.sell")}</dt>
+                    <dd>{t("team.selling.description")}</dd>
+                  </div>
+                ) : null}
+                <div>
+                  <dt className="text-foreground font-medium">{t("insights.team.give")}</dt>
+                  <dd>{t("team.loyalty.description")}</dd>
+                </div>
+              </dl>
+            ) : null}
+          </>
         ) : (
-          <EmptyState icon={Users} title={t("team.empty")} />
+          <Panel>
+            <EmptyState icon={Users} title={t("team.empty")} />
+          </Panel>
         )}
       </div>
-      {manage && me?.role.slug === "owner" && me.modules.includes("vouchers") && data ? <SellingGrants users={data.data} /> : null}
-      {manage && me?.role.slug === "owner" && data ? <LoyaltyGrants users={data.data} /> : null}
       {editing ? (
         <UserDialog
           key={editing === "new" ? "new" : editing.id}

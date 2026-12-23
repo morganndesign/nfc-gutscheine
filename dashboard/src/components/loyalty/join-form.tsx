@@ -135,7 +135,7 @@ export function JoinForm({
       </div>
 
       {error ? (
-        <p role="alert" className="bg-destructive/10 text-destructive rounded-lg px-3 py-2 text-sm">
+        <p role="alert" className="bg-destructive/10 text-red-ink rounded-lg px-3 py-2 text-sm">
           {error}
         </p>
       ) : null}

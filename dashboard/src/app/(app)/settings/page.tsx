@@ -32,15 +32,15 @@ function SettingsContent() {
   const initialTab = hiddenTab ? "vouchers" : requestedTab
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <PageHeader title={t("settingsPage.title")} />
+    <div className="space-y-6">
+      <PageHeader title={t("settingsPage.title")} description={t("insights.settings.text")} />
       {error && !data ? (
         <QueryError error={error} onRetry={() => void refetch()} />
       ) : !data ? (
         <Skeleton className="h-96 w-full rounded-2xl" />
       ) : (
-        <Tabs defaultValue={initialTab} className="space-y-4">
-          <TabsList className="max-w-full justify-start overflow-x-auto">
+        <Tabs defaultValue={initialTab} className="[&_[data-slot=tabs-content]]:text-base">
+          <TabsList className="h-auto flex-wrap shadow-none">
             <TabsTrigger value="vouchers">{t("settingsPage.tabVouchers")}</TabsTrigger>
             <TabsTrigger value="design">{t("design.tab")}</TabsTrigger>
             <TabsTrigger value="restaurant">{t("settingsPage.tabRestaurant")}</TabsTrigger>
@@ -49,26 +49,28 @@ function SettingsContent() {
             {showPos ? <TabsTrigger value="pos">{t("pos.tab")}</TabsTrigger> : null}
             {showApi ? <TabsTrigger value="api">{t("settingsPage.tabApi")}</TabsTrigger> : null}
           </TabsList>
-          <TabsContent value="vouchers">{data.settings ? <VoucherSettingsForm settings={data.settings} /> : null}</TabsContent>
+          <TabsContent value="vouchers" className="max-w-5xl">
+            {data.settings ? <VoucherSettingsForm settings={data.settings} /> : null}
+          </TabsContent>
           <TabsContent value="design">{data.settings ? <VoucherDesignForm settings={data.settings} /> : null}</TabsContent>
           <TabsContent value="restaurant">
             <RestaurantProfileForm restaurant={data} />
           </TabsContent>
-          <TabsContent value="emails">
+          <TabsContent value="emails" className="max-w-5xl">
             <NotificationTemplates />
           </TabsContent>
           {showOnline ? (
-            <TabsContent value="online">
+            <TabsContent value="online" className="max-w-5xl">
               <OnlineShopSettings />
             </TabsContent>
           ) : null}
           {showPos ? (
-            <TabsContent value="pos">
+            <TabsContent value="pos" className="max-w-5xl">
               <PosSystemsSettings />
             </TabsContent>
           ) : null}
           {showApi ? (
-            <TabsContent value="api">
+            <TabsContent value="api" className="max-w-5xl">
               <ApiTokens />
             </TabsContent>
           ) : null}

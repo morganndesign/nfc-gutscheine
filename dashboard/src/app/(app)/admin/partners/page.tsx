@@ -85,7 +85,7 @@ function Content() {
           </Button>
         }
       />
-      <div className="bg-card overflow-hidden rounded-2xl border">
+      <div className="gx-card overflow-hidden !p-0">
         {isLoading ? (
           <Skeleton className="m-4 h-48" />
         ) : error && !data ? (
@@ -136,7 +136,7 @@ function Content() {
       </div>
 
       <Dialog open={creating} onOpenChange={setCreating}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("partners.new")}</DialogTitle>
           </DialogHeader>

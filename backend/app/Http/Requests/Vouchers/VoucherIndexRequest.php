@@ -29,6 +29,8 @@ final class VoucherIndexRequest extends ApiRequest
             'kind' => ['nullable', 'string', 'in:'.implode(',', VoucherKind::values())],
             // Loyalty vouchers only: value given by the owner without payment (decision 2026-10-05).
             'loyalty' => ['nullable', 'boolean'],
+            // Never used since a sale at least 60 days ago (InsightsService::unused).
+            'unused' => ['nullable', 'boolean'],
             'sort' => ['nullable', 'in:'.implode(',', self::SORTS)],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ];

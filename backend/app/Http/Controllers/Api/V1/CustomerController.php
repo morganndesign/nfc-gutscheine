@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\LoyaltyCardStatus;
+use App\Enums\Module;
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Customers\StoreCustomerRequest;
 use App\Http\Resources\CustomerResource;
@@ -11,6 +14,7 @@ use App\Http\Resources\VoucherResource;
 use App\Models\Customer;
 use App\Models\NotificationLog;
 use App\Services\Audit\AuditLogger;
+use App\Services\Modules\ModuleService;
 use App\Support\Actor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,7 +30,12 @@ final class CustomerController extends Controller
     {
         $request->validate(['search' => ['nullable', 'string', 'max:100']]);
 
+        // Their loyalty cards in the list, for those who may see loyalty.
+        $loyalty = $this->user($request)->hasPermission(Permission::LoyaltyView)
+            && app(ModuleService::class)->enabled(Module::Loyalty, $this->tenant()->restaurant());
+
         $customers = Customer::query()
+            ->when($loyalty, static fn ($q) => $q->with(['loyaltyCards' => static fn ($c) => $c->where('status', LoyaltyCardStatus::Active->value)->orderBy('created_at')->with('program')]))
             ->search($request->string('search')->toString() ?: null)
             ->whereNull('anonymized_at')
             ->withCount('vouchers')

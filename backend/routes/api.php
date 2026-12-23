@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\V1\CardOrderController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DeviceController;
+use App\Http\Controllers\Api\V1\InsightsController;
 use App\Http\Controllers\Api\V1\LogoController;
 use App\Http\Controllers\Api\V1\Loyalty\LoyaltyCardController;
 use App\Http\Controllers\Api\V1\Loyalty\LoyaltyJoinController;
@@ -140,6 +141,17 @@ Route::prefix('v1')->group(function (): void {
                 Route::get('loyalty', [DashboardController::class, 'loyalty'])->middleware(['module:loyalty', 'can:loyalty.view']);
             });
 
+            // Charts at the top of the dashboard's pages (redesign 2026-12-22), each with its page's permission.
+            Route::prefix('insights')->controller(InsightsController::class)->group(function (): void {
+                Route::get('overview', 'overview')->middleware(['module:vouchers', 'can:dashboard.view']);
+                Route::get('vouchers', 'vouchers')->middleware(['module:vouchers', 'can:vouchers.view']);
+                Route::get('customers', 'customers')->middleware(['module:loyalty', 'can:customers.view']);
+                Route::get('loyalty', 'loyalty')->middleware(['module:loyalty', 'can:loyalty.view']);
+                Route::get('team', 'team')->middleware('can:users.view');
+                Route::get('devices', 'devices')->middleware('can:devices.view');
+                Route::get('audit', 'audit')->middleware('can:audit.view');
+            });
+
             // Proof that a voucher's medium is here, now: single use, 60 seconds (architecture §10.1).
             Route::post('presentments', [PresentmentController::class, 'store'])
                 ->middleware(['module:vouchers', 'can:vouchers.redeem', 'throttle:presentment']);
@@ -222,6 +234,7 @@ Route::prefix('v1')->group(function (): void {
                 Route::get('transactions/export', [TransactionController::class, 'export'])->middleware(['can:transactions.export', 'throttle:10,1,exports']);
                 Route::get('reports/cash-up', [ReportController::class, 'cashUp'])->middleware('can:transactions.view');
                 Route::get('reports/payments/export', [ReportController::class, 'paymentsExport'])->middleware(['can:transactions.export', 'throttle:10,1,exports']);
+                Route::get('transactions/summary', [TransactionController::class, 'summary'])->middleware('can:transactions.view');
                 Route::get('transactions', [TransactionController::class, 'index'])->middleware('can:transactions.view');
                 Route::get('transactions/{transaction}', [TransactionController::class, 'show'])->middleware('can:transactions.view');
                 Route::post('transactions/{transaction}/reverse', [TransactionController::class, 'reverse'])->middleware('can:transactions.reverse');

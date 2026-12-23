@@ -16,7 +16,7 @@ export function MailWarning({ showLink = true }: { showLink?: boolean }) {
 
   return (
     // Darker reds than the "destructive" token: readable (WCAG AA) on the tinted background.
-    <div role="alert" className="border-destructive/40 flex gap-3 rounded-2xl border bg-red-50 p-4 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200">
+    <div role="alert" className="bg-destructive/10 text-red-ink flex gap-3 rounded-2xl p-4 text-sm">
       <MailWarningIcon className="mt-0.5 size-4 shrink-0" />
       <div className="space-y-1">
         <p className="font-medium">{t("admin.mail.notDelivered")}</p>

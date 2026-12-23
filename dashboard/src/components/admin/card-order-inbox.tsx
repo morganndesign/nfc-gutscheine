@@ -26,7 +26,7 @@ function AcceptDialog({ order, onClose }: { order: CardOrder; onClose: () => voi
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>
             {t("admin.orders.acceptTitle")} · {order.restaurant?.name}
@@ -93,7 +93,7 @@ export function CardOrderInbox() {
   if (!open.length) return null
 
   return (
-    <div id="orders" className="bg-card scroll-mt-20 overflow-hidden rounded-2xl border">
+    <div id="orders" className="gx-card scroll-mt-20 overflow-hidden !p-0">
       <div className="border-b px-4 py-3">
         <h2 className="text-sm font-medium">{t("admin.orders.title", { count: formatNumber(open.length) })}</h2>
         <p className="text-muted-foreground text-xs">{t("admin.orders.hint")}</p>

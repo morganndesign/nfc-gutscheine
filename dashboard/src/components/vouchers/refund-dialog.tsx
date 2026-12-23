@@ -59,13 +59,13 @@ export function RefundDialog({ voucher, open, onOpenChange }: { voucher: Voucher
 
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("vouchers.refund.title")}</DialogTitle>
           <DialogDescription>{t("vouchers.refund.description", { amount: formatMoney(refundable, voucher.currency) })}</DialogDescription>
         </DialogHeader>
         {forfeited > 0 ? (
-          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-300">
+          <p className="bg-warning/10 text-amber-ink rounded-lg px-3 py-2 text-sm">
             {t("vouchers.refund.forfeited", { amount: formatMoney(forfeited, voucher.currency) })}
           </p>
         ) : null}
@@ -136,7 +136,7 @@ export function RefundDialog({ voucher, open, onOpenChange }: { voucher: Voucher
               placeholder={t("vouchers.refund.reasonPlaceholder")}
             />
           </div>
-          {error ? <p className="bg-destructive/10 text-destructive rounded-lg px-3 py-2 text-sm">{error}</p> : null}
+          {error ? <p className="bg-destructive/10 text-red-ink rounded-lg px-3 py-2 text-sm">{error}</p> : null}
           <DialogFooter>
             {!uncertain ? (
               <Button type="button" variant="outline" onClick={() => changeOpen(false)}>

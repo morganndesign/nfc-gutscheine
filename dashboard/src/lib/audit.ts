@@ -8,6 +8,32 @@ import type { MessageKey } from "@/lib/i18n/catalog"
  * `audit.action.<action>`.
  */
 const ACTIONS = new Set([
+  "loyalty.adjusted",
+  "loyalty.card_blocked",
+  "loyalty.card_created",
+  "loyalty.card_link_renewed",
+  "loyalty.card_unblocked",
+  "loyalty.earned",
+  "loyalty.message_sent",
+  "loyalty.program_archived",
+  "loyalty.program_created",
+  "loyalty.program_image_removed",
+  "loyalty.program_image_updated",
+  "loyalty.program_updated",
+  "loyalty.redeemed",
+  "loyalty.reward_created",
+  "loyalty.reward_deleted",
+  "loyalty.reward_updated",
+  "loyalty.scan_failed",
+  "settings.one_card",
+  "restaurant.modules_updated",
+  "voucher.added_to_card",
+  "voucher.gift_added",
+  "voucher.card_picked_up",
+  "online.account_connected",
+  "online.account_disconnected",
+  "online.order_paid",
+  "online.shop_updated",
   "api_token.created",
   "api_token.revoked",
   "auth.login",
@@ -87,9 +113,12 @@ const CATEGORIES: Record<string, string> = {
   presentment: "voucher",
   voucher: "voucher",
   notification_template: "notification_template",
+  loyalty: "loyalty",
+  online: "online",
   platform: "platform",
   restaurant: "restaurant",
   security_alert: "security_alert",
+  settings: "restaurant",
   system_setting: "platform",
   transaction: "transaction",
   user: "user",
@@ -112,4 +141,26 @@ export function auditCategory(action: string): string {
 
 export function isAuditAlert(action: string): boolean {
   return ALERTS.has(action)
+}
+
+export type AuditArea = "team" | "vouchers" | "loyalty" | "other"
+
+const AREAS: Record<string, AuditArea> = {
+  auth: "team",
+  user: "team",
+  device: "team",
+  api_token: "team",
+  security_alert: "team",
+  voucher: "vouchers",
+  card: "vouchers",
+  medium: "vouchers",
+  presentment: "vouchers",
+  transaction: "vouchers",
+  online: "vouchers",
+  loyalty: "loyalty",
+}
+
+/** The four areas the log is summed up in; takes an action or just its prefix. */
+export function auditArea(action: string): AuditArea {
+  return AREAS[action.split(".")[0] ?? ""] ?? "other"
 }

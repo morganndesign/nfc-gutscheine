@@ -29,7 +29,7 @@ export function InviteOwnerDialog({ restaurantId, open, onOpenChange }: { restau
         onOpenChange(o)
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("admin.inviteOwner.title")}</DialogTitle>
           <DialogDescription>{t("admin.inviteOwner.description")}</DialogDescription>
