@@ -1,7 +1,7 @@
 "use client"
 
 import { tilt } from "@/components/design/tilt"
-import { useMediumLabel } from "@/components/vouchers/voucher-medium"
+import { useMedia } from "@/components/vouchers/voucher-medium"
 import type { VoucherMedium } from "@/lib/api/types"
 import { formatMoney } from "@/lib/money"
 import { useT } from "@/lib/i18n"
@@ -29,13 +29,13 @@ export function VoucherVisual({
   muted?: boolean
   className?: string
 }) {
-  const mediumLabel = useMediumLabel()
+  const media = useMedia()
   const t = useT()
   return (
     <div className={cn("gx-gift gx-in", className)} data-look={medium === "nfc_card" ? "card" : undefined} data-muted={muted || undefined} {...tilt}>
       <p className="flex justify-between gap-4 text-sm font-medium">
         <span className="truncate">{restaurantName}</span>
-        <span className="shrink-0">{mediumLabel(medium)}</span>
+        <span className="shrink-0">{media.label(medium)}</span>
       </p>
       <p className="tabular text-[40px] leading-12 font-semibold tracking-[-0.03em]">{formatMoney(balance, currency)}</p>
       <p className="tabular flex justify-between gap-4 text-sm font-medium">

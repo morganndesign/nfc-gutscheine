@@ -4,7 +4,7 @@ import { useState, type CSSProperties } from "react"
 import Link from "next/link"
 import { ChevronRight, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { useMediumLabel } from "@/components/vouchers/voucher-medium"
+import { useMedia } from "@/components/vouchers/voucher-medium"
 import type { OverviewInsights } from "@/lib/api/types"
 import { formatDate } from "@/lib/format"
 import { formatMoney } from "@/lib/money"
@@ -20,7 +20,7 @@ const LOOKS = [
 /** The vouchers with the highest balance as a stack of cards, and what all guests together still have. */
 export function Purse({ data, restaurant, canSell }: { data: OverviewInsights; restaurant: string; canSell: boolean }) {
   const t = useT()
-  const mediumLabel = useMediumLabel()
+  const media = useMedia()
   const cards = data.top_vouchers
   const [picked, setPicked] = useState<number | null>(null)
   const open = Math.min(picked ?? cards.length - 1, cards.length - 1)
@@ -56,14 +56,14 @@ export function Purse({ data, restaurant, canSell }: { data: OverviewInsights; r
                 style={{ "--b": LOOKS[i % 4]![0], "--f": LOOKS[i % 4]![1], "--k": i } as CSSProperties}
               >
                 <span className="gx-shut text-sm">
-                  <span className="truncate">{mediumLabel(c.medium)}</span>
+                  <span className="truncate">{media.label(c.medium)}</span>
                   <span className="tabular opacity-75">•• {c.last4}</span>
                   <span className="tabular ml-auto font-semibold">{money(c.balance)}</span>
                 </span>
                 <span className="gx-open">
                   <span className="flex items-center justify-between gap-4">
                     <span className="truncate font-semibold">{restaurant}</span>
-                    <span className="shrink-0 text-xs opacity-75">{mediumLabel(c.medium)}</span>
+                    <span className="shrink-0 text-xs opacity-75">{media.label(c.medium)}</span>
                   </span>
                   <span className="tabular text-[40px] leading-12 font-semibold tracking-[-0.03em]">{money(c.balance)}</span>
                   <span className="tabular">•••• {c.last4}</span>
@@ -95,10 +95,10 @@ export function Purse({ data, restaurant, canSell }: { data: OverviewInsights; r
           <dt>{t("insights.purse.total")}</dt>
           <dd className="tabular">{money(data.outstanding.balance)}</dd>
         </div>
-        {data.outstanding.media.map((m) => (
+        {media.breakdown(data.outstanding.media).map((m) => (
           <div key={m.medium} className="flex items-center gap-2 border-b py-3 font-medium last:border-b-0">
             <dt className="flex min-w-0 items-center gap-2">
-              <span className="truncate">{mediumLabel(m.medium)}</span>{" "}
+              <span className="truncate">{m.label}</span>{" "}
               <span className="text-muted-foreground tabular text-xs font-normal">{m.vouchers}</span>
             </dt>
             <dd className="tabular ml-auto">{money(m.balance)}</dd>

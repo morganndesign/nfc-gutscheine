@@ -16,7 +16,7 @@ import { Roll, ShareBar, Split, Stair } from "@/components/design/charts"
 import { MiniCard } from "@/components/design/mini-card"
 import { Hint, Panel } from "@/components/design/panel"
 import { RequirePermission } from "@/components/layout/auth-guard"
-import { useMediumLabel, voucherMedium } from "@/components/vouchers/voucher-medium"
+import { useMedia, voucherMedium } from "@/components/vouchers/voucher-medium"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -63,7 +63,7 @@ const MEDIUM_TONE: Record<VoucherMedium, TagTone> = { printable_qr: "pri", nfc_c
 
 function VoucherCharts({ data, onShowUnused }: { data: VoucherInsights; onShowUnused: () => void }) {
   const t = useT()
-  const mediumLabel = useMediumLabel()
+  const media = useMedia()
   const money = (value: number) => formatMoney(value, data.currency)
   const steps = data.buckets.map((b) => ({
     key: String(b.from),
@@ -87,9 +87,9 @@ function VoucherCharts({ data, onShowUnused }: { data: VoucherInsights; onShowUn
         </div>
         {data.outstanding.media.length ? (
           <Split
-            parts={data.outstanding.media.map((m) => ({
+            parts={media.breakdown(data.outstanding.media).map((m) => ({
               key: m.medium,
-              label: mediumLabel(m.medium),
+              label: m.label,
               value: m.balance,
               figure: money(m.balance),
               tone: MEDIUM_TONE[m.medium],
@@ -119,7 +119,7 @@ function VoucherCharts({ data, onShowUnused }: { data: VoucherInsights; onShowUn
 
 function VoucherRow({ voucher }: { voucher: Voucher }) {
   const t = useT()
-  const mediumLabel = useMediumLabel()
+  const media = useMedia()
   const status = displayStatus(voucher)
   const medium = voucherMedium(voucher)
   const customer = voucher.customer?.full_name
@@ -134,7 +134,7 @@ function VoucherRow({ voucher }: { voucher: Voucher }) {
           <p className="tabular font-medium" title={voucher.voucher_number_formatted}>
             •••• {voucher.voucher_number.slice(-4)}
           </p>
-          <p className="text-muted-foreground truncate text-xs">{mediumLabel(medium)}</p>
+          <p className="text-muted-foreground truncate text-xs">{media.label(medium)}</p>
         </div>
       </div>
       <div className="gx-hide min-w-0">
