@@ -7,6 +7,8 @@
   hints worth acting on, revenue and visits compared with the period before, when guests come, who sells most, how
   full the loyalty cards are, a timeline in the audit log. *Karten-Design* is a studio with style presets, undo and a
   live card. The figures come from the new `GET /insights/*` and `GET /transactions/summary`.
+- **Vouchers are called vouchers:** the overview says *Gutscheine mit Guthaben* instead of *Karten im Umlauf*. While NFC
+  cards are hidden, a voucher on an older one is shown as a plain *Gutschein* and counted with the others.
 - **Audit log:** loyalty, online shop, POS partner and module events are shown in words, with their own filter.
 - **Who sells vouchers (decision 2026-12-22):** *Team → Gutscheine verkaufen* lists everyone with a switch per manager
   and waiter: may they sell and top up vouchers. Owners always may. Nothing changes until the owner decides (managers
